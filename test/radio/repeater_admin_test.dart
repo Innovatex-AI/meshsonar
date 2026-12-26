@@ -706,6 +706,16 @@ void main() {
       await big.close();
     });
 
+    test('the regions are there before the default region answers, and it is asked only two things', () async {
+      final r = await rig();
+      final early = <int>[];
+      final info = await r.session.readRegions(onNodes: (x) => early.add(x.nodes.length));
+      expect(early, [2]);
+      expect(info.defaultScope, 'cmh');
+      expect(r.rep.received, ['region', 'region default']);
+      await r.close();
+    });
+
     test('firmware without regions says so: no region named after its answer', () async {
       final r = await rig(setup: (rep) => rep.unknownCommands.add('region'));
       final lacks = throwsA(isA<AdminException>().having((e) => e.message, 'message', 'Its firmware does not have this.'));
@@ -893,6 +903,27 @@ void main() {
       expect(sent(Cmd.sendStatusReq), 1);
       expect(await s.readNeighbours(), isNotEmpty);
       expect(sent(Cmd.sendBinaryReq), 1);
+      await link.close();
+    });
+
+    test('a repeater known to be slow gets the time it needs: no new path and no second try', () async {
+      final rep = FakeAdminRepeater(key: key(1));
+      final radio = _StalePathRadio(rep);
+      final link = MeshCoreCompanionLink(radio, timeout: const Duration(seconds: 2), claimReplyTimeout: const Duration(milliseconds: 250));
+      await link.start();
+      // A clock that runs a hundred times faster: 0.4 s stands for 40.
+      final t0 = DateTime.now();
+      final s = RepeaterAdminSession(
+          radio: link, keyHex: rep.keyHex, delay: (_) async {}, forgetRoute: () async => radio.flood = true, clock: () => t0.add(DateTime.now().difference(t0) * 100));
+      await s.login('secret');
+      radio.answersTake = const Duration(milliseconds: 400);
+      int logins() => radio.sentFrames.where((f) => f[0] == Cmd.sendLogin).length;
+      await s.readStatus();
+      expect(logins(), 2, reason: 'the first slow answer comes after the wait');
+      await s.readStatus();
+      await s.readNeighbours();
+      expect(await s.console('get name'), isA<ConsoleReply>());
+      expect(logins(), 2);
       await link.close();
     });
 

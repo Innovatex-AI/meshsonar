@@ -670,9 +670,15 @@ class RepeaterAdminController extends ChangeNotifier {
   bool get loadingAcl => isPending('access');
 
   Future<void> loadRegions() => _pull('regions', () async {
-        if (session.isAdmin) return session.readRegions();
+        if (session.isAdmin) {
+          return session.readRegions(onNodes: (r) {
+            if (_disposed || regions != null) return;
+            regions = r;
+            _changed();
+          });
+        }
         final names = await session.readRegionsAnon();
-        return RepeaterRegions([for (final n in names) RepeaterRegionNode(n, 0, true)], null, null, truncated: true);
+        return RepeaterRegions([for (final n in names) RepeaterRegionNode(n, 0, true)], null, truncated: true);
       }, (r) {
         regions = r;
         regionsUnsaved = false;
@@ -692,7 +698,7 @@ class RepeaterAdminController extends ChangeNotifier {
       RegionEdit.allowFlood || RegionEdit.denyFlood => [for (final n in nodes) n.name == name ? RepeaterRegionNode(n.name, n.depth, edit == RegionEdit.allowFlood) : n],
       RegionEdit.save => nodes,
     };
-    if (had != null) regions = RepeaterRegions(now, had.home, had.defaultScope, truncated: had.truncated);
+    if (had != null) regions = RepeaterRegions(now, had.defaultScope, truncated: had.truncated);
     regionsUnsaved = edit != RegionEdit.save;
     _changed();
     return r;
@@ -713,7 +719,7 @@ class RepeaterAdminController extends ChangeNotifier {
       if (had != null) {
         // It makes the region when it has none by that name.
         final nodes = [...had.nodes, if (name.isNotEmpty && !had.nodes.any((n) => n.name == name)) RepeaterRegionNode(name, 1, true)];
-        regions = RepeaterRegions(nodes, had.home, name.isEmpty ? null : name, truncated: had.truncated);
+        regions = RepeaterRegions(nodes, name.isEmpty ? null : name, truncated: had.truncated);
       }
       _changed();
     }

@@ -70,7 +70,7 @@ class _OwnerInfoPageState extends State<OwnerInfoPage> {
   Widget build(BuildContext context) => _Form(
         controller: c,
         title: 'Owner info',
-        banner: c.isAdmin ? 'Anyone can read this. Use the refresh icon to load what it has now.' : null,
+        banner: c.isAdmin ? 'Anyone can read this.' : null,
         children: (context) {
           if (c.isAdmin) return [SettingTool(controller: c, def: settingFor('owner.info')!, title: 'Owner info', label: 'Contact details or other info', counter: 119, lines: 5)];
           final o = c.about;
@@ -174,7 +174,7 @@ class _PositionPageState extends State<PositionPage> {
         title: 'Position',
         actions: (_) => [_CheckAction(busy: _saving, onTap: _save)],
         children: (context) => [
-          const AdminNote('This position goes out with its adverts. Everyone who gets one can see it and share it, also on the internet.'),
+          const AdminNote('Its adverts carry this position. Anyone can see it, also on the internet.'),
           Row(children: [
             Expanded(child: AdminField(fieldKey: const Key('position-lat'), label: 'Latitude', text: _lat, keyboard: const TextInputType.numberWithOptions(decimal: true, signed: true))),
             Expanded(

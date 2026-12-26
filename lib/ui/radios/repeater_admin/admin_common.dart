@@ -55,7 +55,7 @@ Future<bool> runAndSay(BuildContext context, Future<ActionResult> Function() wha
 Future<bool> confirmAndReboot(BuildContext context, RepeaterAdminController c) async {
   final go = await confirmAction(context,
       title: 'Reboot the ${c.kind}?',
-      body: 'It does not confirm a reboot, and it can fail without an answer.',
+      body: 'It is off the air for a few seconds and does not confirm the reboot.',
       confirmLabel: 'Reboot',
       danger: true,
       confirmKey: const Key('dash-reboot-confirm'));

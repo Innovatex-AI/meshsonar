@@ -219,6 +219,8 @@ void main() {
       await tapKey(tester, 'tool-version');
       await answered(tester, rig);
       expect(find.textContaining('Firmware version: v'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('tool-version')), matching: find.textContaining(RegExp(r'^v\d'))), findsOneWidget,
+          reason: 'the message is gone after five seconds, the version stays on its row');
     });
 
     adminTest('Reboot asks first', (tester) async {
@@ -588,6 +590,15 @@ void main() {
   });
 
   group('regions', () {
+    adminTest('the regions stay when the default region does not answer, and the page says so', (tester) async {
+      final rig = await openAdmin(tester, setup: (r) => r.dropPrefix = 'region default');
+      await tapTab(tester, 'settings');
+      await openTool(tester, rig, 'regions');
+      await pumpUntilFound(tester, find.byKey(const Key('regions-problem')), rounds: 600);
+      expect(find.byKey(const Key('region-cmh')), findsOneWidget);
+      expect(find.textContaining('No answer after 3 tries'), findsOneWidget);
+    });
+
     adminTest('deny, add, delete, default, and the check mark that keeps it all', (tester) async {
       final rig = await openAdmin(tester);
       bool? flood(String n) => rig.rep.regions.where((r) => r.name == n).firstOrNull?.floodAllowed;
