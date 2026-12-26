@@ -186,7 +186,7 @@ void main() {
     testWidgets('a 250 kHz preset reads 250 kHz, not 25', (tester) async {
       await openSettings(tester, const SiteConfig(region: _ukk, radioPreset: RadioPreset(name: 'Long', freqMhz: 869.525, bwKhz: 250, sf: 11, cr: 5)),
           index: [reg('UKK', 'East Kazakhstan, KZ')]);
-      expect(find.text('Long: 869.525 MHz, 250 kHz, SF11, CR5'), findsOneWidget);
+      expect(find.text('Long: 869.525\u00A0MHz, 250\u00A0kHz, SF11, CR5'), findsOneWidget);
     });
 
     testWidgets('right after a region switch the previous region\'s site-config is NOT shown as the new region\'s', (tester) async {

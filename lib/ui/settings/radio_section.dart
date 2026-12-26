@@ -173,7 +173,8 @@ class RegionPresetTile extends StatelessWidget {
         key: const Key('radio-region-compare'),
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('${preset.name}: ${preset.freqMhz.toStringAsFixed(3)} MHz, ${fmt(preset.bwKhz)} kHz, SF${preset.sf}, CR${preset.cr}'),
+          // A number and its unit stay on one line.
+          Text('${preset.name}: ${preset.freqMhz.toStringAsFixed(3)}\u00A0MHz, ${fmt(preset.bwKhz)}\u00A0kHz, SF${preset.sf}, CR${preset.cr}'),
           if (prov != null) Text(prov, key: const Key('radio-region-provenance'), style: muted),
           Text(
             radio == null
@@ -184,7 +185,6 @@ class RegionPresetTile extends StatelessWidget {
                 ? 'Your radio differs in: ${cmp.differing.join(', ')}. Change it in Radio settings.'
                 : 'Your radio did not report enough to compare.',
             key: const Key('radio-region-verdict'),
-            style: muted,
           ),
         ],
       );
