@@ -256,9 +256,9 @@ class _MyRadiosScreenState extends State<MyRadiosScreen> {
                                 claim.health!.batteryLow ? Icons.battery_alert : Icons.battery_full),
                           _Chip(
                             claim.positionPublic == null
-                                ? 'Position: server default'
-                                : (claim.positionPublic! ? 'Position public' : 'Position hidden'),
-                            claim.positionPublic == true ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                                ? 'Position as the radio sends it'
+                                : (claim.positionPublic! ? 'Position shown' : 'Position hidden'),
+                            claim.positionPublic != false ? Icons.visibility_outlined : Icons.visibility_off_outlined,
                           ),
                         ]),
                         if (v6) ...[
@@ -482,7 +482,8 @@ class EditRadioSheet extends StatefulWidget {
 class _EditRadioSheetState extends State<EditRadioSheet> {
   late final _name = TextEditingController(text: widget.claim.displayName ?? '');
   late final _notes = TextEditingController(text: widget.claim.notes ?? '');
-  late bool? _pos = widget.claim.positionPublic;
+  // On or off, as on the website: the server takes no third answer. Not chosen yet = shown.
+  late bool _shown = widget.claim.positionPublic != false;
   bool _saving = false;
   String? _error;
 
@@ -499,7 +500,7 @@ class _EditRadioSheetState extends State<EditRadioSheet> {
     final name = _name.text.trim(), notes = _notes.text.trim();
     if (name != (c.displayName ?? '')) changes['displayName'] = name.isEmpty ? null : name;
     if (notes != (c.notes ?? '')) changes['notes'] = notes.isEmpty ? null : notes;
-    if (_pos != c.positionPublic) changes['positionPublic'] = _pos;
+    if (_shown != (c.positionPublic != false)) changes['positionPublic'] = _shown;
     if (changes.isEmpty) {
       Navigator.of(context).pop();
       return;
@@ -556,18 +557,13 @@ class _EditRadioSheetState extends State<EditRadioSheet> {
               decoration: const InputDecoration(labelText: 'Name to show', helperText: 'Empty uses the name in its advert.'),
             ),
             const SizedBox(height: Gap.s),
-            Text('Position on the public map', style: t.textTheme.labelLarge),
-            const SizedBox(height: Gap.xs),
-            SegmentedButton<int>(
+            AppSwitchListTile(
               key: const Key('edit-radio-position'),
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: 0, label: Text('Default')),
-                ButtonSegment(value: 1, label: Text('Public')),
-                ButtonSegment(value: 2, label: Text('Hidden')),
-              ],
-              selected: {_pos == null ? 0 : (_pos! ? 1 : 2)},
-              onSelectionChanged: (v) => setState(() => _pos = v.first == 0 ? null : v.first == 1),
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Show its position in public'),
+              subtitle: const Text('Off: hidden everywhere. It is still listed and counted.'),
+              value: _shown,
+              onChanged: (v) => setState(() => _shown = v),
             ),
             const SizedBox(height: Gap.s),
             TextField(

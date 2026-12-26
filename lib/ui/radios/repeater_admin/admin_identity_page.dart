@@ -132,8 +132,9 @@ class _IdentityKeyPageState extends State<IdentityKeyPage> {
     setState(() => _saving = false);
     if (ok) {
       c.identityChanged(id.publicKey);
-      await confirmAndReboot(context, c);
+      final rebooted = await confirmAndReboot(context, c);
       if (mounted) Navigator.of(context).maybePop();
+      if (rebooted) c.oldKeyGone();
     }
   }
 

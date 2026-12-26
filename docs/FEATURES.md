@@ -364,7 +364,7 @@ Needs a connected radio that can do it (the built-in Simulator cannot: it has no
 **Login.** Administer on a repeater's contact page opens its login: a password, Remember password, and a button that names the
 path ("Log in • Direct"). No password logs in as a guest where the owner allows it. A long press on the button sends it along the current path, direct or
 by flood. The password goes from the phone to your own radio and over the air to the repeater; it is never sent to MeshSonar. It is remembered only when
-you tick the box, in the phone's secure store. A wrong password and a repeater out of reach both get no answer; the page says so. **Neighbors and paths
+you tick the box, in the phone's secure store. A wrong password and a repeater out of reach both get no answer; the page says so and keeps saying it until the next try. A radio that drops and comes back works on the open page. **Neighbors and paths
 maps** on the same page need no login.
 
 **The page** has the official app's tabs, and the same tools in the same order:
@@ -1070,7 +1070,7 @@ under Settings > Claimed radios say why they cannot be used. **A claim only mana
 public, notes, removing it). Recording, uploading and counting never check it: every radio and every driver keeps feeding data.
 
 - **Settings > Claimed radios** lists the radios this key manages (from `my-radios`): type, how it was verified (radio signature, or an
-  observer hearing the code), position public / hidden / server default. Each card has Manage and Remove. Manage: name, position, notes (sends only the changed
+  observer hearing the code), position shown / hidden / as the radio sends it. Each card has Manage and Remove. Manage: name, position, notes (sends only the changed
   fields, `PATCH claim`), on or off the maps, the short key and the proof. Remove asks first, ends the claim (`DELETE claim`; the data stays) and takes the radio's star and alert off, so it leaves My repeaters too. My repeaters has the same Remove on each row; a starred one goes without a question, with Undo. A link opens the website's `/me/radios`.
 - **Claim my radio** (needs a connected radio): `claim-start(sign)` with the radio's own public key, the radio signs the
   message (Ed25519, CMD_SIGN_*), `claim-complete`. No password.

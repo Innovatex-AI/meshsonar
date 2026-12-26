@@ -3,6 +3,36 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.26+155] — 2026-12-26 — Repeater page after a dropped radio, planner words, small fixes
+
+- **A repeater's page works again after your radio drops and comes back.** It kept saying "Your radio is not connected." until the page was left
+  and opened again, because it held on to the old link (`RepeaterAdminSession.radio`, `lib/ui/radios/admin_launcher.dart`).
+- Why a login failed stays on the login page until the next try. It faded after seven seconds, after a wait of up to a minute.
+- **A setting that could not be saved says so under the setting** until it is read or saved again. The reason faded and the typed value stayed, so it
+  looked saved. Most of all when the radio dropped before the repeater answered. The same on Position, the passwords and Default region.
+- A slow answer no longer makes a repeater's clock look behind: the time the answer took is taken off (`ClockCheck.waitSecs`).
+- **More settings: a value stays with its own setting.** On firmware before 1.15 a refresh of Duty cycle added Airtime factor above it, and each value
+  moved up one setting, so the check mark could have saved it to the wrong one. Position in adverts no longer vanishes when its firmware lacks it.
+- **Paths through a repeater lists each path once.** The server counts a path once per ID size (2 or 3 bytes), so the same names stood there twice.
+- Command line: a tap or a pull beside the text closes the keyboard. It hid the tabs, and with only a few lines nothing closed it.
+- After a new identity key and a reboot the page goes back to the login and says to use the new contact; the old one no longer answers.
+- The reboot question no longer says that you need to log in again: a repeater keeps its admins through a reboot.
+- The map of the repeaters that relayed a sent message no longer explains numbers and lines it does not draw.
+- Export backup: "Copy as text" says "Copied" on the button; a message at the bottom would have been hidden by the page.
+- A path you set by hand said "Learned just now". The path page says "Updated" now, which is true for both.
+- The switches on the backup sheets line up with the rows above them.
+- The bundled map definition is the website's newest one (c79142f0): weak spots are red, not pink. The app does not draw that mark today.
+- Planner: when the server can't work something out, the reason is said in plain words, and a failed coverage estimate shows it right above the button.
+- Planner: changing the job on top starts at its question again, not halfway down.
+- Region report: a failed load says one reason, not two.
+- My radios: whether a radio's position shows is one switch, as on the website. "Default" was refused by the server.
+- Planner: "On the network" is no longer cut off when you edit a spot.
+- Map: an observer's pin no longer covers the number on a group. Groups are drawn over every single pin, as on the website, and a tap goes to the group.
+- The observer card shows the pin that was tapped, not an old triangle.
+- **Tall sheets on iPhone show the small bar at the top** that says they can be pulled down (Export and Import backup and others). It was drawn in its
+  light color on dark pages, so nobody could see it, and those sheets have no Cancel (`_Grabber`, `lib/ui/design/app_surfaces.dart`).
+- Map: the whole pin of an observer or a moving phone answers a tap. Only its point did, so a tap on the head opened the coverage under it.
+
 ## [1.0.26+154] — 2026-12-25 — Backups in MeshCore's file layout
 
 - **Emoji reactions from every MeshCore app show as emoji.** Those of one app came in as text such as "r:eb83:02". They stand under the message they

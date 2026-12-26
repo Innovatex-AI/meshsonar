@@ -20,6 +20,7 @@ import 'package:http/http.dart' as http;
 
 import '../api.dart' show CmatClient, CmatException;
 import '../plan_contract.dart';
+import '../units.dart' show Units;
 import 'link_model.dart' show localPlanLink;
 import 'plan_store.dart';
 
@@ -123,9 +124,33 @@ Future<PlanResult<T>> planCall<T>({
 String? _sentence(http.Response r) {
   try {
     final b = jsonDecode(utf8.decode(r.bodyBytes));
-    if (b is Map && b['error'] is String && (b['error'] as String).isNotEmpty) return b['error'] as String;
+    if (b is Map && b['error'] is String && (b['error'] as String).isNotEmpty) return plannerRefusal(b['error'] as String);
   } catch (_) {}
   return null;
+}
+
+/// The planner server's short refusal as a person would say it (the website's use-plan-call.ts says the same things).
+String plannerRefusal(String message) {
+  final m = message.trim();
+  bool has(String re) => RegExp(re, caseSensitive: false).hasMatch(m);
+  if (has('^terrain (tiles )?(unavailable|incomplete)')) return 'The terrain data did not load. Try again in a moment.';
+  if (has('in or near this region')) return 'That spot is outside this region. Move it into the region, or open the region it is in.';
+  if (has('bounds must (overlap|be inside)')) return 'The map shows a place outside this region. Move it back over the region and try again.';
+  if (has('bounds may span')) return 'The map shows too large an area. Zoom in and try again.';
+  final far = RegExp(r'more than (\d+) km apart').firstMatch(m);
+  if (far != null) {
+    final km = int.parse(far[1]!);
+    return 'The two places are too far apart for one link (${Units.milesOrKm(km)} at most). Add a repeater between them.';
+  }
+  if (has('same place')) return 'Both ends are the same place. Move one of them.';
+  if (has('at least two stations')) return 'Add at least two spots first.';
+  if (has(r'at most \d+ (stations|sites)')) return 'This plan has too many spots. Remove some and try again.';
+  if (has('no approved boundary')) return "This region's boundary is not set yet, so this can't be worked out here.";
+  if (has('region host')) return 'This works on one region at a time. Open a region first.';
+  if (has(r'\b(lat|lon|heightM|radiusKm)\b')) return "That place or height can't be used. Pick another and try again.";
+  if (m.isEmpty) return 'The server could not answer. Try again in a moment.';
+  final up = m[0].toUpperCase() + m.substring(1);
+  return RegExp(r'[.!?]$').hasMatch(up) ? up : '$up.';
 }
 
 double? _n(Object? v) => v is num && v.isFinite ? v.toDouble() : null;
@@ -381,7 +406,7 @@ Future<PlanResult<T>> planClientCall<T>({
       return PlanResult.fail(wait == null ? 'Too many requests from this connection. Wait a minute and try again.' : 'Too many requests from this connection. Try again in $wait s.');
     }
     if (st == 200) return const PlanResult.fail('The server sent something unreadable.');
-    return PlanResult.fail(e.message);
+    return PlanResult.fail(plannerRefusal(e.message));
   } on FormatException {
     return const PlanResult.fail('The server sent something unreadable.');
   } on TypeError {

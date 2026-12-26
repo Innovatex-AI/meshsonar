@@ -26,17 +26,33 @@ import 'map_parts.dart';
 
 bool _named(PacketHop h) => h.node != null && (h.confidence == HopConfidence.unique || h.confidence == HopConfidence.likely);
 
-/// The paths of [rows] that really go through [nodeKey], busiest first. A path whose hop could be another repeater with the same short
-/// ID is left out.
-List<NodePathRow> pathsThrough(List<NodePathRow> rows, String nodeKey) {
+List<NodePathRow> _through(List<NodePathRow> rows, String nodeKey) {
   final key = nodeKey.toLowerCase();
-  return [for (final r in rows) if (r.hops.any((h) => _named(h) && h.node!.key == key)) r]..sort((a, b) => b.count.compareTo(a.count));
+  return [for (final r in rows) if (r.hops.any((h) => _named(h) && h.node!.key == key)) r];
 }
 
-/// How many paths go through [nodeKey]: the server's count, else the ones in [rows].
+/// The same repeaters in the same order. The server counts a path once per ID size (df01 and df0136), which reads as the same row twice.
+String _same(NodePathRow r) =>
+    [r.from ?? '', r.to ?? '', for (final h in r.hops) _named(h) ? '${h.node!.key} ${h.confidence.name}' : h.prefix].join('>');
+
+/// The paths of [rows] that really go through [nodeKey], each once, busiest first. A path whose hop could be another repeater with the
+/// same short ID is left out.
+List<NodePathRow> pathsThrough(List<NodePathRow> rows, String nodeKey) {
+  final out = <String, NodePathRow>{};
+  for (final r in _through(rows, nodeKey)) {
+    out.update(_same(r), (a) {
+      final newest = a.lastAt == null || (r.lastAt != null && r.lastAt!.isAfter(a.lastAt!)) ? r : a;
+      return NodePathRow(hops: a.hops, count: a.count + r.count, lastAt: newest.lastAt, sampleHash: newest.sampleHash ?? a.sampleHash, from: a.from, to: a.to);
+    }, ifAbsent: () => r);
+  }
+  return out.values.toList()..sort((a, b) => b.count.compareTo(a.count));
+}
+
+/// How many paths go through [nodeKey]: the server's count without the ones joined here, else the ones in [rows].
 int pathsThroughCount(List<NodePathRow> rows, String nodeKey, {int? matchedPaths}) {
   final n = pathsThrough(rows, nodeKey).length;
-  return matchedPaths != null && matchedPaths > n ? matchedPaths : n;
+  final all = (matchedPaths ?? 0) - (_through(rows, nodeKey).length - n);
+  return all > n ? all : n;
 }
 
 /// A hop's name, never its ID.

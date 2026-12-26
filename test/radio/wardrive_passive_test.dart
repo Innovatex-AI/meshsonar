@@ -131,8 +131,10 @@ class Rig {
     await settle();
   }
 
-  /// Advances the fake clock and lets the real (short) periodic timer catch up to it.
+  /// Advances the fake clock and lets the real (short) periodic timer catch up to it. What was heard before must reach the
+  /// engine first: otherwise it is filed after the jump and its window is still open.
   Future<void> advance(Duration d) async {
+    await settle();
     now = now.add(d);
     await settle();
   }
@@ -314,6 +316,7 @@ void main() {
     r.link.heard(tampered);
 
     await r.advance(const Duration(seconds: 31));
+    await r.waitPings(1);
     expect(r.pings.map((p) => p.echoes.single.repeater), ['22']);
     await r.engine.stop();
   });

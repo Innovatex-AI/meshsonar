@@ -17,6 +17,7 @@ import '../../theme.dart';
 import '../../design/app_surfaces.dart';
 import '../../nodes/node_actions.dart' show NodeActionBar;
 import '../../nodes/node_ref.dart';
+import '../node_symbol.dart' show NodeSymbol;
 
 /// What the observer sheet needs from the host besides the observer.
 class ObserverSheetContext {
@@ -67,7 +68,6 @@ class ObserverSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    final mc = MeshSonarColors.of(context);
     final units = ctx.units ?? AppScope.unitsOf(context);
     final o = observer;
     Widget stat(String label, String value, {Key? key}) => Padding(
@@ -97,7 +97,8 @@ class ObserverSheet extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.change_history_rounded, color: o.online ? t.colorScheme.primary : mc.silent),
+                // The pin that was tapped, so the card and the map show one symbol.
+                NodeSymbol(role: o.mobile ? 'phone' : 'observer', freshness: o.online ? 'fresh' : 'stale', size: 28, scaled: false),
                 const SizedBox(width: Gap.s),
                 Expanded(
                   child: Text(o.displayName, key: const Key('observer-sheet-name'), style: t.textTheme.titleLarge, maxLines: 2, overflow: TextOverflow.ellipsis),

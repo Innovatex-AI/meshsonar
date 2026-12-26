@@ -1,19 +1,17 @@
 // The Observers map layer: the viewed region's observers whose owner made the position public (`region-observers`
-// rows with lat/lon; the server leaves them null otherwise and rounds per `location_public`), drawn as a triangle
-// (the website's "triangulation station = observer" glyph): online = filled teal, offline = outline. A region has a
+// rows with lat/lon; the server leaves them null otherwise and rounds per `location_public`), drawn as the
+// observer pin of the person's icon set: online = solid, offline = faded. A region has a
 // handful of observers (cmh: 9, 3 with a position), so this stays one small widget per observer. Tap -> ObserverHit.
 // Design: stream-1-maps.md 4.1 (z 45) and 4.6. Keys: 'map-observer-<key>' (+ '-online' / '-offline' state key).
 // Contract section 8.4 (Nov 9 2026): online MeshSonar phones on the move (`kind: mobile`) are drawn too, at the centre of
-// their latest ~5 km cell (never exact): a filled circle with a phone outline ('-mobile' state key), fading out over the 10
+// their latest ~5 km cell (never exact): the set's phone ('-mobile' state key), fading out over the 10
 // minutes after they were last seen and gone after that. Same as the website's Observers layer (parity).
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 
 import '../../../core/region_overview_api.dart' show RegionObserver;
-import '../active_map_definition.dart';
+import '../look_marker.dart' show LookTapTarget;
 import '../node_symbol.dart';
 import 'map_layer.dart';
 
@@ -57,129 +55,42 @@ class ObserverLayer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final at = (now ?? DateTime.now)().toUtc();
+    Marker pin(RegionObserver o, {required String role, required String label, required Widget symbol}) => Marker(
+      point: LatLng(o.lat!, o.lon!),
+      width: LookTapTarget.box,
+      height: LookTapTarget.box,
+      // The whole pin answers: its head stands above the point.
+      child: LookTapTarget(
+        key: ValueKey('map-observer-${o.key}'),
+        role: role,
+        label: label,
+        onTap: onHit == null ? null : () => onHit!(ObserverHit(o, regionName: regionName)),
+        child: symbol,
+      ),
+    );
     return MarkerLayer(
       rotate: true,
       markers: [
         for (final o in observers)
           if (showMobile && observerHasPosition(o) && o.mobile && observerOpacity(o, at) > 0)
-            Marker(
-              point: LatLng(o.lat!, o.lon!),
-              width: 40,
-              height: 40,
-              child: Semantics(
-                button: onHit != null,
-                label: 'MeshSonar phone on the move, listening',
-                excludeSemantics: true,
-                onTap: onHit == null ? null : () => onHit!(ObserverHit(o, regionName: regionName)),
-                child: GestureDetector(
-                  key: ValueKey('map-observer-${o.key}'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onHit == null ? null : () => onHit!(ObserverHit(o, regionName: regionName)),
-                  child: Center(
-                    // The set's phone (MAP slice 3), fading over the 10 minutes after it was last heard.
-                    child: NodeSymbol(key: ValueKey('map-observer-${o.key}-mobile'), role: 'phone', opacity: observerOpacity(o, at)),
-                  ),
-                ),
-              ),
+            // The set's phone (MAP slice 3), fading over the 10 minutes after it was last heard.
+            pin(
+              o,
+              role: 'phone',
+              label: 'MeshSonar phone on the move, listening',
+              symbol: NodeSymbol(key: ValueKey('map-observer-${o.key}-mobile'), role: 'phone', opacity: observerOpacity(o, at)),
             ),
         for (final o in observers)
           if (showFixed && observerHasPosition(o) && !o.mobile)
-            Marker(
-              point: LatLng(o.lat!, o.lon!),
-              width: 40,
-              height: 40,
-              child: Semantics(
-                button: onHit != null,
-                label: 'Observer, ${o.online ? 'online' : 'offline'}',
-                excludeSemantics: true,
-                onTap: onHit == null ? null : () => onHit!(ObserverHit(o, regionName: regionName)),
-                child: GestureDetector(
-                key: ValueKey('map-observer-${o.key}'),
-                behavior: HitTestBehavior.opaque,
-                onTap: onHit == null ? null : () => onHit!(ObserverHit(o, regionName: regionName)),
-                // The set's observer badge (an eye on a mast), no longer a triangle (MAP slice 3): heard recently = a solid ring, offline =
-                // faded with no ring, the same freshness rule as every node.
-                child: Center(
-                  child: NodeSymbol(key: ValueKey('map-observer-${o.key}-${o.online ? 'online' : 'offline'}'), role: 'observer', freshness: o.online ? 'fresh' : 'stale'),
-                ),
-              ),
-              ),
+            // The set's observer badge (MAP slice 3): heard recently = a solid ring, offline = faded with no ring, the same
+            // freshness rule as every node.
+            pin(
+              o,
+              role: 'observer',
+              label: 'Observer, ${o.online ? 'online' : 'offline'}',
+              symbol: NodeSymbol(key: ValueKey('map-observer-${o.key}-${o.online ? 'online' : 'offline'}'), role: 'observer', freshness: o.online ? 'fresh' : 'stale'),
             ),
       ],
     );
   }
-}
-
-/// The definition's observer and phone colours in one theme (`symbols.observer`, `symbols.phone`).
-class ObserverSymbolColours {
-  final Color observerStroke, observerFill, observerOffline, phoneStroke, phoneFill;
-  const ObserverSymbolColours(this.observerStroke, this.observerFill, this.observerOffline, this.phoneStroke, this.phoneFill);
-  static ObserverSymbolColours of(Brightness b) {
-    final d = ActiveMapDefinition.current;
-    final dark = b == Brightness.dark;
-    Color c(String s, String k) => Color(d.symbolColour(s, k, dark: dark));
-    return ObserverSymbolColours(c('observer', 'stroke'), c('observer', 'fill'), c('observer', 'offline'), c('phone', 'stroke'), c('phone', 'fill'));
-  }
-}
-
-/// The observer triangle (filled = online, outline = offline). Shared with the legend so the two always match.
-class ObserverTrianglePainter extends CustomPainter {
-  final Color? fill;
-  final Color stroke;
-  final Color halo;
-  ObserverTrianglePainter({required this.fill, required this.stroke, required this.halo});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final path = Path()
-      ..moveTo(w / 2, 0)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(path, Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 4.5
-      ..strokeJoin = StrokeJoin.round
-      ..color = halo.withValues(alpha: 0.9));
-    if (fill != null) canvas.drawPath(path, Paint()..color = fill!);
-    canvas.drawPath(path, Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = fill == null ? 2.4 : 1.4
-      ..strokeJoin = StrokeJoin.round
-      ..color = stroke);
-    // A small dot at the centroid so the glyph reads as a station, not an arrow.
-    canvas.drawCircle(Offset(w / 2, h * 2 / 3), math.max(1.5, w / 12), Paint()..color = fill == null ? stroke : halo);
-  }
-
-  @override
-  bool shouldRepaint(ObserverTrianglePainter old) => old.fill != fill || old.stroke != stroke || old.halo != halo;
-}
-
-/// A moving MeshSonar phone (contract section 8.4): a filled circle with a small phone outline inside. Shared with the
-/// legend so the two always match.
-class MobileObserverPainter extends CustomPainter {
-  final Color fill;
-  final Color glyph;
-  final Color halo;
-  MobileObserverPainter({required this.fill, required this.glyph, required this.halo});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = Offset(size.width / 2, size.height / 2);
-    final r = math.min(size.width, size.height) / 2;
-    canvas.drawCircle(c, r + 1.5, Paint()..color = halo.withValues(alpha: 0.9));
-    canvas.drawCircle(c, r, Paint()..color = fill);
-    canvas.drawCircle(c, r - 0.75, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.5..color = glyph);
-    final w = r * 0.8, h = r * 1.25;
-    final rect = RRect.fromRectAndRadius(Rect.fromCenter(center: c, width: w, height: h), Radius.circular(w * 0.22));
-    canvas.drawRRect(rect, Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = math.max(1.2, r / 6)
-      ..color = glyph);
-    canvas.drawCircle(Offset(c.dx, c.dy + h * 0.3), math.max(0.8, r / 10), Paint()..color = glyph);
-  }
-
-  @override
-  bool shouldRepaint(MobileObserverPainter old) => old.fill != fill || old.glyph != glyph || old.halo != halo;
 }

@@ -40,6 +40,8 @@ class FakeAdminRepeater {
 
   /// MeshCore 1.19: '' = no read-only logins, and where announces take their position from. Null = older firmware.
   String? roPassword, advertLoc;
+  /// Settings its firmware is too old for.
+  final Set<String> unknownSettings = {};
   bool inRange = true;
   bool poweredOff = false;
   bool isObserver = false;
@@ -353,6 +355,9 @@ class FakeAdminRepeater {
         return 'OK - reboot to apply';
       }
       return 'Error, invalid radio params';
+    }
+    for (final k in unknownSettings) {
+      if (c.startsWith('get $k')) return '??: ${c.substring(4)}';
     }
     for (final k in ['freq', 'af', 'dutycycle', 'int.thresh', 'cad', 'rxdelay', 'agc.reset.interval', 'path.hash.mode', 'multi.acks', 'txdelay', 'direct.txdelay']) {
       if (c == 'get $k') return '> ${prefs[k] ?? '0'}';
