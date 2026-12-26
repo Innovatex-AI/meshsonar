@@ -5,6 +5,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show BuildContext;
 
 import '../../../app/repeater_readings.dart';
 import '../../../radio/tools/device_settings.dart' show BatteryChemistry;
@@ -121,13 +122,35 @@ class RepeaterAdminController extends ChangeNotifier {
     this.historyRepo,
     this.readings,
     this.gateByFirmware = false,
+    this.radioChanges,
+    this.connectRadio,
   }) : now = clock ?? DateTime.now {
     _act = session.activity.listen((v) {
       _airtime = v;
       notifyListeners();
     });
     session.onTry = _onTry;
+    radioDown = !session.radio.isConnected;
+    radioChanges?.addListener(_onRadio);
   }
+
+  /// Tells that the radio may have dropped or come back; null in a preview.
+  final Listenable? radioChanges;
+
+  /// Opens the app's Radios page.
+  final void Function(BuildContext context)? connectRadio;
+
+  /// The radio is not connected. The login on the repeater outlives that, so the page goes on by itself when the radio is back.
+  bool radioDown = false;
+
+  void _onRadio() {
+    final down = !session.radio.isConnected;
+    if (_disposed || down == radioDown) return;
+    radioDown = down;
+    _changed();
+  }
+
+  static const radioLost = 'Your radio disconnected. Reconnect it, then log in again.';
 
   StreamSubscription<bool>? _act;
   bool _airtime = false;
@@ -204,6 +227,7 @@ class RepeaterAdminController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    radioChanges?.removeListener(_onRadio);
     unawaited(_act?.cancel());
     _second?.cancel();
     session
@@ -433,7 +457,8 @@ class RepeaterAdminController extends ChangeNotifier {
     if (e is AdminException && (e.kind == AdminErrorKind.radioLost || e.kind == AdminErrorKind.notLoggedIn)) {
       _endPulls();
       stage = AdminStage.login;
-      loginError = e.kind == AdminErrorKind.radioLost ? 'Your radio disconnected. Reconnect it, then log in again.' : e.message;
+      radioDown = !session.radio.isConnected;
+      loginError = e.kind == AdminErrorKind.radioLost ? radioLost : e.message;
       return true;
     }
     return false;

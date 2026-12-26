@@ -56,7 +56,7 @@ class _RepeaterNetworkMapsState extends State<RepeaterNetworkMaps> with KeepLoad
         builder: (context, snap) {
           if (snap.connectionState != ConnectionState.done) return _bare(context, 'Loading its neighbors and paths…', key: 'maps-loading');
           final e = snap.error;
-          if (e is V1Error && e.notFound) return _bare(context, 'No neighbors or paths yet: MeshSonar has not heard this repeater on the network.', key: 'maps-neighbours-none');
+          if (e is V1Error && e.notFound) return _bare(context, 'No neighbors or paths yet: MeshSonar has not heard it on the network.', key: 'maps-neighbours-none');
           if (e != null || !snap.hasData) {
             return _bare(context, 'Its neighbors and paths did not load.${e is V1Error ? ' ${e.message}' : ''}', key: 'maps-error', retry: true);
           }
