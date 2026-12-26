@@ -245,6 +245,18 @@ void main() {
       expect(await store.secrets.read(ref), isNull);
     });
 
+    test('delete that keeps the messages empties the slot only; joining again gives the same chat back', () async {
+      final p = (await admin.createPrivate(radio, 'Kept')).channel;
+      final secret = (await store.secrets.read(p.secretRef!))!;
+      await admin.delete(p, keepMessages: true);
+      expect(fake.slotList[p.slot!].isEmpty, isTrue);
+      expect(store.channels.getById(p.id!)?.slot, isNull);
+      expect(store.channels.getById(p.id!)?.name, 'Kept');
+      final again = await admin.joinPrivate(radio, 'Kept', toHex(secret));
+      expect(again.channel.id, p.id);
+      expect(again.channel.slot, isNotNull);
+    });
+
     test('delete while disconnected is refused (the slot would stay on the radio)', () async {
       final p = (await admin.createPrivate(radio, 'Stay')).channel;
       connected = false;

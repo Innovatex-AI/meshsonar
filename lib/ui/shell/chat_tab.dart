@@ -249,17 +249,27 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
 
   /// The filter button (MeshCore One ChatFilter): its menu ticks the filter in use; the button is filled while a filter
   /// other than All is on.
+  /// The filter menu's one entry that is not a filter.
+  static const _byName = 'by-name';
+
   Widget _filterButton(BuildContext context, ChatListExtras extras) {
     final c = AppColors.of(context);
     return ValueListenableBuilder<ChatFilter>(
       valueListenable: extras.filter,
-      builder: (context, f, _) => AppMenuAnchor<ChatFilter>(
+      builder: (context, f, _) => AppMenuAnchor<Object>(
         sheetKey: const Key('chat-filter-menu'),
         actions: [
           for (final v in ChatFilter.values) AppAction(filterLabel(v), v, checked: v == f, key: Key('chat-filter-${v.name}')),
+          AppAction('Sort channels by name', _byName, checked: extras.channelsByName, key: const Key('chat-channels-by-name')),
         ],
         onSelected: (v) {
-          extras.filter.value = v;
+          if (v is ChatFilter) {
+            extras.filter.value = v;
+          } else {
+            final on = !extras.channelsByName;
+            extras.channelsByName = on;
+            if (on) extras.filter.value = ChatFilter.channels; // the list it sorts
+          }
           if (_scroll.hasClients) _scroll.jumpTo(0);
         },
         builder: (context, open) => Semantics(

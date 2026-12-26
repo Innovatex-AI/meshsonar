@@ -48,6 +48,9 @@ enum ChatPref {
   /// The last message under each chat in the Chats list. On by default.
   showChatPreviews('chat_show_previews', true),
 
+  /// Channels in the Chats list by name (Public first) instead of newest first. Off by default; set in the list's filter menu.
+  channelsByName('chat_channels_by_name', false),
+
   /// The hop-count chip on incoming channel and room messages. Off by default, as MeshCore One's path chip (plan r2 4.2
   /// rule 13). (Builds before 1.0.22 stored it under another key with "on" as the default; that key is not read.)
   showHops('chat_show_hops_chip', false),

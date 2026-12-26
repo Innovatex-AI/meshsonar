@@ -212,6 +212,20 @@ List<ConversationRow> buildConversationRows({
   return rows.where((r) => !r.isSystem && r.kind != RowKind.repeater).toList()..sort(cmp);
 }
 
+/// The Channels list by name, as the official app's channel list does it: pinned chats stay on top, then Public, then the
+/// others from A to Z. The "#" of a hashtag channel does not count, so "#ohio" stands with "Ohio".
+List<ConversationRow> channelsByName(Iterable<ConversationRow> rows) {
+  String name(ConversationRow r) => r.title.replaceFirst(RegExp(r'^#+'), '').trim().toLowerCase();
+  int rank(ConversationRow r) => r.pinned ? 0 : (r.kind == RowKind.publicChannel ? 1 : 2);
+  return rows.toList()
+    ..sort((a, b) {
+      final byRank = rank(a).compareTo(rank(b));
+      if (byRank != 0) return byRank;
+      final byName = name(a).compareTo(name(b));
+      return byName != 0 ? byName : a.key.compareTo(b.key);
+    });
+}
+
 /// How every unread badge prints [n]: the number, capped at "99+" (tab badge, row pills, mini bars).
 String unreadCountLabel(int n) => n > 99 ? '99+' : '$n';
 

@@ -31,6 +31,29 @@ class ChatMenuEntry {
   const ChatMenuEntry(this.id, this.label, this.symbol, {this.destructive = false});
 }
 
+/// What to do with a deleted channel's messages.
+enum ChannelDelete { keepMessages, everything }
+
+/// Asks before a channel goes, the same question in the Chats list and on the channel's page. Like the official app, the
+/// messages can stay: the chat then stays in the list, readable, marked as not on the radio. Null = canceled.
+Future<ChannelDelete?> askDeleteChannel(BuildContext context, Channel ch, {required bool hasMessages}) {
+  final canKeep = ch.slot != null && hasMessages;
+  return showAppActionSheet<ChannelDelete>(
+    context,
+    title: 'Delete ${ch.name}?',
+    message: canKeep
+        ? 'The channel is removed from your radio. Its messages can stay on this phone, where you can still read them in Chats.'
+        : ch.slot == null
+            ? 'The channel and its messages are removed from this phone.'
+            : 'The channel is removed from your radio and this phone.',
+    actions: [
+      if (canKeep) const AppAction('Delete channel, keep messages', ChannelDelete.keepMessages, destructive: true, key: Key('delete-channel-keep')),
+      AppAction(hasMessages ? 'Delete channel and messages' : 'Delete channel', ChannelDelete.everything,
+          destructive: true, key: const Key('delete-channel-confirm')),
+    ],
+  );
+}
+
 class ChatListActions {
   /// Test/escape-hatch seam: false = long-press opens the action-sheet fallback instead of the context menu (spike S6).
   static bool useContextMenu = true;
@@ -135,16 +158,11 @@ class ChatListActions {
     if (r.isChannel) {
       final ch = r.channelId == null ? null : chat.store.channels.getById(r.channelId!);
       if (ch == null) return false;
-      final ok = await showAppActionSheet<bool>(
-        context,
-        title: 'Delete ${r.title}?',
-        message: 'Removes the channel and its messages from this phone, and from your radio when it is connected.',
-        actions: const [AppAction('Delete channel', true, destructive: true, symbol: AppSymbols.trash)],
-      );
-      if (ok != true) return false;
+      final choice = await askDeleteChannel(context, ch, hasMessages: r.hasHistory);
+      if (choice == null) return false;
       AppHaptics.light();
       try {
-        await chat.admin.delete(ch);
+        await chat.admin.delete(ch, keepMessages: choice == ChannelDelete.keepMessages);
       } catch (_) {
         if (context.mounted) showAppToast(context, 'Could not delete the channel. Connect your radio and try again.', kind: AppToastKind.error);
         return false;

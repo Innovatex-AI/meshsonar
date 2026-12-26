@@ -3,6 +3,13 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.26+159] — 2026-12-26 — Channels by name, kept messages
+
+- **Chats, filter menu: Sort channels by name.** Public first, then A to Z; the phone remembers it. Off, the newest message comes first as before.
+- **Deleting a channel can keep its messages**, as in the official app: "Delete channel, keep messages" takes it off the radio and leaves the chat readable. Joining
+  it again continues the same chat. A removed contact's chat already stayed; a test now holds that.
+- **Map, "Show all links on the map"** with the drive panel open: the links end above the panel. They ran on behind it.
+
 ## [1.0.26+158] — 2026-12-26 — Path numbers, contact rules
 
 - **Path numbers read clearly on every color:** white or near black, whichever is at least 4.5 to 1. A stop's number is in the text color inside its
