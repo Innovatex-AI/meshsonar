@@ -5,7 +5,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## Unreleased, for the build after 151
 
-- My repeaters: the battery is the first line of each row, and its uptime is short ("3.86 V, up 1 h, checked just now", not "up 0 days 1h 0m 0s").
+- My repeaters: uptime is one short figure ("up 1 h", not "up 0 days 1h 0m 0s").
 - **Map with no internet behind the Wi-Fi, or bars and no data**: the map says "No connection. Only places you have already seen are
   drawn." and asks for one tile every 20 s, so it clears by itself. It only knew the phone's own word, and stayed blank without saying why
   (`TileFetchGate.unreachable`, `MeshTileProvider.probe`).

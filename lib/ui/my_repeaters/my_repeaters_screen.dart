@@ -450,12 +450,9 @@ class MyRepeaterTile extends StatelessWidget {
         OwnerStatusPill(status: s, key: Key('my-repeater-status-${r.key}')),
       ]),
       subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        // Battery first and in the row's own color: it is what the check was for.
-        if (ck != null)
-          Text(checkLine(ck, clock(), gaveUp: checkGaveUp),
-              key: Key('my-repeater-check-${r.key}'), style: ck.volts != null ? t.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600) : mutedText),
         Text(r.role == 'room' ? '$heard · room' : heard, style: mutedText),
         if (figures.isNotEmpty) Text(figures, style: mutedText),
+        if (ck != null) Text(checkLine(ck, clock(), gaveUp: checkGaveUp), key: Key('my-repeater-check-${r.key}'), style: mutedText),
         if (cu != null)
           Padding(
             padding: const EdgeInsets.only(top: 2),
@@ -563,13 +560,13 @@ String shortUptime(int secs) => secs >= 172800
         ? '${secs ~/ 3600} h'
         : '${secs < 60 ? 1 : secs ~/ 60} min';
 
-/// "4.02 V, up 12 days, checked 4 min ago", or why there is nothing to show.
+/// "Checked 4 min ago: 4.02 V, up 12 days", or why there is nothing to show.
 String checkLine(RepeaterCheck c, DateTime now, {bool gaveUp = false}) {
   final ago = relativeTime(c.at, now: now);
   return switch (c.outcome) {
     CheckOutcome.answered => () {
         final f = [if (c.volts != null) '${c.volts!.toStringAsFixed(2)} V', if (c.uptimeSecs != null) 'up ${shortUptime(c.uptimeSecs!)}'];
-        return f.isEmpty ? 'Checked $ago: it answered' : '${f.join(', ')}, checked $ago';
+        return f.isEmpty ? 'Checked $ago: it answered' : 'Checked $ago: ${f.join(', ')}';
       }(),
     CheckOutcome.noAnswer => gaveUp ? 'No answer $ago. Daily checks stopped until it answers Check all.' : 'Checked $ago: no answer',
     CheckOutcome.noRoute => 'Not checked: your radio has no path to it. Tap Check all.',
