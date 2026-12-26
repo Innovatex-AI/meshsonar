@@ -297,7 +297,12 @@ class ConsoleAsk extends ConsoleResult {
 // ------------------------------------------------------------------ the session
 
 class RepeaterAdminSession {
-  final RepeaterAdminRadio radio;
+  final RepeaterAdminRadio _radio;
+
+  /// The link that is up now. A radio that drops and comes back has a new one, and the page of a repeater stays open through that.
+  final RepeaterAdminRadio Function()? _liveRadio;
+
+  RepeaterAdminRadio get radio => _liveRadio?.call() ?? _radio;
 
   /// The repeater's public key, 64 hex.
   final String keyHex;
@@ -318,7 +323,8 @@ class RepeaterAdminSession {
   final RemoteRequestQueue _queue;
 
   RepeaterAdminSession({
-    required this.radio,
+    required this._radio,
+    this._liveRadio,
     required String keyHex,
     this.nodeType = AdvType.repeater,
     this.contactName = '',

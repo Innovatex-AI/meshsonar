@@ -51,15 +51,15 @@ Future<bool> runAndSay(BuildContext context, Future<ActionResult> Function() wha
   return r.ok;
 }
 
-/// Asks once, then reboots. The same question everywhere a repeater can be rebooted.
-Future<void> confirmAndReboot(BuildContext context, RepeaterAdminController c) async {
+/// Asks once, then reboots. The same question everywhere a repeater can be rebooted. True when the reboot was sent.
+Future<bool> confirmAndReboot(BuildContext context, RepeaterAdminController c) async {
   final go = await confirmAction(context,
       title: 'Reboot the repeater?',
-      body: 'It does not confirm a reboot, and it can fail without an answer. You will need to log in again.',
+      body: 'It does not confirm a reboot, and it can fail without an answer.',
       confirmLabel: 'Reboot',
       danger: true,
       confirmKey: const Key('dash-reboot-confirm'));
-  if (go && context.mounted) await runAndSay(context, () => c.reboot('REBOOT'));
+  return go && context.mounted && await runAndSay(context, () => c.reboot('REBOOT'));
 }
 
 /// Number with thousands separators: 8214 -> "8,214".

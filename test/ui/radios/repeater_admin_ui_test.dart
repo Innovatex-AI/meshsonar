@@ -61,6 +61,12 @@ void main() {
       await tapKey(tester, 'login-go');
       await pumpUntilFound(tester, find.textContaining('Failed to log in'), rounds: 400);
       expect(find.byKey(const Key('repeater-login')), findsOneWidget);
+      await tester.pump(const Duration(seconds: 30));
+      expect(find.textContaining('Failed to log in'), findsOneWidget, reason: 'it stays until the next try');
+      await tester.enterText(find.byKey(const Key('login-password')), 'secret');
+      await tapKey(tester, 'login-go');
+      expect(find.textContaining('Failed to log in'), findsNothing);
+      await pumpUntilFound(tester, find.byKey(const Key('tab-status')));
     });
 
     adminTest('both maps open from the login page without a login', (tester) async {
@@ -391,6 +397,10 @@ void main() {
       await tester.tap(find.byKey(const Key('identity-confirm')));
       await pumpUntilFound(tester, find.byKey(const Key('dash-reboot-confirm')));
       expect(rig.rep.newPrivateKey, prv);
+      await tester.tap(find.byKey(const Key('dash-reboot-confirm')));
+      await pumpUntilFound(tester, find.byKey(const Key('repeater-login')));
+      expect(rig.rep.rebootCount, 1);
+      expect(find.text('It has a new key now. Log in from its new contact.'), findsOneWidget);
     });
 
     adminTest('a seed that is too short is refused; a prefix finds a key that starts with it', (tester) async {
