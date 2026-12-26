@@ -61,7 +61,9 @@ import '../../map/layers/repeater_map_source.dart'
     show RepeaterMapSource, kLabelsLayerId, kRosterLayerId;
 import '../../map/legend_card.dart' show LegendCard, MapLegendPage, toggleMapLegendPanel;
 import '../../map/legend_sheet.dart' show showMapLegend;
+import '../../../core/v1/packet_paths.dart';
 import '../../map/main_map_focus.dart';
+import '../../map/still/paths_view.dart';
 import '../../map/region_center.dart' show continentalCenter, idleMapPosition;
 import '../../map/map_layers.dart' show PingColorMode;
 import '../network_context.dart';
@@ -187,6 +189,11 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
   AppStateRepeaterFeed? _feed;
   AppState? _state;
 
+  /// The paths of the packet the person opened, each in its own color; null while none is open, for one copy ("Replay on map"), and when
+  /// none of its lines can be drawn. The panel over the map picks one of them.
+  final ValueNotifier<PathsController?> _focusPaths = ValueNotifier(null);
+  LiveV2Packet? _focusOf;
+
   /// The nodes a drawn packet is crossing now; the node layer listens to this, not to every packet.
   final ValueNotifier<Set<String>> _inUse = ValueNotifier(const <String>{});
   late final LatLng _centre =
@@ -289,6 +296,7 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
   void _changed() {
     if (!mounted) return;
     _wake();
+    _syncFocusPaths();
     // The panels and the packet layer listen to the controller themselves; only the nodes in use can move the node layer.
     final use = _nodesInUse();
     if (!setEquals(use, _inUse.value)) {
@@ -297,6 +305,38 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
     }
     // A drawn packet and the Layers panel share one spot: the newest one wins.
     if (_c.focus != null && _host.isOpen) _host.close();
+  }
+
+  void _syncFocusPaths({bool placesChanged = false}) {
+    final p = _c.focusObservationId == null && !_c.focusAnimating ? _c.focus : null;
+    if (identical(p, _focusOf) && !placesChanged) return;
+    final same = p != null && _focusOf?.hash == p.hash, old = _focusPaths.value;
+    _focusOf = p;
+    PathsController? next;
+    if (p != null) {
+      Place? place(GeoPoint? g) => g == null ? null : (lat: g.lat, lon: g.lon);
+      final items = packetPathItems(
+        p.paths,
+        [for (final o in p.observations) (id: o.id, observer: o.observer, pathId: o.pathId, snr: o.snr)],
+        origin: p.origin,
+        observerPlace: (id) => place(_c.positions.observer(id)),
+        nodePlace: (key) {
+          final l = p.legacyPositions[key];
+          return l != null ? (lat: l.$1, lon: l.$2) : place(_c.positions.node(key));
+        },
+      );
+      if (same && old != null) {
+        old.items = items; // another copy came in: what is picked stays picked
+        return;
+      }
+      next = PathsController(items);
+      if (!next.anyOnMap) {
+        next.dispose();
+        next = null;
+      }
+    }
+    _focusPaths.value = next;
+    if (old != null) WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
   }
 
   void _onLayersChanged() {
@@ -377,6 +417,7 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
             _nodePos[id.toLowerCase()],
       ),
     );
+    if (_focusOf != null) _syncFocusPaths(placesChanged: true);
   }
 
   /// The region's nodes with a position, a few pages of `GET /v1/nodes` (else today's roster). A failure leaves the map as it was:
@@ -416,7 +457,8 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
       }
     }
 
-    add(_c.focusDrawing);
+    // The paths of an open packet name their own repeaters.
+    if (_focusPaths.value == null) add(_c.focusDrawing);
     for (final a in _c.animations) {
       add(a.drawing);
     }
@@ -526,6 +568,8 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
     _source?.dispose();
     _feed?.dispose();
     _inUse.dispose();
+    _focusPaths.value?.dispose();
+    _focusPaths.dispose();
     _nodes.dispose();
     _view.dispose();
     _panels.dispose();
@@ -548,21 +592,27 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
     ValueChanged<MapHit> onHit,
   ) {
     if (!repeatersOn(layers)) return const SizedBox.shrink();
-    return ValueListenableBuilder<Set<String>>(
-      valueListenable: _inUse,
-      builder: (context, inUse, _) => Stack(
+    return ListenableBuilder(
+      listenable: Listenable.merge([_inUse, _focusPaths]),
+      builder: (context, _) => Stack(
         fit: StackFit.expand,
         children: liveNodeLayers(
           nodes: _nodes,
-          inUse: inUse,
+          inUse: _inUse.value,
           style: style,
           brightness: brightness,
-          showNames: layers.isOn(kLabelsLayerId),
+          showNames: layers.isOn(kLabelsLayerId) && _focusPaths.value == null,
           onHit: onHit,
         ),
       ),
     );
   }
+
+  /// The open packet's paths, over the others.
+  Widget _pathsLayer() => ValueListenableBuilder<PathsController?>(
+    valueListenable: _focusPaths,
+    builder: (context, paths, _) => paths == null ? const SizedBox.shrink() : PathsLayer(key: const Key('live-map-paths'), paths: paths),
+  );
 
   Widget _packets(BuildContext context) {
     final lines = <Polyline>[];
@@ -656,7 +706,7 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
     // Reduce Motion (Round 1 F11): a packet's whole path is drawn at once and only fades; a replayed copy is drawn whole.
     final still = MediaQuery.disableAnimationsOf(context);
     final fd = _c.focusDrawing;
-    if (fd != null) draw(fd, packetTypeColor(context, _c.focus!.type), still ? 1e9 : (_c.focusProgress ?? 1e9), 1, liveOriginRole(_c.focus!.origin?.role));
+    if (fd != null && _focusPaths.value == null) draw(fd, packetTypeColor(context, _c.focus!.type), still ? 1e9 : (_c.focusProgress ?? 1e9), 1, liveOriginRole(_c.focus!.origin?.role));
     // Map round 2 (Dec 13 2026, Andy: "when i click a path, i want to see that path on a map not all the others"): with a packet open,
     // every other packet fades to a trace, the same rule as the website's Live.
     final others = fd != null ? 0.15 : 1.0;
@@ -745,6 +795,7 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
               hitLayers: (onHit) => [
                 _nodeLayer(layers, brightness, base, onHit),
                 _packetLayer(),
+                _pathsLayer(),
               ],
               bottomClearance: rest,
               // A tap on empty map closes the transient panel (the drawn packet).
@@ -1115,6 +1166,7 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
     final d = _c.focusDrawing!;
     // One copy ("Replay on map"): who heard it; the whole packet: how many heard it.
     final one = _c.focusObservationId != null && p.observations.length == 1;
+    final paths = _focusPaths.value;
     final heard = one ? 'Heard by ${p.observations.single.observer.name}' : '${p.observations.length} heard';
     return MapPanel(
       key: const Key('live-focus-card'),
@@ -1134,7 +1186,9 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
       closeKey: const Key('live-focus-close'),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(Layout.screenMargin, 0, 4, 8),
-        child: Wrap(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        if (paths != null) ...[PathPicker(paths: paths), PathCaption(paths: paths), const SizedBox(height: 4)],
+        Wrap(
           // One line when it fits; the buttons go under the text on a narrow phone or with large text.
           crossAxisAlignment: WrapCrossAlignment.center,
           alignment: WrapAlignment.spaceBetween,
@@ -1142,6 +1196,7 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
             Text(
               [
                 heard,
+                if (paths != null && p.paths.length > 1) '${p.paths.length} paths',
                 if (d.unplaced > 0)
                   '${d.unplaced} hop${d.unplaced == 1 ? '' : 's'} not placed',
                 if (d.isEmpty) 'no known positions to draw',
@@ -1169,6 +1224,7 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
             ),
           ],
         ),
+        ]),
       ),
     );
   }

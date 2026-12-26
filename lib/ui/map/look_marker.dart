@@ -58,7 +58,10 @@ class HopBadge extends StatelessWidget {
   final int n;
   final double radius;
   final bool? dark;
-  const HopBadge(this.n, {super.key, this.radius = 9, this.dark});
+
+  /// The number of a path among several wears that path's color.
+  final ({Color fill, Color number})? ink;
+  const HopBadge(this.n, {super.key, this.radius = 9, this.dark, this.ink});
 
   @override
   Widget build(BuildContext context) {
@@ -68,11 +71,11 @@ class HopBadge extends StatelessWidget {
       width: 2 * radius,
       height: 2 * radius,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: c.fill, shape: BoxShape.circle, border: Border.all(color: c.halo, width: 1.5)),
+      decoration: BoxDecoration(color: ink?.fill ?? c.fill, shape: BoxShape.circle, border: Border.all(color: c.halo, width: 1.5)),
       child: Text(
         '$n',
         textScaler: TextScaler.noScaling,
-        style: TextStyle(fontSize: radius * (digits > 1 ? 0.95 : 1.15), height: 1, fontWeight: FontWeight.w700, color: c.number),
+        style: TextStyle(fontSize: radius * (digits > 1 ? 0.95 : 1.15), height: 1, fontWeight: FontWeight.w700, color: ink?.number ?? c.number),
       ),
     );
   }
@@ -95,7 +98,10 @@ class LookMarker extends StatelessWidget {
   final Color? ring;
   final double opacity;
   final bool? dark;
-  const LookMarker({super.key, required this.role, this.freshness = 'fresh', this.tint, this.badge, this.ring, this.opacity = 1, this.dark});
+
+  /// No accent color (an observer on a map of paths, where a color always means a path).
+  final bool plain;
+  const LookMarker({super.key, required this.role, this.freshness = 'fresh', this.tint, this.badge, this.ring, this.opacity = 1, this.dark, this.plain = false});
 
   @override
   Widget build(BuildContext context) {
@@ -123,6 +129,7 @@ class LookMarker extends StatelessWidget {
                     tint: tint,
                     opacity: opacity,
                     markerScale: k,
+                    plain: plain,
                   ),
                   foregroundPainter: ring == null
                       ? null

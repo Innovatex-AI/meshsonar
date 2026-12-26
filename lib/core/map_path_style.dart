@@ -14,8 +14,73 @@ class PathColours {
   const PathColours({required this.line, required this.disc, required this.number, required this.halo});
 }
 
+/// Several paths at once: six colors in this order, the rest thin and gray (the website's PATH_STYLE.multi). None is red, yellow or
+/// green, which mean weak and strong signal on our maps.
+class MultiPathStyle {
+  final List<int> light, dark, lightNumbers, darkNumbers;
+  final int lightOther, darkOther, lightStop, darkStop;
+  final double otherWidthPx, stopRadiusPx, lastWidthPx, gapPx;
+  const MultiPathStyle({
+    this.light = const [0xFFC2410C, 0xFF2389E2, 0xFFE93684, 0xFF1B222B, 0xFF1450B4, 0xFF673C14],
+    this.dark = const [0xFFFF7A00, 0xFF64B5FB, 0xFFFEB2C3, 0xFFFFFBEA, 0xFF2F7BF5, 0xFF986347],
+    this.lightNumbers = const [0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF],
+    this.darkNumbers = const [0xFF0D1117, 0xFF0D1117, 0xFF0D1117, 0xFF0D1117, 0xFFFFFFFF, 0xFFFFFFFF],
+    this.lightOther = 0xFF8A8F98,
+    this.darkOther = 0xFF7C8794,
+    this.lightStop = 0xFF1B222B,
+    this.darkStop = 0xFFF4F7F9,
+    this.otherWidthPx = 1.5,
+    this.stopRadiusPx = 4,
+    this.lastWidthPx = 1.75,
+    this.gapPx = 5,
+  });
+
+  /// The definition's `symbols.path.multi`; anything missing or unreadable keeps the value above.
+  factory MultiPathStyle.parse(Object? j) {
+    const d = MultiPathStyle();
+    if (j is! Map) return d;
+    int? hex(Object? v) {
+      try {
+        return v is String ? parseHexColour(v) : null;
+      } on FormatException {
+        return null;
+      }
+    }
+
+    Object? at(String k, String theme) => j[k] is Map ? (j[k] as Map)[theme] : null;
+    List<int> list(String k, String theme, List<int> or) {
+      final v = at(k, theme), out = [if (v is List) for (final e in v) ?hex(e)];
+      return out.length == or.length ? out : or;
+    }
+
+    double px(String k, double or) => (j[k] as Object?) is num ? (j[k] as num).toDouble() : or;
+    return MultiPathStyle(
+      light: list('colours', 'light', d.light),
+      dark: list('colours', 'dark', d.dark),
+      lightNumbers: list('numbers', 'light', d.lightNumbers),
+      darkNumbers: list('numbers', 'dark', d.darkNumbers),
+      lightOther: hex(at('other', 'light')) ?? d.lightOther,
+      darkOther: hex(at('other', 'dark')) ?? d.darkOther,
+      lightStop: hex(at('stop', 'light')) ?? d.lightStop,
+      darkStop: hex(at('stop', 'dark')) ?? d.darkStop,
+      otherWidthPx: px('otherWidthPx', d.otherWidthPx),
+      stopRadiusPx: px('stopRadiusPx', d.stopRadiusPx),
+      lastWidthPx: px('lastWidthPx', d.lastWidthPx),
+      gapPx: px('gapPx', d.gapPx),
+    );
+  }
+
+  /// The line of color [slot]; -1 = gray.
+  int line(int slot, {required bool dark}) => slot < 0 ? (dark ? darkOther : lightOther) : (dark ? this.dark : light)[slot];
+  int number(int slot, {required bool dark}) => slot < 0 ? (dark ? 0xFF0D1117 : 0xFFFFFFFF) : (dark ? darkNumbers : lightNumbers)[slot];
+  int stop({required bool dark}) => dark ? darkStop : lightStop;
+}
+
 class MapPathStyle {
   final int v;
+
+  /// `multi`: several paths on one map.
+  final MultiPathStyle multi;
 
   /// `certainty[].line` by id: `solid` or `dashed` (certain is solid and likely dashed in the live definition).
   final Map<PathCertainty, String> lineOf;
@@ -35,6 +100,7 @@ class MapPathStyle {
   final String observerLabel, observerSymbol;
   const MapPathStyle({
     required this.v,
+    this.multi = const MultiPathStyle(),
     required this.lineOf,
     required this.certaintyLabel,
     required this.light,
@@ -82,6 +148,7 @@ class MapPathStyle {
       final obs = p['observer'] is Map ? p['observer'] as Map : const {};
       return MapPathStyle(
         v: (p['v'] as num?)?.toInt() ?? 1,
+        multi: MultiPathStyle.parse(p['multi']),
         lineOf: line,
         certaintyLabel: labels,
         light: theme(colours['light']),

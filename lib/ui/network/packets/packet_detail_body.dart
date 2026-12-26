@@ -17,9 +17,11 @@ import '../../app.dart' show AppScope;
 import '../../design/app_surfaces.dart' show showAppToast;
 import '../../map/layers/repeater_map_source.dart' show kRosterLayerId;
 import '../../map/main_map_focus.dart';
-import '../../map/still/path_layer.dart';
-import '../../map/still/path_map.dart';
+import '../../../core/v1/packet_paths.dart';
+import '../../map/still/path_layer.dart' show activePathStyle;
+import '../../map/still/paths_view.dart';
 import '../../map/still/still_nodes.dart' show stillRepeatersOf;
+import '../nodes/node_ui.dart' show NodeMoreList;
 import '../../region/region_common.dart' show RegionOfflineAsOf;
 import '../../shell/shell_controller.dart' show ShellController;
 import '../../theme.dart';
@@ -30,35 +32,6 @@ import '../../../radio/path_tools.dart' show pathHashSizeLabel;
 import '../../chat/hop_names.dart' show hopNamesOf;
 
 export 'who_heard.dart' show packetObserversShown;
-
-/// The path of [d] to draw on its small map: the path with the most placed hops (the first on a tie), its hops numbered in order.
-/// A unique hop is certain and a likely one is likely; ambiguous, unknown and other hops have no position and are not drawn.
-/// Null when no hop of any path can be placed.
-PathSpec? packetPathSpec(PacketDetail d) {
-  PathSpec? best;
-  var bestPlaced = 0;
-  for (final p in d.paths) {
-    final hops = <PathHop>[
-      for (final h in p.hops)
-        () {
-          final pos = h.confidence == HopConfidence.unique || h.confidence == HopConfidence.likely ? h.position : null;
-          return PathHop(
-            n: h.index + 1,
-            name: h.words,
-            lat: pos?.lat,
-            lon: pos?.lon,
-            certainty: h.confidence == HopConfidence.unique ? PathCertainty.certain : PathCertainty.likely,
-          );
-        }(),
-    ];
-    final placed = hops.where((h) => h.placed).length;
-    if (placed > bestPlaced) {
-      bestPlaced = placed;
-      best = PathSpec(hops: hops);
-    }
-  }
-  return best;
-}
 
 /// Extra lines a screen adds about other sources of the same packet.
 class PacketCrossSource {
@@ -153,6 +126,9 @@ class PacketDetailBody extends StatelessWidget {
   /// app is viewing the same region). Null (a pasted or radio packet) = none.
   final String? regionSlug;
 
+  /// The public places of the region's observers by id: the last leg of a path runs on to them. Empty until they are loaded.
+  final Map<String, Place> observerPlaces;
+
   /// Start with Paths and Bytes open (the decode tool, and tests that read them).
   final bool expandSections;
 
@@ -162,6 +138,7 @@ class PacketDetailBody extends StatelessWidget {
     this.links = const PacketLinks(),
     this.onShowOnMap,
     this.regionSlug,
+    this.observerPlaces = const {},
     this.expandSections = false,
     super.key,
     required this.d,
@@ -461,14 +438,21 @@ class PacketDetailBody extends StatelessWidget {
         for (final h in p.hops)
           if (h.position != null) LatLng(h.position!.lat, h.position!.lon)
     ];
-    final map = _pathMap(context);
     final longest = d.paths.fold<int>(0, (m, p) => p.hops.length > m ? p.hops.length : m);
     final named = d.paths.fold<int>(0, (m, p) => m + p.hops.where((h) => h.confidence == HopConfidence.unique || h.confidence == HopConfidence.likely).length);
     final total = d.paths.fold<int>(0, (m, p) => m + p.hops.length);
+    final drawn = d.paths.isNotEmpty && activePathStyle() != null;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (d.paths.isNotEmpty)
+        PacketPathsView(
+          key: ValueKey('packet-paths-${d.hash}'),
+          d: d,
+          places: observerPlaces,
+          nodes: {for (final n in stillRepeatersOf(context, regionSlug: regionSlug) ?? const []) n.key: (lat: n.lat, lon: n.lon)},
+        ),
       PacketFold(
         id: 'paths',
-        title: d.type == 9 ? 'Trace hops' : (d.paths.length > 1 ? 'Paths (${d.paths.length})' : 'Path'),
+        title: d.type == 9 ? 'Trace hops' : 'Every hop',
         subtitle: d.paths.isEmpty
             ? 'No hops: heard straight from its sender'
             : '${d.paths.length > 1 ? 'Up to $longest' : '$longest'} ${longest == 1 ? 'hop' : 'hops'} · $named of $total named',
@@ -491,13 +475,12 @@ class PacketDetailBody extends StatelessWidget {
             onPressed: links.onTraceViewer,
           ),
         ),
-      ...map,
       const SizedBox(height: Gap.s),
       if (onShowOnMap != null)
         OutlinedButton.icon(
           key: const Key('packet-show-on-map'),
           icon: const Icon(Icons.route),
-          label: const Text('Show the path on the live map'),
+          label: Text(d.paths.length > 1 ? 'Show the paths on the live map' : 'Show the path on the live map'),
           onPressed: onShowOnMap,
         )
       else if (positions.isNotEmpty)
@@ -515,39 +498,12 @@ class PacketDetailBody extends StatelessWidget {
           },
         ),
       // The small map above carries its own key.
-      if (onShowOnMap == null || map.isEmpty) Text(
+      if (onShowOnMap == null || !drawn) Text(
         onShowOnMap != null ? 'Solid: known for sure. Dashed: likely.' : 'The network has no copy of this packet, so its path cannot be drawn.',
         key: const Key('packet-map-note'),
         style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
       ),
     ]);
-  }
-
-  /// MAP slice 5: the packet's route on a small map (page `path`): the numbered, named hops, solid for a hop known for sure and
-  /// dashed for a likely one. A hop nobody can place keeps its number, is listed in the Path section and breaks the line. Needs
-  /// the definition's `symbols.path`; without it the page is what build 73 showed (no map). Draws the path with the
-  /// most placed hops ([packetPathSpec]); the observers' positions are not in the packet detail, so none is drawn.
-  List<Widget> _pathMap(BuildContext context) {
-    final style = activePathStyle();
-    if (style == null || d.paths.isEmpty) return const [];
-    final spec = packetPathSpec(d);
-    if (spec == null) return const [];
-    return [
-      Padding(
-        padding: const EdgeInsets.only(top: Gap.s),
-        child: StillPathMap(
-          key: const Key('packet-path-map'),
-          spec: spec,
-          style: style,
-          semanticLabel: 'Map of the path: ${spec.placed.length} of ${spec.hops.length} hops have a position.',
-          repeaters: stillRepeatersOf(context, regionSlug: regionSlug),
-        ),
-      ),
-      Padding(
-        padding: const EdgeInsets.only(top: Gap.xs),
-        child: PathKey(style: style, unplaced: spec.unplaced.length, total: spec.hops.length),
-      ),
-    ];
   }
 
   Widget _path(BuildContext context, PacketPath p) {
@@ -559,6 +515,7 @@ class PacketDetailBody extends StatelessWidget {
       padding: const EdgeInsets.all(Gap.m),
       decoration: BoxDecoration(border: Border.all(color: t.colorScheme.outlineVariant), borderRadius: BorderRadius.circular(Corners.chip)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (d.paths.length > 1) Text('Path ${d.paths.indexOf(p) + 1}', style: t.textTheme.titleSmall),
         Text(
           p.direction == 'remaining' ? 'Path still ahead' : 'Hops traveled, first repeater first',
           style: t.textTheme.labelMedium?.copyWith(color: t.colorScheme.onSurfaceVariant),
@@ -639,3 +596,79 @@ class PacketDetailBody extends StatelessWidget {
     ]);
   }
 }
+
+/// "Paths this packet took": each in its own color on one map, or one alone, and the same paths as a list with who heard them
+/// (map/still/paths_view.dart). Without the definition's `symbols.path` there is the list alone.
+class PacketPathsView extends StatefulWidget {
+  final PacketDetail d;
+  final Map<String, Place> places, nodes;
+  const PacketPathsView({super.key, required this.d, this.places = const {}, this.nodes = const {}});
+
+  @override
+  State<PacketPathsView> createState() => _PacketPathsViewState();
+}
+
+class _PacketPathsViewState extends State<PacketPathsView> {
+  late final PathsController _paths = PathsController(_items());
+
+  List<PathItem> _items() => packetPathItems(
+        widget.d.paths,
+        [for (final o in widget.d.observations) (id: o.id, observer: o.observer, pathId: o.pathId, snr: o.snr)],
+        origin: widget.d.origin,
+        observerPlace: (id) => observerPlaceOf(widget.places, id),
+        nodePlace: (key) => widget.nodes[key],
+      );
+
+  @override
+  void didUpdateWidget(PacketPathsView old) {
+    super.didUpdateWidget(old);
+    if (identical(old.d, widget.d) && identical(old.places, widget.places) && old.nodes.length == widget.nodes.length) return;
+    // After this frame: the parts that listen are being built now.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _paths.items = _items();
+    });
+  }
+
+  @override
+  void dispose() {
+    _paths.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final many = _paths.items.length > 1, title = widget.d.type == 9 ? 'Path of this trace' : (many ? 'Paths this packet took' : 'Path this packet took');
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      PacketSectionTitle(many ? '$title (${_paths.items.length})' : title),
+      if (activePathStyle() != null)
+        ListenableBuilder(
+          listenable: _paths,
+          builder: (context, _) => _paths.anyOnMap
+              ? PathsMapSection(paths: _paths, title: title, id: 'packet-path-map')
+              : const PacketNote('No repeater on it has a known position, so there is nothing to draw.', key: Key('packet-paths-none')),
+        ),
+      PathFactsList(paths: _paths),
+      PathFilters(paths: _paths),
+      const SizedBox(height: Gap.xs),
+      ListenableBuilder(
+        listenable: _paths,
+        builder: (context, _) => NodeMoreList(id: 'packet-paths', children: [
+          for (final (i, p) in _paths.shown.indexed)
+            PathRow(
+              key: Key('path-row-$i'),
+              paths: _paths,
+              p: p,
+              detail: [
+                p.ahead ? '${hopsText(p.hops.length)} still ahead' : hopsText(p.hops.length),
+                if (_paths.anyOnMap && !_paths.onMap(p.n)) 'no line to draw',
+                if (p.heardBy.isNotEmpty) heardWords(p),
+              ].join(' · '),
+            ),
+        ]),
+      ),
+    ]);
+  }
+}
+
+/// Observer ids come as a key or as `source:key`.
+Place? observerPlaceOf(Map<String, Place> places, String id) => places[id] ?? places[id.split(':').last.toLowerCase()];

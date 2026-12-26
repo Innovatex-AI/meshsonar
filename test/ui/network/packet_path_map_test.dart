@@ -5,12 +5,12 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/core/map_definition.dart';
+import 'package:meshsonar/core/v1/packet_paths.dart';
 import 'package:meshsonar/core/v1/packets_api.dart';
 import 'package:meshsonar/ui/map/active_map_definition.dart';
-import 'package:meshsonar/ui/map/still/path_layer.dart';
+import 'package:meshsonar/ui/map/still/paths_view.dart';
 import 'package:meshsonar/ui/network/packets/packet_detail_body.dart';
 import 'package:meshsonar/ui/theme.dart';
 import '../../support/definition_v1.dart';
@@ -57,15 +57,12 @@ void main() {
     addTearDown(() => ActiveMapDefinition.notifier.value = MapDefinition.bundled);
   }
 
-  test('packetPathSpec: unique is certain, likely is likely, an unplaced hop keeps its number but has no position', () {
-    final s = packetPathSpec(_detail())!;
-    expect(s.hops.map((h) => h.n), [1, 2, 3, 4]);
-    expect(s.hops.map((h) => h.certainty), [PathCertainty.certain, PathCertainty.likely, PathCertainty.likely, PathCertainty.certain]);
-    expect(s.hops.map((h) => h.placed), [true, true, false, true]);
-    expect(s.hops.first.name, 'Node 4f');
-    expect(s.unplaced.single.n, 3);
-    // 1-2 is likely (one end likely); 2-3 and 3-4 are broken by the unplaced hop
-    expect(s.links, hasLength(1));
+  test('unique is sure, likely is likely, and a hop nobody can place keeps its number and has no position', () {
+    final p = packetPathItems(_detail().paths, const []).single;
+    expect([for (final h in p.hops) (h.n, h.sure, h.placed)], [(1, true, true), (2, false, true), (3, false, false), (4, true, true)]);
+    expect(p.hops.first.name, 'Node 4f');
+    // 1-2 is likely (one end likely); 2-3 and 3-4 are broken by the hop with no position
+    expect([for (final l in p.legs()) l.sure], [false]);
   });
 
   testWidgets('with symbols.path the packet page draws the route map, its discs and its key', (t) async {
@@ -76,12 +73,10 @@ void main() {
     await t.pumpWidget(_app(_detail()));
     await t.pump();
     expect(find.byKey(const Key('packet-path-map')), findsOneWidget);
-    expect(find.byKey(const Key('path-disc-1')), findsOneWidget);
-    expect(find.byKey(const Key('path-disc-3')), findsNothing);
-    expect(find.byKey(const Key('path-lines-dashed')), findsOneWidget);
-    expect(find.byKey(const Key('path-lines-solid')), findsNothing);
-    expect(find.byType(PolylineLayer), findsOneWidget);
-    expect(find.text('1 of 4 hops have no position: listed, not drawn.'), findsOneWidget);
+    final legs = (t.widget<CustomPaint>(find.byKey(const Key('paths-lines'))).painter! as PathsPainter).legs;
+    expect([for (final l in legs) l.sure], [false]);
+    expect(find.byKey(const Key('paths-pick')), findsNothing, reason: 'one path: nothing to pick');
+    expect(find.text('1 of 4 hops has no position: listed, not drawn.'), findsOneWidget);
     expect(find.text('3 · Node 4f'), findsNothing);
     expect(find.text('1 · Node 4f'), findsOneWidget);
   });
