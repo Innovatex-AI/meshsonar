@@ -13,6 +13,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - Map, a tapped area seen from far away: the folded panel says "This area", how much is driven and the average signal. It read "Coverage sum…" and "Summary of …". Opened, its text keeps clear of the screen edge.
 - **Trace path** scrolls to its answer too, and to the result when a saved trace is opened. "Add a hop" no longer offers the repeater the path already stands at, first in the
   list at 0 ft.
+- Packet page: the note on a packet with no hops stands clear of the line above it.
 
 ## [1.0.26+161] — 2026-12-26 — Signals on the map's links, Planner answers in view, pages without a connection
 

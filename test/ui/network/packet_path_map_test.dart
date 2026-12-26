@@ -124,7 +124,8 @@ void main() {
       });
     }
 
-    testWidgets('a trace heard before its first repeater offers no path to draw', (t) async {
+    for (final paths in [<Object>[], <Object>[{'id': 'p1', 'hops': <Object>[], 'observationIds': <String>[]}]]) {
+      testWidgets('a trace heard before its first repeater offers no path to draw (${paths.length} paths)', (t) async {
       useLive();
       t.view.physicalSize = const Size(1170, 6000);
       t.view.devicePixelRatio = 3;
@@ -133,13 +134,15 @@ void main() {
       final d = (j['data'] as Map).cast<String, dynamic>();
       (d['decoded'] as Map).remove('advert');
       d['type'] = 9;
-      d['paths'] = <Object>[];
+      d['paths'] = paths;
       await t.pumpWidget(_app(PacketDetail.fromV1(d)));
       await t.pump();
       expect(find.text('Heard before a repeater passed it on.'), findsOneWidget);
       expect(find.text('Trace hops'), findsNothing, reason: 'nothing to open');
+      expect(find.text('Straight from the sender: no repeater carried it'), findsNothing, reason: 'said once');
       expect(find.byKey(const Key('packet-show-on-map')), findsNothing);
       expect(find.byKey(const Key('packet-map-note')), findsNothing);
     });
+    }
   });
 }
