@@ -123,5 +123,23 @@ void main() {
         expect(find.byKey(const Key('packet-show-on-map')), findsNothing);
       });
     }
+
+    testWidgets('a trace heard before its first repeater offers no path to draw', (t) async {
+      useLive();
+      t.view.physicalSize = const Size(1170, 6000);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      final j = jsonDecode(File('test/fixtures/analyzer/packet-detail.advert-first-party.json').readAsStringSync()) as Map<String, dynamic>;
+      final d = (j['data'] as Map).cast<String, dynamic>();
+      (d['decoded'] as Map).remove('advert');
+      d['type'] = 9;
+      d['paths'] = <Object>[];
+      await t.pumpWidget(_app(PacketDetail.fromV1(d)));
+      await t.pump();
+      expect(find.text('Heard before a repeater passed it on.'), findsOneWidget);
+      expect(find.text('Trace hops'), findsNothing, reason: 'nothing to open');
+      expect(find.byKey(const Key('packet-show-on-map')), findsNothing);
+      expect(find.byKey(const Key('packet-map-note')), findsNothing);
+    });
   });
 }
