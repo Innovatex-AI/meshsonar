@@ -368,10 +368,11 @@ class RepeaterAdminSession {
 
   Completer<Never>? _stop;
 
-  /// Stops waiting for the request on the air. What was sent stays sent; a late answer is ignored.
-  void cancelRequest() {
+  /// Stops waiting for the request on the air. What was sent stays sent; a late answer is ignored. [why] is what the
+  /// person reads: only their own Cancel says "Canceled."
+  void cancelRequest([String why = 'Canceled.']) {
     final s = _stop;
-    if (s != null && !s.isCompleted) s.completeError(const AdminException(AdminErrorKind.cancelled, 'Canceled.'));
+    if (s != null && !s.isCompleted) s.completeError(AdminException(AdminErrorKind.cancelled, why));
   }
 
   void _setTry(AdminTry? t) {
