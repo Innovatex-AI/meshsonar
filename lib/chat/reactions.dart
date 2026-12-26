@@ -8,6 +8,12 @@
 // {hash} = Crockford base32 (lower case) of the first 5 bytes of SHA-256(UTF-8(text) + LE32(sender timestamp)); for a room
 // post (no sender timestamp) SHA-256(0x01 + UTF-8(text)).
 //
+// MeshCore Open writes a shorter one, in every kind of chat (its lib/helpers/reaction_helper.dart, read Dec 25 2026):
+//   r:{hash}:{index}
+// {hash} = 4 hex digits: the low 16 bits of the string hash of "{sender timestamp}{sender name}{first 5 characters of the text}"; a direct
+// message leaves the name out. {index} = 2 hex digits, the place of the emoji in [shortReactionEmojis]. Checked on the air: "r:eb83:02"
+// (Dec 25 2026, 8:54 PM ET) names the message CDPMobile sent at 8:54:27 PM.
+//
 // Reactions stay stored as messages (nothing to migrate, and a backup keeps them). The conversation folds them onto
 // the message they target ([foldReactions]); one whose message is not loaded reads "Reacted 👍".
 import 'dart:convert';
@@ -48,6 +54,33 @@ String roomReactionHash(String text) {
   return _base32(digest.sublist(0, 5));
 }
 
+/// The emoji of the short form in their fixed order. From MeshCore Open (MIT, THIRD_PARTY_NOTICES.md): the order is the wire format, never change it.
+const shortReactionEmojis = [
+  '👍', '❤️', '😂', '🎉', '👏', '🔥', '😀', '😃', '😄', '😁', '😅', '😂', '🤣', '😊', '😇', '🙂', '🙃', '😉', '😌', '😍', '🥰', '😘', '😗', '😙',
+  '😚', '😋', '😛', '😝', '😜', '🤪', '🤨', '🧐', '🤓', '😎', '🥸', '🤩', '🥳', '😏', '😒', '😞', '😔', '😟', '😕', '🙁', '😣', '😖', '😫', '😩',
+  '🥺', '😢', '😭', '😤', '😠', '😡', '🤬', '🤯', '😳', '🥵', '🥶', '😱', '😨', '😰', '😥', '😓', '🤗', '🤔', '🤭', '🤫', '🤥', '😶', '👍', '👎',
+  '👊', '✊', '🤛', '🤜', '🤞', '✌️', '🤟', '🤘', '👌', '🤌', '🤏', '👈', '👉', '👆', '👇', '☝️', '👋', '🤚', '🖐️', '✋', '🖖', '👏', '🙌', '👐',
+  '🤲', '🤝', '🙏', '✍️', '💅', '🤳', '💪', '❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍', '🤎', '💔', '❤️‍🔥', '❤️‍🩹', '💕', '💞', '💓', '💗',
+  '💖', '💘', '💝', '💟', '💌', '💢', '💥', '💫', '💦', '💨', '🕳️', '💬', '👁️‍🗨️', '🗨️', '🗯️', '💭', '🎉', '🎊', '🎈', '🎁', '🎀', '🪅', '🪆',
+  '🏆', '🥇', '🥈', '🥉', '⚽', '⚾', '🥎', '🏀', '🏐', '🏈', '🏉', '🎾', '🥏', '🎳', '🏏', '🏑', '🏒', '🥍', '🏓', '🏸', '🥊', '🥋', '🥅', '⛳',
+  '🔥', '⭐', '🌟', '✨', '⚡', '💡', '🔦', '🏮', '🪔', '📱', '💻', '⌚', '📷', '📺', '📻', '🎵', '🎶', '🚀',
+];
+
+/// The 4-digit hash of the short form. [sender] is null in a direct message.
+String shortReactionHash(String text, int senderTimestamp, String? sender) {
+  const mask = 0xFFFFFFFF;
+  var h = 0;
+  for (final unit in '$senderTimestamp${sender ?? ''}${text.length > 5 ? text.substring(0, 5) : text}'.codeUnits) {
+    h = (h + unit) & mask;
+    h = (h + (h << 10)) & mask;
+    h ^= h >> 6;
+  }
+  h = (h + (h << 3)) & mask;
+  h ^= h >> 11;
+  h = (h + (h << 15)) & mask;
+  return (h & 0xFFFF).toRadixString(16).padLeft(4, '0');
+}
+
 /// A reaction read from a message.
 class ReactionWire {
   final String emoji;
@@ -55,7 +88,10 @@ class ReactionWire {
 
   /// The target's sender name (channels); null in a direct message.
   final String? targetSender;
-  const ReactionWire({required this.emoji, required this.hash, this.targetSender});
+
+  /// The short form: [hash] is a [shortReactionHash].
+  final bool short;
+  const ReactionWire({required this.emoji, required this.hash, this.targetSender, this.short = false});
 }
 
 /// Normalises what Crockford allows readers to accept (O as 0, I and L as 1).
@@ -69,11 +105,17 @@ bool _isEmoji(String s) {
 
 final _nameFirst = RegExp(r'^@\[(.*)\](.+?)\n([0-9A-Za-z]{8})$');
 final _emojiFirst = RegExp(r'^(.+?)@\[(.*)\]\n([0-9A-Za-z]{8})$');
+final _short = RegExp(r'^r:([0-9a-f]{4}):([0-9a-f]{2})$');
 final _plain = RegExp(r'^(.+?)\n([0-9A-Za-z]{8})$');
 
 /// The reaction this text carries, or null when it is ordinary chat.
 ReactionWire? parseReaction(String text) {
-  var m = _nameFirst.firstMatch(text);
+  var m = _short.firstMatch(text);
+  if (m != null) {
+    final i = int.parse(m.group(2)!, radix: 16);
+    return i < shortReactionEmojis.length ? ReactionWire(emoji: shortReactionEmojis[i], hash: m.group(1)!, short: true) : null;
+  }
+  m = _nameFirst.firstMatch(text);
   if (m != null && _isEmoji(m.group(2)!)) return ReactionWire(emoji: m.group(2)!, hash: _normHash(m.group(3)!), targetSender: m.group(1));
   m = _emojiFirst.firstMatch(text);
   if (m != null && _isEmoji(m.group(1)!)) return ReactionWire(emoji: m.group(1)!, hash: _normHash(m.group(3)!), targetSender: m.group(2));
@@ -126,11 +168,19 @@ FoldedReactions foldReactions(List<ChatMessage> msgs, {String? selfName}) {
   for (final m in ordered) {
     byHash[room ? roomReactionHash(m.text) : reactionHash(m.text, m.tsSender)] = m;
   }
+  // The short hash has only 16 bits. In a direct message a reaction is always to the other side's message, so each side has its own list.
+  final direct = msgs.first.convKind == ConvKind.dm;
+  String shortKey(String hash, bool targetOutgoing) => direct && targetOutgoing ? 'mine $hash' : hash;
+  final byShort = <String, ChatMessage>{
+    if (reactions.any((r) => r.$2.short))
+      for (final m in ordered)
+        shortKey(shortReactionHash(m.text, m.tsSender, direct ? null : (m.isOutgoing ? selfName : m.senderName) ?? ''), m.isOutgoing): m,
+  };
   final out = <String, Map<String, (Set<String>, bool)>>{};
   // First seen first: the pills keep the order the reactions arrived in.
   reactions.sort((a, b) => a.$1.tsLocalMs != b.$1.tsLocalMs ? a.$1.tsLocalMs.compareTo(b.$1.tsLocalMs) : a.$1.seq.compareTo(b.$1.seq));
   for (final (msg, r) in reactions) {
-    final target = byHash[r.hash];
+    final target = r.short ? byShort[shortKey(r.hash, !msg.isOutgoing)] : byHash[r.hash];
     if (target == null) {
       loose[msg.id] = 'Reacted ${r.emoji}';
       continue;

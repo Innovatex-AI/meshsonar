@@ -5,6 +5,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [1.0.26+154] — 2026-12-25 — Backups in MeshCore's file layout
 
+- **Emoji reactions from every MeshCore app show as emoji.** Those of one app came in as text such as "r:eb83:02". They stand under the message they
+  belong to now, or read "Reacted 😂" when that message is not on the phone (`lib/chat/reactions.dart`). Chats and alerts say the same.
 - **Export backup makes a MeshCore config file**, the layout of the plain JSON file MeshCore's own app exports: name, radio settings, position,
   contact settings, channels and contacts. Not yet opened in that app, so the page does not promise it. The identity key goes in only when "Include the identity key" is on, with a warning. "Locked with a
   passphrase" is the encrypted file as before, and now holds the settings too (`lib/chat/meshcore_config_file.dart`, docs/DATA_MODEL.md).
