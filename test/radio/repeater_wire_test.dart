@@ -125,6 +125,18 @@ void main() {
       expect(RepeaterTelemetry.parse(h('01740182' '016701b8' '00000000')).temperatureC, 44.0);
     });
 
+    test('0 degrees on channel 1 is a board that cannot measure below freezing: no temperature', () {
+      for (final c in [0.0, -0.1]) {
+        final t = RepeaterTelemetry.parse(RepeaterTelemetry.encodeLpp(voltageV: 4.22, temperatureC: c));
+        expect((t.voltageV, t.temperatureC, t.values.length), (4.22, null, 1), reason: '$c');
+      }
+      for (final c in [-0.2, 0.2, 1.0]) {
+        expect(RepeaterTelemetry.parse(RepeaterTelemetry.encodeLpp(temperatureC: c)).temperatureC, c);
+      }
+      // an added sensor comes first and still counts when the chip says 0; another channel keeps its 0
+      expect(RepeaterTelemetry.parse(h('0167ffcd' '01670000' '02670000')).values.map((v) => (v.channel, v.value)), [(1, -5.1), (2, 0.0)]);
+    });
+
     test('negative temperatures, truncated data and unknown types never throw', () {
       expect(RepeaterTelemetry.parse(RepeaterTelemetry.encodeLpp(voltageV: 3.7, temperatureC: -5.5)).temperatureC, -5.5);
       expect(RepeaterTelemetry.parse(h('0174')).voltageV, isNull);

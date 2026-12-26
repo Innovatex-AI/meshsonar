@@ -31,6 +31,11 @@ const Map<int, int> lppSizes = {
   121: 2, 125: 2, 128: 2, 130: 4, 131: 4, 132: 2, 133: 4, 134: 6, 135: 3, 136: 9, 142: 1,
 };
 
+/// A channel 1 temperature of 0.0 or -0.1 is not a reading. MeshCore adds up an ESP32 board's chip temperature in an unsigned
+/// number (ESP32Board::getMCUTemperature, 1.18), so such a board cannot say anything below freezing and answers about zero
+/// instead. An nRF52 board or an added sensor that really is at 0.0 is left out too: the answer does not say which board it is.
+bool lppNoTemperature(int channel, double celsius) => channel == 1 && celsius > -0.15 && celsius < 0.05;
+
 int _s24(ByteData bd, int at) {
   final v = (bd.getUint8(at) << 16) | (bd.getUint8(at + 1) << 8) | bd.getUint8(at + 2);
   return v & 0x800000 != 0 ? v - 0x1000000 : v;
@@ -56,7 +61,8 @@ List<LppReading> decodeLpp(Uint8List lpp) {
         final raw = bd.getUint16(at, Endian.big);
         if (raw > 0 || ch != 1) out.add(LppReading(ch, type, LppKind.voltage, 'Voltage', raw / 100, 'V'));
       case 103:
-        out.add(LppReading(ch, type, LppKind.temperature, 'Temperature', bd.getInt16(at, Endian.big) / 10, '°C'));
+        final c = bd.getInt16(at, Endian.big) / 10;
+        if (!lppNoTemperature(ch, c)) out.add(LppReading(ch, type, LppKind.temperature, 'Temperature', c, '°C'));
       case 104:
         out.add(LppReading(ch, type, LppKind.humidity, 'Humidity', bd.getUint8(at) / 2, '%'));
       case 115:

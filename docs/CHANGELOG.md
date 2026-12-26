@@ -3,6 +3,11 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.26+153] — 2026-12-25 — Repeater temperature near freezing
+
+- **A repeater no longer shows 32 °F when its board cannot measure the cold.** Some boards answer 0 °C for anything below freezing. That
+  answer is left out: the battery shows, the temperature does not, and it is not sent to the repeater's page.
+
 ## [1.0.26+152] — 2026-12-25 — Command line keyboard, map without internet
 
 - **Check all reads the temperature too.** Each row in My repeaters says it ("3.90 V, 20 °F, up 5 days"), and it goes to the repeater's page with the battery.
