@@ -13,6 +13,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - A slow answer no longer makes a repeater's clock look behind: the time the answer took is taken off (`ClockCheck.waitSecs`).
 - After a new identity key and a reboot the page goes back to the login and says to use the new contact; the old one no longer answers.
 - The reboot question no longer says that you need to log in again: a repeater keeps its admins through a reboot.
+- The map of the repeaters that relayed a sent message no longer explains numbers and lines it does not draw.
+- Export backup: "Copy as text" says "Copied" on the button; a message at the bottom would have been hidden by the page.
 
 ## [1.0.26+154] — 2026-12-25 — Backups in MeshCore's file layout
 
