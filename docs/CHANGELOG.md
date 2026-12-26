@@ -6,6 +6,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 ## [1.0.26+159] — 2026-12-26 — Channels by name, kept messages, trace maps
 
 - **Chats, filter menu: Sort channels by name.** Public first, then A to Z; the phone remembers it. Off, the newest message comes first as before.
+- The filter menu ticks what is on now. It never did. On Android its words start at the left, as in every other menu.
 - **Deleting a channel can keep its messages**, as in the official app: "Delete channel, keep messages" takes it off the radio and leaves the chat readable. Joining
   it again continues the same chat. A removed contact's chat already stayed; a test now holds that.
 - **Map, "Show all links on the map"** with the drive panel open: the links end above the panel. They ran on behind it.

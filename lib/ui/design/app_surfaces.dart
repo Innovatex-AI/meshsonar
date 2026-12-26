@@ -901,15 +901,19 @@ class _AppMenuAnchorState<T> extends State<AppMenuAnchor<T>> {
             CupertinoMenuItem(
               key: a.key,
               isDestructiveAction: a.destructive,
+              leading: a.checked ? const AppSymbolIcon(AppSymbols.checkmark, size: 18) : null, // which one is on now
               trailing: a.symbol == null ? null : AppSymbolIcon(a.symbol!, size: 20),
               onPressed: () => _pick(a.value),
-              child: Text(a.label),
+              child: Semantics(selected: a.checked ? true : null, child: Text(a.label)),
             ),
         ],
         builder: (context, controller, child) => widget.builder(context, _open),
       );
     }
-    return MenuAnchor(
+    // The app centers the words on its buttons, and a menu's rows are buttons too: here they start at the left.
+    return TextButtonTheme(
+      data: TextButtonThemeData(style: (TextButtonTheme.of(context).style ?? const ButtonStyle()).copyWith(foregroundBuilder: (_, _, child) => child ?? const SizedBox.shrink())),
+      child: MenuAnchor(
       key: widget.sheetKey,
       controller: _menu,
       menuChildren: [
@@ -917,12 +921,17 @@ class _AppMenuAnchorState<T> extends State<AppMenuAnchor<T>> {
           MenuItemButton(
             key: a.key,
             leadingIcon: a.symbol == null ? null : AppSymbolIcon(a.symbol!, size: 22),
+            trailingIcon: a.checked ? const AppSymbolIcon(AppSymbols.checkmark, size: 20) : null,
             style: MenuItemButton.styleFrom(minimumSize: const Size(180, Hit.minAndroid)),
             onPressed: () => _pick(a.value),
-            child: Text(a.label, style: a.destructive ? TextStyle(color: Theme.of(context).colorScheme.error) : null),
+            child: Semantics(
+              selected: a.checked ? true : null,
+              child: Text(a.label, style: a.destructive ? TextStyle(color: Theme.of(context).colorScheme.error) : null),
+            ),
           ),
       ],
       builder: (context, controller, child) => widget.builder(context, _open),
+    ),
     );
   }
 }

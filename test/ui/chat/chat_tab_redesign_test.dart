@@ -15,6 +15,7 @@ import 'package:meshsonar/ui/chat/chat_tab_provider.dart';
 import 'package:meshsonar/ui/chat/chats_list_view.dart' show ChatsSkeleton;
 import 'package:meshsonar/ui/chat/conversation_screen.dart';
 import 'package:meshsonar/ui/design/app_surfaces.dart';
+import 'package:meshsonar/ui/design/app_symbols.dart';
 import 'package:meshsonar/ui/design/app_widgets.dart' show MemoryTipStore, appTipStore;
 import 'package:meshsonar/ui/shell/chat_tab.dart';
 import 'package:meshsonar/ui/shell/chat_tab_host.dart';
@@ -200,6 +201,15 @@ void main() {
 
       await toggle();
       expect(provider!.filter.value, ChatFilter.channels, reason: 'the order shows where it applies');
+      await tester.tap(find.byKey(const Key('chat-filter')));
+      await tester.pumpAndSettle();
+      Finder ticked(String k) => find.descendant(
+          of: find.byKey(Key(k)), matching: find.byWidgetPredicate((w) => w is AppSymbolIcon && w.symbol == AppSymbols.checkmark));
+      expect(ticked('chat-filter-channels'), findsOneWidget, reason: 'the menu shows what is on');
+      expect(ticked('chat-channels-by-name'), findsOneWidget);
+      expect(ticked('chat-filter-all'), findsNothing);
+      await tester.tapAt(const Offset(20, 800));
+      await tester.pumpAndSettle();
       expect(order(), ['Public', '#Athens', 'columbus', '#zanesville']);
       expect(ChatTabProviderImpl(kit.controller).channelsByName, isTrue, reason: 'kept for the next start');
       kit.service.setPinned(radioA, 'c:1', true);
