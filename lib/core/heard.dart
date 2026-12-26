@@ -78,6 +78,11 @@ class RepeaterLookup {
 
   int get size => _lists.fold(0, (n, l) => n + l.$2.length);
 
+  /// This lookup, then [more] for ids no list here knows (a repeater the map itself placed and named).
+  RepeaterLookup withMore(List<RepeaterRef> more) => more.isEmpty
+      ? this
+      : RepeaterLookup([..._lists, (RepeaterSource.none, more)], ambiguousPrefixes: _shared);
+
   RepeaterMatch resolve(String id) {
     final p = id.toLowerCase();
     return _memo.putIfAbsent(p, () {
