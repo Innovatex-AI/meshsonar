@@ -9,6 +9,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - The switches on the backup sheets line up with the rows above them.
 - The bundled map definition is the website's newest one (c79142f0): weak spots are red, not pink. The app does not draw that mark today.
 - Planner: when the server can't work something out, the reason is said in plain words, and a failed coverage estimate shows it right above the button.
+- Planner: changing the job on top starts at its question again, not halfway down.
+- Region report: a failed load says one reason, not two.
 
 ## [1.0.26+154] — 2026-12-25 — Backups in MeshCore's file layout
 
