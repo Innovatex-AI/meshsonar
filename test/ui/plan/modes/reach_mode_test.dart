@@ -220,6 +220,21 @@ void main() {
     await drain(tester);
   });
 
+  testWidgets('on a phone the answer comes into view: under the edge of the sheet, a picked spot seemed to do nothing', (tester) async {
+    phone(tester, h: 844);
+    final h = Harness();
+    final st = await _openReach(tester, h);
+    await st.longPressForTest(const LongPressHit(lat: 40.0123456, lon: -83.1));
+    await settle(tester);
+    expect(tester.getRect(find.byKey(const Key('reach-retry'))).bottom, lessThanOrEqualTo(844));
+    expect(find.byKey(const Key('reach-retry')).hitTestable(), findsOneWidget);
+    h.client.planReachResult = _reach('plan-reach.response');
+    await tester.tap(find.byKey(const Key('reach-retry')));
+    await settle(tester);
+    expect(find.byKey(const Key('reach-headline')).hitTestable(), findsOneWidget);
+    await drain(tester);
+  });
+
   testWidgets('a server without plan-reach: says so with a retry', (tester) async {
     phone(tester, h: 1400);
     final h = Harness();

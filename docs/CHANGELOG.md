@@ -3,6 +3,19 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.26+161] — 2026-12-26 — Signals on the map's links, Planner answers in view, pages without a connection
+
+- **Planner, My spot:** the answer scrolls into view. It came under the edge of the sheet, so picking a spot or a height seemed to do nothing.
+- **Planner, Find sites** without a connection says so. It said "Find sites is not on this region's server yet".
+- **Map, links of a tapped repeater, cell or ping:** the signals along the lines are placed together with the names. They lay under names and group numbers. A signal
+  keeps off names, group numbers, repeaters and observers, and opening links takes no name off the map.
+- The Propagation Lab without a connection, or without a place, looks like the other pages: a picture, the reason, one button.
+- **Trace viewer map:** a line to a hop that several repeaters fit is dashed ("Likely"). It was solid ("Certain").
+- **Packet page of a trace** that was heard before any repeater passed it on says so, without an empty "Trace hops", a button to a path that is not there and
+  a key for lines nobody drew.
+- Node list check says "Short IDs" throughout; two of its lines said "Hop codes".
+- Full pages and notes say "Try again", as most of the app and the website do. Tight places on a map keep "Retry".
+
 ## [1.0.26+160] — 2026-12-26 — Coverage after a dead spot, signals written one way
 
 - **Coverage comes back after a dead spot.** After three failed reads every map drew only the saved cells and asked for nothing more, so the colors stayed

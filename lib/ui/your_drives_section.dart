@@ -88,7 +88,7 @@ class _YourDrivesSectionState extends State<YourDrivesSection> {
                   onPressed: () => setState(() {
                     _future = _load();
                   }),
-                  child: const Text('Retry'),
+                  child: const Text('Try again'),
                 ),
               ]);
             }

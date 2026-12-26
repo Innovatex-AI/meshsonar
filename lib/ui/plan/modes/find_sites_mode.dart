@@ -705,8 +705,8 @@ class _FindSitesBodyState extends State<FindSitesBody> {
       if (!_loading && r != null && !r.ok)
         AppErrorView(
           key: const Key('sites-error'),
-          title: r.unavailable ? 'Find sites is not on this region\'s server yet' : 'Could not find sites',
-          message: r.unavailable ? '${r.error} Your plan, Link and Coverage keep working; try again later.' : r.error,
+          title: 'Could not find sites',
+          message: r.error,
           onRetry: () => unawaited(_run()),
         ),
       if (!_loading && r != null && r.ok && r.data!.preparing)

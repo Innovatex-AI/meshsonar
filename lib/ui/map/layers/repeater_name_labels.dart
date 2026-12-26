@@ -21,6 +21,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/map_definition_v2.dart';
+import '../../../core/map_links.dart' show maxLinkLabels;
 import '../../../core/map_look.dart';
 import '../../../core/map_prefs.dart';
 import '../../../core/map_styles.dart' show BaseMapStyle;
@@ -29,7 +30,7 @@ import 'clustered_points_layer.dart' show visibleSlice;
 import 'repeater_map_source.dart';
 import 'repeater_painter_layer.dart';
 import '../icon_set_painter.dart' show iconHeadLift;
-import '../node_symbol.dart' show nodeTintArgb;
+import '../node_symbol.dart' show kMarkerSpriteScale, nodeTintArgb;
 import 'repeater_sprites.dart' show RepeaterFreshness, lookScale;
 
 /// Below this zoom no label is drawn at all.
@@ -95,7 +96,7 @@ LabelTone labelToneFor(BaseMapStyle style, Brightness appBrightness, {MapLabelSp
 
 /// Placement priorities (lower is placed first).
 abstract final class LabelPriority {
-  static const int selected = 0, heardLast = 1, heard = 2, freshAdvert = 3, rest = 4, linkTag = 9;
+  static const int selected = 0, heardLast = 1, heard = 2, freshAdvert = 3, rest = 4, openLink = 5, linkTag = 9;
 }
 
 /// One thing the placer knows about. Candidates with [label] false are not labelled but still block other labels.
@@ -208,7 +209,7 @@ List<PlacedLabel> placeRepeaterLabels({
   double gap = 4,
   RectGrid? grid,
 }) {
-  if (budget <= 0) return const [];
+  if (budget <= 0 && !candidates.any((c) => c.priority == LabelPriority.openLink)) return const [];
   final order = [for (final c in candidates) if (c.label) c]
     ..sort((a, b) {
       final p = a.priority.compareTo(b.priority);
@@ -226,8 +227,12 @@ List<PlacedLabel> placeRepeaterLabels({
   }
   bool inside(Rect box) => rectInside(bounds, box);
   final placed = <PlacedLabel>[];
+  var counted = 0, opened = 0; // the signals of the opened links are on top of the budget for names
   for (final c in order) {
-    if (placed.length >= budget) break;
+    final open = c.priority == LabelPriority.openLink;
+    if (open && opened >= maxLinkLabels) continue;
+    if (!open && counted >= budget) continue;
+    final before = placed.length;
     final s = measure(c.text);
     if (c.slots != null) {
       for (var i = 0; i < c.slots!.length; i++) {
@@ -236,6 +241,11 @@ List<PlacedLabel> placeRepeaterLabels({
         placed.add(PlacedLabel(c, box, slot: i));
         g.add(box, c.id);
         break;
+      }
+      if (open) {
+        opened += placed.length - before;
+      } else {
+        counted += placed.length - before;
       }
       continue;
     }
@@ -252,6 +262,7 @@ List<PlacedLabel> placeRepeaterLabels({
       g.add(box, c.id);
       break;
     }
+    counted += placed.length - before;
   }
   return placed;
 }
@@ -340,9 +351,13 @@ class LinkTagInput {
   final LatLng a, b;
   final String text;
   final Color color;
-  const LinkTagInput({required this.id, required this.a, required this.b, required this.text, required this.color});
 
-  static const List<double> slotsAlong = [0.5, 0.4, 0.6, 0.3, 0.7];
+  /// The signal of a link the person opened (a tapped repeater or cell), 0 = the first to get a place, after the names, so
+  /// opening links takes no name off the map. Null = a distance on a live link, placed last.
+  final int? openRank;
+  const LinkTagInput({required this.id, required this.a, required this.b, required this.text, required this.color, this.openRank});
+
+  static const List<double> slotsAlong = [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78];
   LatLng at(double t) => LatLng(a.latitude + (b.latitude - a.latitude) * t, a.longitude + (b.longitude - a.longitude) * t);
 }
 
@@ -360,10 +375,10 @@ class RepeaterNameLabels extends StatefulWidget {
   /// The selected repeater's second line ("Heard now · +4.5 dB · 2.3 km").
   final String? selectedDetail;
 
-  /// Link distance tags, placed last along their lines.
+  /// What is written along lines: the distances of live links, the signals of the opened links.
   final List<LinkTagInput> linkTags;
 
-  /// Spots the map writes its own small captions on (range-ring distances): names keep clear of them.
+  /// Where the observer pins stand: labels keep off them.
   final List<LatLng> blockers;
 
   /// "Here" for the nearest-first rule; null = the map centre.
@@ -381,7 +396,7 @@ class RepeaterNameLabels extends StatefulWidget {
   /// Street and Topo: every label sits on a 0.88 alpha pill (their own raster labels are underneath).
   final bool pill;
 
-  /// False: only the link distance tags are drawn (the "Repeater names" layer switch is off).
+  /// False: only the [linkTags] are drawn (the "Repeater names" layer switch is off).
   final bool showNames;
 
   /// The map under the names is dark (true) or light (false); null = follow the app theme. See [labelToneFor].
@@ -603,10 +618,6 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
     final cands = <LabelCandidate>[];
     final geos = <String, LatLng>{};
     final obstacles = <Rect>[...?widget.avoid?.call(size)];
-    for (final b in widget.blockers) {
-      final o = camera.latLngToScreenOffset(b);
-      if (onScreen.inflate(24).contains(o)) obstacles.add(Rect.fromCenter(center: o, width: 84, height: 26));
-    }
     final puck = widget.puck;
     if (puck != null) {
       final o = camera.latLngToScreenOffset(puck);
@@ -619,6 +630,11 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
     final look = MapPrefs.shared.look;
     final lookSpec = ActiveMapDefinition.current.mapLook;
     final iconSet = lookSpec.set(look.iconSet);
+    for (final b in widget.blockers) {
+      final k = kMarkerSpriteScale * MapPrefs.shared.iconScale;
+      final o = camera.latLngToScreenOffset(b) - Offset(0, iconHeadLift(iconSet, 'observer') * k);
+      if (onScreen.inflate(24).contains(o)) obstacles.add(Rect.fromCircle(center: o, radius: iconSet.headR * k + 1));
+    }
     final lifts = <String, double>{};
     for (final it in scene.singles) {
       if (!seen.add(it.key)) continue;
@@ -660,6 +676,10 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
       ));
       geos[it.key] = LatLng(it.lat, it.lon);
     }
+    // The ring at the start of the opened links: no label lies on it.
+    if (widget.linkTags.where((t) => t.openRank != null).firstOrNull case final open?) {
+      obstacles.add(Rect.fromCircle(center: camera.latLngToScreenOffset(open.a), radius: 13));
+    }
     for (final t in widget.linkTags) {
       final pa = camera.latLngToScreenOffset(t.a), pb = camera.latLngToScreenOffset(t.b);
       if (!onScreen.inflate(60).contains(pa) && !onScreen.inflate(60).contains(pb)) {
@@ -671,8 +691,8 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
         text: t.text,
         anchor: Offset.lerp(pa, pb, 0.5)!,
         markerRadius: 0,
-        priority: LabelPriority.linkTag,
-        distance: 0,
+        priority: t.openRank == null ? LabelPriority.linkTag : LabelPriority.openLink,
+        distance: (t.openRank ?? 0).toDouble(),
         slots: [for (final f in LinkTagInput.slotsAlong) Offset.lerp(pa, pb, f)!],
       ));
     }

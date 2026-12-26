@@ -120,7 +120,7 @@ void main() {
       expect(find.textContaining('New repeater'), findsOneWidget);
       // gate: the server sentence and its numbers
       expect(find.textContaining('812 of 1,000'), findsWidgets);
-      expect(statText(t, 'Hop codes known'), '812 of 1,000');
+      expect(statText(t, 'Short IDs known'), '812 of 1,000');
       expect(statText(t, 'Match rate'), '81%');
       final bars = [for (final x in t.widgetList<Text>(find.descendant(of: find.byKey(const Key('gate-days')), matching: find.byType(Text)))) x.data ?? ''];
       expect(bars, isNotEmpty);

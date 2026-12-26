@@ -22,7 +22,7 @@ import '../design/app_surfaces.dart' show PageColumn, showAppToast;
 import '../map/look_marker.dart';
 import '../map/map_preview.dart';
 import '../region/region_switcher.dart' show showRegionSwitcher;
-import '../widgets.dart' show StatStrip, StatTile;
+import '../widgets.dart' show EmptyState, StatStrip, StatTile;
 import 'tool_kit.dart' show ToolMap;
 
 /// Tests replace it.
@@ -117,25 +117,23 @@ class _ConditionsScreenState extends State<ConditionsScreen> {
 
   Widget _unavailable(BuildContext context, RegionFetch<Conditions> r) {
     final msg = r.notFound ? 'Conditions aren\'t published for this area yet.' : r.error ?? 'Conditions aren\'t available right now.';
+    final offline = _at != null && r.error?.startsWith('No connection') == true;
     return Center(
       key: const Key('conditions-unavailable'),
-      child: Padding(
-        padding: const EdgeInsets.all(Gap.xl),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(msg, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),
-          const SizedBox(height: Gap.l),
-          if (_at == null)
-            FilledButton(
-              key: const Key('conditions-region'),
-              onPressed: () async {
-                await showRegionSwitcher(context);
-                if (mounted) await _load();
-              },
-              child: const Text('Choose a region'),
-            )
-          else
-            FilledButton(key: const Key('conditions-retry'), onPressed: _load, child: const Text('Try again')),
-        ]),
+      child: EmptyState(
+        icon: offline ? Icons.cloud_off : Icons.waves,
+        title: offline ? 'No connection' : 'No forecast to show',
+        body: offline ? 'The Propagation Lab needs the internet. Connect, then tap Try again.' : msg,
+        action: _at == null
+            ? FilledButton(
+                key: const Key('conditions-region'),
+                onPressed: () async {
+                  await showRegionSwitcher(context);
+                  if (mounted) await _load();
+                },
+                child: const Text('Choose a region'),
+              )
+            : FilledButton.icon(key: const Key('conditions-retry'), onPressed: _load, icon: const Icon(Icons.refresh), label: const Text('Try again')),
       ),
     );
   }
