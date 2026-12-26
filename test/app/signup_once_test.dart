@@ -32,17 +32,28 @@ void main() {
   });
 
   test('a test device says so in its sign-up; a real phone sends nothing (site 0236 keeps test installs out of the counts)', () async {
-    final sim = Harness()..testDeviceReason = () async => 'simulator';
-    sim.settings.autoKeyOn = true;
-    await sim.state.init();
+    final lab = Harness()..testDeviceReason = () async => 'test-lab';
+    lab.settings.autoKeyOn = true;
+    await lab.state.init();
     await settle();
-    expect(sim.client.lastRequest?['test'], 'simulator');
+    expect(lab.client.lastRequest?['test'], 'test-lab');
     final real = Harness()..testDeviceReason = () async => null;
     real.settings.autoKeyOn = true;
     await real.state.init();
     await settle();
     expect(real.client.requestCalls, 1);
     expect(real.client.lastRequest?['test'], isNull);
+  });
+
+  test('a store build on a simulator or emulator never signs up on production by itself; asked for, it says what it is', () async {
+    final h = Harness()..testDeviceReason = () async => 'simulator';
+    h.settings.autoKeyOn = true;
+    await h.state.init();
+    await settle();
+    expect(await h.state.ensureKey(), isFalse);
+    expect(h.client.requestCalls, 0);
+    expect(await h.state.requestKey(name: 'MeshSonar driver'), isTrue);
+    expect(h.client.lastRequest?['test'], 'simulator');
   });
 
   test('a lost answer and a retry send the SAME key, so the server returns the same driver', () async {

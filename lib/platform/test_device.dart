@@ -29,7 +29,8 @@ Future<String?> platformTestDeviceReason({bool devBuild = isDevelopmentBuild, De
   }
 }
 
-const Duration _limit = Duration(seconds: 3);
+/// A real phone answers in milliseconds. A busy emulator needed more than 3 seconds on its first start.
+const Duration _limit = Duration(seconds: 10);
 
 Future<String?> _askPlatform(DeviceInfoPlugin? plugin) async {
   final info = plugin ?? DeviceInfoPlugin();
