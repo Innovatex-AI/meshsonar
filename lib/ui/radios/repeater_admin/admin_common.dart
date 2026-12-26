@@ -210,7 +210,7 @@ class _ToolHeaderState extends State<ToolHeader> {
           if (widget.onRefresh != null) RefreshIcon(controller: ctl, id: widget.id, what: widget.title, onRefresh: widget.onRefresh!),
           if (widget.onSave != null)
             _saving
-                ? const _Spinner(label: 'Saving')
+                ? const AdminSpinner(label: 'Saving')
                 : AdminIcon(key: Key('save-${widget.id}'), symbol: AppSymbols.checkmark, label: 'Save ${widget.title}', color: c.accent, onTap: busy ? null : _save),
         ]),
         if (problem != null && !busy)
@@ -220,9 +220,10 @@ class _ToolHeaderState extends State<ToolHeader> {
   }
 }
 
-class _Spinner extends StatelessWidget {
+/// A spinner as big as the button it stands in for.
+class AdminSpinner extends StatelessWidget {
   final String label;
-  const _Spinner({required this.label});
+  const AdminSpinner({super.key, required this.label});
   @override
   Widget build(BuildContext context) => Semantics(label: label, child: const SizedBox(width: 48, height: 48, child: Center(child: CupertinoActivityIndicator())));
 }
@@ -240,26 +241,28 @@ class RefreshIcon extends StatelessWidget {
           button: true,
           label: 'Stop loading $what',
           excludeSemantics: true,
-          child: GestureDetector(key: Key('stop-$id'), behavior: HitTestBehavior.opaque, onTap: () => controller.cancelPull(id), child: const _Spinner(label: 'Loading')),
+          child: GestureDetector(key: Key('stop-$id'), behavior: HitTestBehavior.opaque, onTap: () => controller.cancelPull(id), child: const AdminSpinner(label: 'Loading')),
         )
       : AdminIcon(key: Key('refresh-$id'), symbol: AppSymbols.arrowClockwise, label: 'Refresh $what', onTap: onRefresh);
 }
 
-/// A labeled text field across the page. [counter] shows how much of [maxBytes] is used.
+/// A labeled text field across the page. [counter] is the most characters it takes. [hint] stands in it while it is empty. In a [search] field
+/// the label itself is the hint.
 class AdminField extends StatefulWidget {
   final Key fieldKey;
   final String label;
   final TextEditingController text;
   final AppSymbol? symbol;
   final Widget? trailing;
-  final bool secret, readOnly, autofocus;
+  final String? hint, problem;
+  final bool secret, readOnly, autofocus, search;
   final int? counter;
   final int lines;
   final TextInputType? keyboard;
   final List<TextInputFormatter>? formatters;
   final ValueChanged<String>? onSubmitted;
   const AdminField(
-      {super.key, required this.fieldKey, required this.label, required this.text, this.symbol, this.trailing, this.secret = false, this.readOnly = false, this.autofocus = false, this.counter, this.lines = 1, this.keyboard, this.formatters, this.onSubmitted});
+      {super.key, required this.fieldKey, required this.label, required this.text, this.symbol, this.trailing, this.secret = false, this.readOnly = false, this.autofocus = false, this.search = false, this.hint, this.problem, this.counter, this.lines = 1, this.keyboard, this.formatters, this.onSubmitted});
 
   @override
   State<AdminField> createState() => _AdminFieldState();
@@ -297,7 +300,14 @@ class _AdminFieldState extends State<AdminField> {
       FieldBox(
         symbol: w.symbol,
         trailing: w.secret
-            ? AdminIcon(key: Key('${(w.fieldKey as ValueKey<String>).value}-eye'), symbol: _show ? AppSymbols.eyeSlash : AppSymbols.eye, label: _show ? 'Hide' : 'Show', onTap: () => setState(() => _show = !_show))
+            ? Row(mainAxisSize: MainAxisSize.min, children: [
+                AdminIcon(
+                    key: Key('${(w.fieldKey as ValueKey<String>).value}-eye'),
+                    symbol: _show ? AppSymbols.eyeSlash : AppSymbols.eye,
+                    label: _show ? 'Hide ${w.label.toLowerCase()}' : 'Show ${w.label.toLowerCase()}',
+                    onTap: () => setState(() => _show = !_show)),
+                ?w.trailing,
+              ])
             : w.trailing,
         // The label lies over the top of the field, so the whole box is the field to tap.
         child: Stack(children: [
@@ -319,11 +329,15 @@ class _AdminFieldState extends State<AdminField> {
               maxLines: w.lines,
               onSubmitted: w.onSubmitted,
               decoration: null,
-              padding: EdgeInsets.only(top: Gap.s + MediaQuery.textScalerOf(context).scale(AppType.caption.fontSize ?? 12) * 1.35, bottom: Gap.s),
+              placeholder: w.search ? w.label : w.hint,
+              placeholderStyle: AppType.body.copyWith(color: c.textMuted),
+              padding: w.search
+                  ? const EdgeInsets.symmetric(vertical: Gap.l)
+                  : EdgeInsets.only(top: Gap.s + MediaQuery.textScalerOf(context).scale(AppType.caption.fontSize ?? 12) * 1.35, bottom: Gap.s),
               style: AppType.body.copyWith(color: c.textPrimary),
             ),
           ),
-          IgnorePointer(
+          if (!w.search) IgnorePointer(
             child: ExcludeSemantics(
               child: Padding(padding: const EdgeInsets.only(top: Gap.xs), child: Text(w.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.caption.copyWith(color: c.textMuted))),
             ),
@@ -332,8 +346,25 @@ class _AdminFieldState extends State<AdminField> {
       ),
       if (w.counter != null)
         Padding(padding: const EdgeInsets.fromLTRB(Gap.l, Gap.xs, Gap.l, 0), child: Text('${w.text.text.length}/${w.counter}', style: AppType.caption.copyWith(color: c.textMuted))),
+      if (w.problem != null) FieldProblem(w.problem!),
     ]);
   }
+}
+
+/// What is wrong with the field above it. It stays until the next try.
+class FieldProblem extends StatelessWidget {
+  final String text;
+  const FieldProblem(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        liveRegion: true,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.xs, Layout.screenMargin, 0),
+          child: Text(text, key: const Key('field-problem'), style: AppType.footnote.copyWith(color: AppColors.of(context).danger)),
+        ),
+      );
 }
 
 /// The box a field stands in: an icon, the field, a button, and a line under it.
@@ -566,10 +597,14 @@ class AdminMenu extends StatelessWidget {
   const AdminMenu({super.key, required this.actions, required this.onSelected, this.label = 'More', this.buttonKey = const Key('admin-menu')});
 
   @override
-  Widget build(BuildContext context) => AppMenuAnchor<String>(
-        actions: actions,
-        onSelected: onSelected,
-        builder: (context, open) => AdminIcon(key: buttonKey, symbol: AppSymbols.ellipsis, label: label, onTap: open),
+  Widget build(BuildContext context) => TextButtonTheme(
+        // The app centers the words on its buttons, and a menu's rows are buttons too: here they start at the left, after the icon.
+        data: TextButtonThemeData(style: (TextButtonTheme.of(context).style ?? const ButtonStyle()).copyWith(foregroundBuilder: (_, _, child) => child ?? const SizedBox.shrink())),
+        child: AppMenuAnchor<String>(
+          actions: actions,
+          onSelected: onSelected,
+          builder: (context, open) => AdminIcon(key: buttonKey, symbol: AppSymbols.ellipsis, label: label, onTap: open),
+        ),
       );
 }
 

@@ -122,6 +122,7 @@ abstract final class AppSymbols {
   static const door = AppSymbol('door.left.hand.open', CupertinoIcons.person_3, Icons.meeting_room_outlined);
 
   // Repeater login and admin
+  static const dice = AppSymbol('dice', CupertinoIcons.shuffle, Icons.casino_outlined);
   static const eye = AppSymbol('eye', CupertinoIcons.eye, Icons.visibility_outlined);
   static const eyeSlash = AppSymbol('eye.slash', CupertinoIcons.eye_slash, Icons.visibility_off_outlined);
   static const key = AppSymbol('key', Icons.key_outlined, Icons.key_outlined);
@@ -148,7 +149,7 @@ abstract final class AppSymbols {
     route, gauge, bubbles, qrcode,
     squareAndPencil, globe, numberSign, exclamationCircleFill, checkmarkBubble, squareAndArrowDown, camera, photo, arrowClockwise,
     undo, redo, faceSmiling, arrowshapeTurnUpLeft, circle, arrowUp, arrowDown, repeatArrows, clockAdjusted, door, //
-    eye, eyeSlash, key, terminal, shield, mappin, questionCircle, listBullet, square, checkmarkSquare, sliders, arrowTurnDownRight,
+    dice, eye, eyeSlash, key, terminal, shield, mappin, questionCircle, listBullet, square, checkmarkSquare, sliders, arrowTurnDownRight,
   ];
 }
 
