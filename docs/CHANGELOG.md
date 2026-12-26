@@ -3,8 +3,13 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [1.0.26+159] — 2026-12-26 — Trace maps
+## [1.0.26+159] — 2026-12-26 — Channels by name, kept messages, trace maps
 
+- **Chats, filter menu: Sort channels by name.** Public first, then A to Z; the phone remembers it. Off, the newest message comes first as before.
+- The filter menu ticks what is on now. It never did. On Android its words start at the left, as in every other menu.
+- **Deleting a channel can keep its messages**, as in the official app: "Delete channel, keep messages" takes it off the radio and leaves the chat readable. Joining
+  it again continues the same chat. A removed contact's chat already stayed; a test now holds that.
+- **Map, "Show all links on the map"** with the drive panel open: the links end above the panel. They ran on behind it.
 - **A route that goes out and back over the same repeaters** (Trace, Trace viewer, Path inspector) names each repeater once, with its numbers together
   ("2, 10 · Name"), and no name covers another. These maps now draw a route the way every packet path is drawn.
 - The folded panel of a tapped repeater shows more of its name beside "19 cells"; it was cut to "OH.DEL.…". Open, the panel gives the name in full.

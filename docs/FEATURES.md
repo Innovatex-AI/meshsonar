@@ -297,7 +297,7 @@ Files: `ui/chat/*`, `ui/shell/chat_tab*.dart`, `app/chat_controller.dart`, `app/
 until the person turns them on. The flow follows MeshCore One (behaviour only, no code). Plan:
 `~/INX-Work/meshsonar-plans/2026-12-15_messaging-plan-r2.md`.
 
-- **Chats list.** Title "Chats", the radio button, a filter (All, Unread, DMs, Channels, Rooms; Unread leaves muted chats out), one
+- **Chats list.** Title "Chats", the radio button, a filter (All, Unread, DMs, Channels, Rooms; Unread leaves muted chats out) with **Sort channels by name** (Public first, then A to Z; remembered), one
   compose icon with **New Chat** (pick a person or room) and **New Channel** (create a private channel, join a private channel,
   scan a QR code, join Public, join a # channel), and search ("Search conversations": chat names, and message text in a second
   group; a message hit opens the chat at that message). ONE list of people, channels and rooms, newest first; with something pinned

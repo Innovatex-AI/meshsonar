@@ -70,7 +70,7 @@ void main() {
   final cellId = h3 == null ? '' : hexId(hexCellOf(h3, 40.0, -83.0));
   final centre = h3 == null ? const GeoCoord(lon: 0, lat: 0) : h3.cellToGeo(BigInt.parse(cellId, radix: 16));
 
-  Future<_H> pump(WidgetTester tester, {bool approved = true, bool charlieInCell = false, int hexRes = 9}) async {
+  Future<_H> pump(WidgetTester tester, {bool approved = true, bool charlieInCell = false, int hexRes = 9, double? panelInset}) async {
     useTallScreen(tester);
     final h = _H();
     if (approved) h.approveKey();
@@ -144,6 +144,7 @@ void main() {
               pings: const [],
               position: LatLng(centre.lat, centre.lon),
               hexRes: hexRes,
+              panelInset: panelInset,
               layerState: kDefaultLayerState.toggle(kNetworkLayerId, true),
               networkCells: cells,
               repeaterSource: src,
@@ -243,6 +244,21 @@ void main() {
     await tester.tap(find.byKey(const Key('link-fit-button')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('reach-stats')), findsNothing);
+    final header = tester.getRect(find.byKey(const Key('info-panel-header')));
+    for (final lat in [centre.lat, centre.lat + 0.03]) {
+      expect(screenOf(tester, lat, centre.lon).dy, inInclusiveRange(0, header.top));
+    }
+  }, skip: skip);
+
+  testWidgets('with the drive panel open the links still stand above the panels', (tester) async {
+    await pump(tester, panelInset: 620); // of 960 points
+    await tester.tapAt(screenOf(tester, centre.lat + 0.01, centre.lon));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(find.byKey(const Key('info-panel-header')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('link-fit-button')));
+    await tester.pumpAndSettle();
     final header = tester.getRect(find.byKey(const Key('info-panel-header')));
     for (final lat in [centre.lat, centre.lat + 0.03]) {
       expect(screenOf(tester, lat, centre.lon).dy, inInclusiveRange(0, header.top));

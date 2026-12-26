@@ -262,7 +262,7 @@ class ChannelAdmin {
   }
 
   /// Removes the channel from the radio (its slot is emptied) and from the phone, with its history and its secret.
-  Future<void> delete(Channel c) async {
+  Future<void> delete(Channel c, {bool keepMessages = false}) async {
     if (c.isSystem) throw const ChannelAdminException(ChannelAdminError.notAllowed, 'The wardrive channel is managed by MeshSonar and cannot be deleted here.');
     if (c.slot != null) {
       final r = _needRadio();
@@ -278,7 +278,12 @@ class ChannelAdmin {
         }
       }
     }
-    await store.channels.delete(c.id!);
+    if (keepMessages) {
+      final now = store.channels.getById(c.id!);
+      if (now != null) await store.channels.save(now.copyWith(clearSlot: true));
+    } else {
+      await store.channels.delete(c.id!);
+    }
     onChanged();
   }
 

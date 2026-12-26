@@ -19,6 +19,7 @@ import '../meshtrack/meshtrack_binding.dart';
 import '../meshtrack/position_messages_screen.dart' show openPositionMessages;
 import '../settings/settings_kit.dart' show runWithUndo;
 import '../radio/inset_list.dart';
+import 'chat_list_actions.dart' show ChannelDelete, askDeleteChannel;
 import 'qr_widgets.dart';
 
 class ChannelDetailScreen extends StatefulWidget {
@@ -160,21 +161,10 @@ class _ChannelDetailScreenState extends State<ChannelDetailScreen> {
       });
 
   Future<void> _delete(Channel ch) async {
-    final ok = await showAppAlert(
-      context,
-      title: 'Delete ${ch.name}?',
-      message: ch.slot == null
-          ? 'The channel and its messages are removed from this phone.'
-          : 'Removed from your radio and this phone. You can join again with its link.',
-      confirmLabel: 'Delete',
-      cancelLabel: 'Keep',
-      destructive: true,
-      dialogKey: const Key('delete-channel-dialog'),
-      confirmKey: const Key('delete-channel-confirm'),
-    );
-    if (ok != true) return;
+    final choice = await askDeleteChannel(context, ch, hasMessages: c.service.page(ch.convKey, limit: 1).messages.isNotEmpty);
+    if (choice == null) return;
     await _guard(() async {
-      await c.admin.delete(ch);
+      await c.admin.delete(ch, keepMessages: choice == ChannelDelete.keepMessages);
       if (mounted) Navigator.of(context).popUntil((r) => r.isFirst || r.settings.name == '/');
     });
   }

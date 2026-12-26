@@ -1309,8 +1309,9 @@ class _CoverageMapState extends State<CoverageMap> {
     setState(() => _follow = false); // the person framed these links: keep that view until Recenter
     // The room between the buttons at the top and the inspector's header (the button that asks for this folds the panel to it).
     var room = widget.overlayPadding + EdgeInsets.only(top: widget.topClearance, bottom: _panelInset + mapPanelHeaderHeight(context));
-    // A phone on its side has no height for that: the links then get the middle third at least.
-    final size = _controller.camera.nonRotatedSize, most = size.height * 2 / 3 - 64;
+    // An open panel (the drive's) keeps its room, or the links end behind it. Only where that leaves less than 80 points,
+    // as on a phone on its side, do the edges give way.
+    final size = _controller.camera.nonRotatedSize, most = math.max(size.height - 64 - 80, 0.0);
     if (room.vertical > most) room *= (most / room.vertical).clamp(0.0, 1.0);
     _controller.fitCamera(CameraFit.coordinates(
       coordinates: [LatLng(s.lat, s.lon), for (final e in s.ends) LatLng(e.lat, e.lon)],

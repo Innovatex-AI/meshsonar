@@ -128,7 +128,8 @@ class _ChatsListViewState extends State<ChatsListView> {
           final q = widget.query.trim().toLowerCase();
           if (all.isEmpty) return _emptyState();
           if (q.isNotEmpty) return _searchResults(all.where((r) => _matches(r, q)).toList(), all, q);
-          final rows = [for (final r in all) if (r.shownUnder(widget.filter)) r];
+          var rows = [for (final r in all) if (r.shownUnder(widget.filter)) r];
+          if (widget.filter == ChatFilter.channels && loadChatPref(_c.store, ChatPref.channelsByName)) rows = channelsByName(rows);
           if (rows.isEmpty) return _filterEmpty();
           return _list(rows);
         },

@@ -617,14 +617,10 @@ class AdminMenu extends StatelessWidget {
   const AdminMenu({super.key, required this.actions, required this.onSelected, this.label = 'More', this.buttonKey = const Key('admin-menu')});
 
   @override
-  Widget build(BuildContext context) => TextButtonTheme(
-        // The app centers the words on its buttons, and a menu's rows are buttons too: here they start at the left, after the icon.
-        data: TextButtonThemeData(style: (TextButtonTheme.of(context).style ?? const ButtonStyle()).copyWith(foregroundBuilder: (_, _, child) => child ?? const SizedBox.shrink())),
-        child: AppMenuAnchor<String>(
-          actions: actions,
-          onSelected: onSelected,
-          builder: (context, open) => AdminIcon(key: buttonKey, symbol: AppSymbols.ellipsis, label: label, onTap: open),
-        ),
+  Widget build(BuildContext context) => AppMenuAnchor<String>(
+        actions: actions,
+        onSelected: onSelected,
+        builder: (context, open) => AdminIcon(key: buttonKey, symbol: AppSymbols.ellipsis, label: label, onTap: open),
       );
 }
 

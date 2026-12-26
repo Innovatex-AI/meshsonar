@@ -9,10 +9,13 @@ import 'package:meshsonar/app/chat_wiring.dart';
 import 'package:meshsonar/chat/models.dart';
 import 'package:meshsonar/chat/radio_bridge.dart' show InboundDirectText;
 import 'package:meshsonar/ui/app.dart' show AppScope;
+import 'package:meshsonar/ui/chat/chat_list_actions.dart' show ChannelDelete, askDeleteChannel;
+import 'package:meshsonar/ui/chat/chat_list_extras.dart' show ChatFilter;
 import 'package:meshsonar/ui/chat/chat_tab_provider.dart';
 import 'package:meshsonar/ui/chat/chats_list_view.dart' show ChatsSkeleton;
 import 'package:meshsonar/ui/chat/conversation_screen.dart';
 import 'package:meshsonar/ui/design/app_surfaces.dart';
+import 'package:meshsonar/ui/design/app_symbols.dart';
 import 'package:meshsonar/ui/design/app_widgets.dart' show MemoryTipStore, appTipStore;
 import 'package:meshsonar/ui/shell/chat_tab.dart';
 import 'package:meshsonar/ui/shell/chat_tab_host.dart';
@@ -168,6 +171,65 @@ void main() {
       await pick('Unread');
       expect(find.text('No unread messages'), findsOneWidget);
       expect(find.text('You\'re all caught up.'), findsOneWidget);
+    });
+
+    testWidgets('channels by name: Public first, then A to Z without the #; remembered; off again is newest first', (tester) async {
+      final chans = [
+        await kit.channel(1, '#zanesville', kind: ChannelKind.hashtag),
+        await kit.channel(2, 'Public', kind: ChannelKind.public),
+        await kit.channel(3, 'columbus'),
+        await kit.channel(4, '#Athens', kind: ChannelKind.hashtag),
+      ];
+      kit.bob();
+      for (final c in [chans[3], chans[1], chans[2], chans[0]]) {
+        kit.clockMs += 1000;
+        kit.incoming(c, 'Dave', 'hi');
+      }
+      await pumpTab(tester);
+      List<String> order() {
+        final names = [for (final c in chans) c.name];
+        return names..sort((a, b) => tester.getTopLeft(find.text(a)).dy.compareTo(tester.getTopLeft(find.text(b)).dy));
+      }
+
+      expect(order(), ['#zanesville', 'columbus', 'Public', '#Athens'], reason: 'newest first');
+      Future<void> toggle() async {
+        await tester.tap(find.byKey(const Key('chat-filter')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Sort channels by name'));
+        await tester.pumpAndSettle();
+      }
+
+      await toggle();
+      expect(provider!.filter.value, ChatFilter.channels, reason: 'the order shows where it applies');
+      await tester.tap(find.byKey(const Key('chat-filter')));
+      await tester.pumpAndSettle();
+      Finder ticked(String k) => find.descendant(
+          of: find.byKey(Key(k)), matching: find.byWidgetPredicate((w) => w is AppSymbolIcon && w.symbol == AppSymbols.checkmark));
+      expect(ticked('chat-filter-channels'), findsOneWidget, reason: 'the menu shows what is on');
+      expect(ticked('chat-channels-by-name'), findsOneWidget);
+      expect(ticked('chat-filter-all'), findsNothing);
+      await tester.tapAt(const Offset(20, 800));
+      await tester.pumpAndSettle();
+      expect(order(), ['Public', '#Athens', 'columbus', '#zanesville']);
+      expect(ChatTabProviderImpl(kit.controller).channelsByName, isTrue, reason: 'kept for the next start');
+      kit.service.setPinned(radioA, 'c:1', true);
+      await tester.pumpAndSettle();
+      expect(order().first, '#zanesville', reason: 'a pinned channel stays on top');
+      kit.service.setPinned(radioA, 'c:1', false);
+      await toggle();
+      expect(order(), ['#zanesville', 'columbus', 'Public', '#Athens']);
+    });
+
+    testWidgets('a removed contact\'s chat stays under the name and opens', (tester) async {
+      await seed();
+      kit.store.contacts.delete(radioA, bobKey);
+      await pumpTab(tester);
+      expect(find.text('Bob'), findsOneWidget);
+      await tester.tap(find.text('Bob'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ConversationScreen), findsOneWidget);
+      expect(find.text('on my way'), findsOneWidget);
+      expect(find.text('Bob'), findsWidgets);
     });
 
     testWidgets('Unread leaves muted chats out', (tester) async {
@@ -402,10 +464,40 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('swipe-delete-c:1')));
       await tester.pumpAndSettle();
-      expect(find.text('Delete channel'), findsOneWidget);
+      expect(find.text('Delete channel, keep messages'), findsOneWidget);
+      expect(find.text('Delete channel and messages'), findsOneWidget);
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(kit.store.channels.list(radioA).length, 1);
+    });
+
+    testWidgets('Delete of a channel offers to keep the messages only when there are some and it is on the radio', (tester) async {
+      await seed();
+      final full = kit.store.channels.list(radioA).single;
+      Future<List<bool>> offers(Channel ch, bool hasMessages) async {
+        final answer = askDeleteChannel(tester.element(find.byType(ChatTab)), ch, hasMessages: hasMessages);
+        await tester.pumpAndSettle();
+        final keep = find.byKey(const Key('delete-channel-keep')).evaluate().isNotEmpty;
+        final both = find.text('Delete channel and messages').evaluate().isNotEmpty;
+        await tester.tap(keep ? find.byKey(const Key('delete-channel-keep')) : find.byKey(const Key('delete-channel-confirm')));
+        await tester.pumpAndSettle();
+        expect(await answer, keep ? ChannelDelete.keepMessages : ChannelDelete.everything);
+        return [keep, both];
+      }
+
+      await pumpTab(tester);
+      expect(await offers(full, true), [true, true]);
+      expect(await offers(full, false), [false, false]);
+      expect(await offers(full.copyWith(clearSlot: true), true), [false, true]);
+    });
+
+    testWidgets('a channel deleted with its messages kept stays in the list and opens', (tester) async {
+      await seed();
+      await kit.store.channels.save(kit.store.channels.list(radioA).single.copyWith(clearSlot: true)); // what the delete leaves
+      await pumpTab(tester);
+      await tester.tap(find.text('Ohio'));
+      await tester.pumpAndSettle();
+      expect(find.text('net starts at 8'), findsOneWidget);
     });
 
     testWidgets('long-press (iOS): read toggle, Mentions only (channels), Mute, Pin, Delete', (tester) async {
