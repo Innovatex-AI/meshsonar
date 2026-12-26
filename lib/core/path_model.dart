@@ -238,11 +238,15 @@ List<PathLeg> sideBySide(List<PathLeg> legs, {int sharedFrom = 4}) {
 
 typedef Spot = ({double x, double y});
 const _marks = [0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9];
+
+/// How far beside its line a number may stand, the first choice first; the others are only for one that would cover another number.
+const _on = [0, 20, -20], _beside = [17, -17, 34, -34, 51, -51], _clearPx = 21;
 double _dist(double ax, double ay, double bx, double by) => math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by));
 
 /// The number of each path on its own line: on the longest link that only it uses, else on the one it shares with the fewest; kept off
-/// [keepOff] (the stops) and off each other. A path that never has a line to itself carries its number on one that stands for many. A line too short to carry its number has it beside it. [gap] = pixels between two lines.
-List<({int n, int slot, double x, double y})> chipSpots(List<PathLeg> legs, Spot Function(double lat, double lon) at, {List<Spot> keepOff = const [], double gap = 5}) {
+/// [keepOff] (the stops) and off each other. A path that never has a line to itself carries its number on one that stands for many. A line too short to carry its number has it beside it; where it
+/// would cover another number ([taken] are the ones already placed), on the other side or farther out. [gap] = pixels between two lines.
+List<({int n, int slot, double x, double y})> chipSpots(List<PathLeg> legs, Spot Function(double lat, double lon) at, {List<Spot> keepOff = const [], List<Spot> taken = const [], double gap = 5}) {
   final users = <String, int>{};
   for (final l in legs) {
     users.update(l.link, (c) => c + 1, ifAbsent: () => 1);
@@ -255,25 +259,33 @@ List<({int n, int slot, double x, double y})> chipSpots(List<PathLeg> legs, Spot
       for (final p in l.many) if (p.slot >= 0 && !own.contains(p.slot)) l._as(p),
   ];
   for (final slot in {for (final l in all) l.slot}.toList()..sort()) {
-    var best = double.negativeInfinity;
+    var best = double.negativeInfinity, clear = false, doneAt = 0;
     ({int n, int slot, double x, double y})? spot;
-    for (final l in all) {
+    for (final (step, l) in [for (var i = 0; i < _beside.length; i++) for (final l in all) (i, l)]) {
+      if (clear && step > doneAt) break;
       if (l.slot != slot) continue;
       final a = at(l.aLat, l.aLon), b = at(l.bLat, l.bLon), len = _dist(a.x, a.y, b.x, b.y);
       if (len == 0) continue;
-      final ux = -(b.y - a.y) / len, uy = (b.x - a.x) / len, side = l.off * gap + (len < 48 ? 17 : 0);
+      final ux = -(b.y - a.y) / len, uy = (b.x - a.x) / len, away = len < 48 ? _beside : _on;
+      if (step >= away.length) continue;
+      final side = l.off * gap + away[step];
       for (final t in _marks) {
         final x = a.x + (b.x - a.x) * t + ux * side, y = a.y + (b.y - a.y) * t + uy * side;
         var near = 60.0;
         for (final o in out) {
           near = math.min(near, _dist(o.x, o.y, x, y));
         }
+        for (final o in taken) {
+          near = math.min(near, _dist(o.x, o.y, x, y));
+        }
+        final free = near >= _clearPx;
         for (final o in keepOff) {
           near = math.min(near, _dist(o.x, o.y, x, y));
         }
-        final score = math.min(len, 160) / users[l.link]! + (near < 24 ? -600 + near * 10 : near) - (l.last ? 40 : 0) - (t - 0.5).abs() * 10;
+        final score = (free ? 0 : -2000) + math.min(len, 160) / users[l.link]! + (near < 24 ? -600 + near * 10 : near) - (l.last ? 40 : 0) - (t - 0.5).abs() * 10;
         if (score > best) {
           best = score;
+          if (free) (clear, doneAt) = (true, step);
           spot = (n: l.n, slot: slot, x: x, y: y);
         }
       }
