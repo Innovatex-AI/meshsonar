@@ -87,7 +87,8 @@ void main() {
     adminTest('the refresh icon of a setting reads only that setting, into its field', (tester) async {
       final rig = await openAdmin(tester);
       await tapTab(tester, 'settings');
-      expect(fieldText(tester, 'field-name'), '');
+      expect(fieldText(tester, 'field-name'), 'INNO-OB-2', reason: 'the name the app knows it by');
+      expect(rig.rep.received, isEmpty);
       await refresh(tester, rig, 'setting:name');
       expect(rig.rep.received, ['get name']);
       expect(fieldText(tester, 'field-name'), 'INNO-OB-2');
@@ -95,6 +96,18 @@ void main() {
       expect(rig.rep.received, ['get name', 'get radio']);
       expect(fieldText(tester, 'radio-freq'), '910.525');
       expect(find.text('62.5 kHz'), findsOneWidget);
+    });
+
+    adminTest('a wrong value: the reason stays under the field until the next try', (tester) async {
+      final rig = await openAdmin(tester);
+      await tapTab(tester, 'settings');
+      await tester.enterText(find.byKey(const Key('radio-freq')), '910.525');
+      await tester.tap(find.byKey(const Key('save-setting:radio')));
+      await tester.pump(const Duration(seconds: 10));
+      expect(find.text('Refresh first, or fill in all four.'), findsOneWidget);
+      expect(rig.rep.received, isEmpty);
+      await refresh(tester, rig, 'setting:radio');
+      expect(find.byKey(const Key('field-problem')), findsNothing);
     });
 
     adminTest('no answer: the section says so, and the next refresh works', (tester) async {

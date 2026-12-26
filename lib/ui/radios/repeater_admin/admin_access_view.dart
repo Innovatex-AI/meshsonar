@@ -226,7 +226,7 @@ class _SelectContactPageState extends State<SelectContactPage> {
       controller: widget.controller,
       title: 'Select contact',
       body: Column(children: [
-        AdminField(fieldKey: const Key('contact-search'), label: 'Search ${all.length} contacts', text: _find, symbol: AppSymbols.magnifyingglass),
+        AdminField(fieldKey: const Key('contact-search'), label: 'Search ${all.length} contacts', text: _find, symbol: AppSymbols.magnifyingglass, search: true),
         Expanded(
           child: list.isEmpty
               ? AdminEmpty(symbol: AppSymbols.person2, title: 'No contacts', text: all.isEmpty ? 'Add the person to your contacts first.' : 'Nobody matches your search.')

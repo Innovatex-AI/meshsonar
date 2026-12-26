@@ -3,10 +3,10 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [1.0.26+154] — 2026-12-25 — Backups other MeshCore apps can open
+## [1.0.26+154] — 2026-12-25 — Backups in MeshCore's file layout
 
-- **Export backup makes a MeshCore config file**, the plain JSON file MeshCore's own app exports and imports: name, radio settings, position,
-  contact settings, channels and contacts. The identity key goes in only when "Include the identity key" is on, with a warning. "Locked with a
+- **Export backup makes a MeshCore config file**, the layout of the plain JSON file MeshCore's own app exports: name, radio settings, position,
+  contact settings, channels and contacts. Not yet opened in that app, so the page does not promise it. The identity key goes in only when "Include the identity key" is on, with a warning. "Locked with a
   passphrase" is the encrypted file as before, and now holds the settings too (`lib/chat/meshcore_config_file.dart`, docs/DATA_MODEL.md).
 - **Import backup opens both.** Choose a file or paste it; a locked one asks for its passphrase. It shows what is inside first, and changing this
   radio's settings or identity are two separate switches. The page shows the restored values without being opened again.
@@ -18,6 +18,9 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - The store build on a simulator or emulator no longer signs up on meshsonar.com by itself. Every run of ours left a test install there.
 - The Android main-function run no longer calls a running drive ended when the first reading of the screen after waking comes back empty
   (`scripts/core_flows/android.py`).
+- **A repeater's page, small faults**: the name is filled in at once; empty owner info says "None"; the preset list shows that it is loading; the
+  reason for a wrong value stays under the field; minutes and hours in words; a new private key and seed are hidden until you tap the eye; menu
+  words stand at the left; More settings names each setting once.
 
 ## [1.0.26+153] — 2026-12-25 — The same buttons on every map, repeater temperature near freezing
 

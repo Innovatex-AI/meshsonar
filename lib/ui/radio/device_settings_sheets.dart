@@ -385,7 +385,7 @@ class _ExportSheetState extends State<_ExportSheet> {
           _choice(context,
               key: const Key('backup-plain'),
               label: 'MeshCore file',
-              sub: 'Opens in other MeshCore apps too. Not locked.',
+              sub: "MeshCore's file layout. Not locked.",
               selected: !locked,
               onTap: () => setState(() => locked = false)),
           _choice(context,
@@ -581,7 +581,7 @@ class _ImportSheetState extends State<_ImportSheet> {
       children: [
         if (d == null) ...[
           if (lockedFile == null)
-            _help(context, 'Opens a backup from MeshSonar or a config file from another MeshCore app. You see what is in it before anything changes on the radio.')
+            _help(context, 'Opens a backup from MeshSonar or a file in MeshCore\'s layout. You see what is in it before anything changes on the radio.')
           else ...[
             _help(context, 'This backup is locked.'),
             TextField(key: const Key('import-pass'), controller: pass, obscureText: true, decoration: const InputDecoration(labelText: 'Passphrase'), onChanged: (_) => setState(() {})),

@@ -255,7 +255,7 @@ SettingDef _intSetting(
         final hi = maxFor?.call(l) ?? max;
         if (v == null) return 'Enter a whole number.';
         if (v < min || v > hi) return 'Between $min and $hi${unit == null ? '' : ' $unit'}.';
-        if (step > 1 && v % step != 0) return 'A multiple of $step.';
+        if (step > 1 && v % step != 0) return step == 2 ? 'Enter an even number.' : 'Enter a multiple of $step.';
         if (valid != null && !valid(v)) return invalidMessage ?? 'Not a value the repeater accepts.';
         return null;
       },

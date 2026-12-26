@@ -133,6 +133,7 @@ class _RepeaterLoginViewState extends State<RepeaterLoginView> {
                       controller: _pw,
                       readOnly: busy, // not disabled: that paints a box of its own
                       placeholder: 'Password',
+                      placeholderStyle: AppType.body.copyWith(color: colors.textMuted),
                       obscureText: !_show,
                       autocorrect: false,
                       enableSuggestions: false,
