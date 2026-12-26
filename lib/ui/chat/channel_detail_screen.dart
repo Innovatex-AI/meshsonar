@@ -529,7 +529,9 @@ class _ChannelDetailScreenState extends State<ChannelDetailScreen> {
                 ],
                 if (!ch.isSystem)
                   InsetGroup(
-                    footer: 'Older messages in this channel are deleted from this phone. Nothing changes on the radio.',
+                    footer: c.service.conversation(ch.convKey)?.retentionDays == null
+                        ? 'Every message stays on this phone until you clear it.'
+                        : 'Older messages in this channel are deleted from this phone. Nothing changes on the radio.',
                     rows: [
                       InsetRow(
                           key: const Key('retention-row'),

@@ -104,6 +104,20 @@ void main() {
     expect(c.nodes.length, 3);
   });
 
+  test('the page hears when the plan is saved, so "Saving…" does not stay', () {
+    fakeAsync((fake) {
+      final saved = SavedPlans(MemoryPlanRepository(), clock: () => DateTime.utc(2026, 11, 15, 9));
+      final c = PlanController(empty(), saved: saved);
+      bool? dirtyWhenTold;
+      c.addListener(() => dirtyWhenTold = c.dirty);
+      c.addNode(name: 'Hill', lat: 40, lon: -83);
+      expect(dirtyWhenTold, isTrue);
+      fake.elapse(const Duration(seconds: 5));
+      expect(c.dirty, isFalse);
+      expect(dirtyWhenTold, isFalse);
+    });
+  });
+
   test('autosave writes the plan after the quiet period, and on dispose', () {
     fakeAsync((async) {
       final repo = MemoryPlanRepository();
