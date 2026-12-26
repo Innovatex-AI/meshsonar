@@ -340,10 +340,12 @@ class MessagePathMapScreen extends StatelessWidget {
           semanticLabel: 'Map of the path: ${spec.placed.length} of ${nodes.length} repeaters have a position.',
         ),
       ),
-      Padding(
-        padding: const EdgeInsets.all(Gap.m),
-        child: PathKey(style: style, unplaced: spec.unplaced.length, total: spec.hops.length),
-      ),
+      // The key explains numbers and lines; the repeaters that relayed a sent message have neither.
+      if (connect)
+        Padding(
+          padding: const EdgeInsets.all(Gap.m),
+          child: PathKey(style: style, unplaced: spec.unplaced.length, total: spec.hops.length),
+        ),
     ]);
   }
 }
