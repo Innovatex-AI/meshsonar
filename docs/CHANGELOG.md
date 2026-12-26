@@ -9,7 +9,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
   and opened again, because it held on to the old link (`RepeaterAdminSession.radio`, `lib/ui/radios/admin_launcher.dart`).
 - Why a login failed stays on the login page until the next try. It faded after seven seconds, after a wait of up to a minute.
 - **A setting that could not be saved says so under the setting** until it is read or saved again. The reason faded and the typed value stayed, so it
-  looked saved. Most of all when the radio dropped before the repeater answered.
+  looked saved. Most of all when the radio dropped before the repeater answered. The same on Position, the passwords and Default region.
 - A slow answer no longer makes a repeater's clock look behind: the time the answer took is taken off (`ClockCheck.waitSecs`).
 - After a new identity key and a reboot the page goes back to the login and says to use the new contact; the old one no longer answers.
 - The reboot question no longer says that you need to log in again: a repeater keeps its admins through a reboot.

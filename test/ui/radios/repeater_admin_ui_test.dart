@@ -376,6 +376,32 @@ void main() {
       expect(tester.widget<Text>(why).data, 'Your radio disconnected before the repeater answered. Refresh to see what it has.');
     });
 
+    adminTest('position, password and default region: a drop before the answer stays on the page', (tester) async {
+      Future<void> lost(String tool, Future<void> Function(AdminRig rig) edit, String says) async {
+        final rig = await openAdmin(tester, h: 2000);
+        await openTool(tester, rig, tool);
+        rig.radio.drop();
+        await edit(rig);
+        await tester.pump(const Duration(seconds: 30));
+        expect(find.text('Your radio disconnected before the repeater answered. $says'), findsOneWidget, reason: tool);
+        await tester.pumpWidget(const SizedBox());
+      }
+
+      await lost('position', (rig) async {
+        await tester.enterText(find.byKey(const Key('position-lat')), '40.1');
+        await tester.enterText(find.byKey(const Key('position-lon')), '-83.1');
+        await save(tester, rig, 'page');
+      }, 'Get the position from the repeater to see what it has.');
+      await lost('guest-password', (rig) async {
+        await tester.enterText(find.byKey(const Key('new-password')), 'test1');
+        await save(tester, rig, 'page');
+      }, 'It has the old password or the new one.');
+      await lost('network', (rig) async {
+        await tester.enterText(find.byKey(const Key('field-default-region')), 'cmh');
+        await save(tester, rig, 'default-region');
+      }, 'Refresh to see what it has.');
+    });
+
     adminTest('observer uplink is read only: connections shown, credentials never', (tester) async {
       final rig = await openAdmin(tester, h: 9000, setup: (r) {
         r.isObserver = true;

@@ -699,7 +699,9 @@ class RepeaterAdminController extends ChangeNotifier {
 
   Future<void> loadDefaultRegion() => _pull('default-region', session.readDefaultRegion, (v) => defaultRegion = v ?? '');
 
-  Future<ActionResult> setDefaultRegion(String name) async {
+  Future<ActionResult> setDefaultRegion(String name) => _keepReason('default-region', () => _setDefaultRegionNow(name));
+
+  Future<ActionResult> _setDefaultRegionNow(String name) async {
     final r = await session.writeDefaultRegion(name);
     if (r.ok) {
       defaultRegion = name;
@@ -822,30 +824,35 @@ class RepeaterAdminController extends ChangeNotifier {
   }
 
   /// The check mark beside a setting: sends it as it stands and says how it went. Nothing is asked first.
-  /// Saves [raw]. When that failed, the reason stays under the setting until it is read or saved again, because the field still shows what was typed.
-  Future<ActionResult> save(SettingDef def, String raw) async {
-    final id = 'setting:${def.key}', visit = _visit;
+  /// Runs a save. When it failed, the reason stays at [id] until it is read or saved again, because the field still shows what was typed.
+  /// [check]: how the person finds out what the repeater has when the radio dropped before the answer.
+  Future<ActionResult> _keepReason(String id, Future<ActionResult> Function() run, {String check = 'Refresh to see what it has.'}) async {
+    final visit = _visit;
     _notice(id, null);
-    final r = await _saveNow(def, raw);
+    ActionResult r;
+    try {
+      r = await run();
+    } on AdminException catch (e) {
+      r = ActionResult(false, e.kind == AdminErrorKind.radioLost ? 'Your radio disconnected before the repeater answered. $check' : e.message);
+    }
     if (!r.ok && !_disposed && visit == _visit) _notice(id, r.message);
     _changed();
     return r;
   }
 
+  Future<ActionResult> save(SettingDef def, String raw) => _keepReason('setting:${def.key}', () => _saveNow(def, raw),
+      check: def.secret ? 'It has the old password or the new one.' : 'Refresh to see what it has.');
+
   Future<ActionResult> _saveNow(SettingDef def, String raw) async {
-    try {
-      final p = await plan(def, raw, read: false);
-      final r = await apply(p, Confirmation(acknowledged: true, typed: p.typedPhrase ?? ''));
-      return switch (r.outcome) {
-        ApplyOutcome.verified => ActionResult(true, session.pendingReboot.contains(def.key) ? 'Saved. Reboot it to use the change.' : 'Saved.'),
-        ApplyOutcome.unverified => const ActionResult(false, 'It did not confirm the change. Refresh to see what it has.'),
-        ApplyOutcome.notApplied => const ActionResult(false, 'No answer, and nothing changed. Try again.'),
-        ApplyOutcome.rejected => ActionResult(false, 'The repeater refused it: ${r.replyText ?? 'error'}'),
-        ApplyOutcome.mismatch => const ActionResult(false, 'The repeater reports a different value. Refresh to see it.'),
-      };
-    } on AdminException catch (e) {
-      return ActionResult(false, e.kind == AdminErrorKind.radioLost ? 'Your radio disconnected before the repeater answered. Refresh to see what it has.' : e.message);
-    }
+    final p = await plan(def, raw, read: false);
+    final r = await apply(p, Confirmation(acknowledged: true, typed: p.typedPhrase ?? ''));
+    return switch (r.outcome) {
+      ApplyOutcome.verified => ActionResult(true, session.pendingReboot.contains(def.key) ? 'Saved. Reboot it to use the change.' : 'Saved.'),
+      ApplyOutcome.unverified => const ActionResult(false, 'It did not confirm the change. Refresh to see what it has.'),
+      ApplyOutcome.notApplied => const ActionResult(false, 'No answer, and nothing changed. Try again.'),
+      ApplyOutcome.rejected => ActionResult(false, 'The repeater refused it: ${r.replyText ?? 'error'}'),
+      ApplyOutcome.mismatch => const ActionResult(false, 'The repeater reports a different value. Refresh to see it.'),
+    };
   }
 
   Future<AppliedChange> apply(ChangePlan plan, Confirmation c) async {
@@ -861,13 +868,18 @@ class RepeaterAdminController extends ChangeNotifier {
   }
 
   /// Latitude, then longitude: MeshCore has one command for each. Stops at the first the repeater did not confirm, and says why.
-  Future<String?> setPosition(double lat, double lon) async {
+  Future<ActionResult> setPosition(double lat, double lon) => _keepReason('position', () async {
+    final why = await _setPositionNow(lat, lon);
+    return ActionResult(why == null, why ?? 'Position saved. Others see it after the next advert.');
+  }, check: 'Get the position from the repeater to see what it has.');
+
+  Future<String?> _setPositionNow(double lat, double lon) async {
     for (final (key, v) in [('lat', lat), ('lon', lon)]) {
       final p = await plan(settingFor(key)!, v.toStringAsFixed(5));
       if (p.noChange) continue;
       final r = await apply(p, Confirmation.yes);
       if (r.outcome != ApplyOutcome.verified) {
-        return key == 'lat' ? 'The repeater did not confirm it. Pull to see what it has.' : 'Only the latitude was confirmed. Set the longitude again.';
+        return key == 'lat' ? 'The repeater did not confirm it. Get the position from the repeater to see what it has.' : 'Only the latitude was confirmed. Set the longitude again.';
       }
     }
     return null;
