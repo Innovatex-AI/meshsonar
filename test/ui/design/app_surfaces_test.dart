@@ -292,6 +292,43 @@ void main() {
       expect(find.byKey(const Key('app-sheet')), findsNothing);
     });
 
+    // Seen on an iPhone with build 155: a pull on the bar did nothing, and a sheet pulled down by its text left the dimmed
+    // backdrop over the page.
+    for (final from in ['bar', 'text', 'title']) {
+      testWidgets('pulled down by its $from the sheet closes and the page takes taps again', (tester) async {
+        await setSize(tester, const Size(400, 800));
+        await open(tester, content: (sc) => Column(children: [
+              const SizedBox(height: 40, child: Text('Title', key: Key('title'))),
+              Expanded(child: ListView(controller: sc, children: const [Text('row 0', key: Key('row0'))])),
+            ]));
+        await tester.drag(find.byKey(Key({'bar': 'app-sheet-grabber', 'text': 'row0', 'title': 'title'}[from]!)), const Offset(0, 330));
+        await tester.pumpAndSettle();
+        tester.takeException(); // squeezed to nothing on its way out
+        expect(find.byKey(const Key('app-sheet')), findsNothing);
+        expect(find.byKey(const Key('open')).hitTestable(), findsOneWidget);
+      });
+    }
+
+    testWidgets('the bar pulls the sheet up to its tall stop, and a short pull goes back', (tester) async {
+      await setSize(tester, const Size(400, 800));
+      await open(tester);
+      double h() => tester.getSize(find.byKey(const Key('app-sheet'))).height;
+      await tester.drag(find.byKey(const Key('app-sheet-grabber')), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(h(), closeTo(800 * 0.92, 4));
+      await tester.drag(find.byKey(const Key('app-sheet-grabber')), const Offset(0, 40));
+      await tester.pumpAndSettle();
+      expect(h(), closeTo(800 * 0.92, 4));
+    });
+
+    testWidgets('dismissible:false: the bar cannot pull it away', (tester) async {
+      await setSize(tester, const Size(400, 800));
+      await open(tester, dismissible: false, detents: const [0.6]);
+      await tester.drag(find.byKey(const Key('app-sheet-grabber')), const Offset(0, 460));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byKey(const Key('app-sheet'))).height, closeTo(480, 4));
+    });
+
     testWidgets('dismissible:false ignores the barrier', (tester) async {
       await setSize(tester, const Size(400, 800));
       await open(tester, dismissible: false, detents: const [0.6]);
