@@ -236,8 +236,8 @@ class _PathsMapState extends State<PathsMap> {
 
   CameraFit _fit() => CameraFit.bounds(
         bounds: LatLngBounds.fromPoints(_framed),
-        // Room for a pin above its point and for the names; a full map has its buttons at the right.
-        padding: EdgeInsets.fromLTRB(52, 60, widget.full ? 80 : 52, 40),
+        // Room for a pin above its point and for the names, and at the right for the map's buttons, which no pin may stand under.
+        padding: const EdgeInsets.fromLTRB(52, 60, 80, 40),
         maxZoom: 13,
       );
 
@@ -346,7 +346,7 @@ class PathsKey extends StatelessWidget {
     final muted = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
     Widget item(Widget mark, String text) => Row(mainAxisSize: MainAxisSize.min, children: [ExcludeSemantics(child: mark), const SizedBox(width: 6), Flexible(child: Text(text, style: muted))]);
     Widget bar(Color c, double h) => Container(width: 26, height: h, color: c);
-    final legs = sideBySide([for (final p in paths.drawn) ...p.legs(paths.slotOf(p.n))], sharedFrom: m.sharedFrom), dashed = [for (final l in legs) if (!l.sure) l.slot];
+    final legs = sideBySide([for (final p in paths.drawn) ...p.legs(paths.slotOf(p.n))], sharedFrom: m.sharedFrom), dashed = [for (final l in legs) if (l.dashed) l.slot];
     final gray = one != null ? 0 : [for (final p in paths.shown) if (paths.onMap(p.n) && paths.slotOf(p.n) < 0) p].length;
     final gaps = paths.drawn.fold<int>(0, (n, p) => n + p.unplaced.length);
     final self = [for (final p in paths.drawn) for (final h in p.placed) if (paths.self != null && h.key == paths.self) h.name].firstOrNull;
