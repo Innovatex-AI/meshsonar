@@ -70,11 +70,11 @@ List<PathItem> pathItemsThrough(List<NodePathRow> rows, String nodeKey, {double?
   ];
 }
 
-/// "Last 29 hours", "Last 3 days": how far back the paths really go; null when the server does not say.
+/// "Last 6 hours", "About the last day", "Last 3 days": how far back the paths really go; null when the server does not say.
 String? pathsWindow(DateTime? from, DateTime? to) {
   if (from == null || to == null || !to.isAfter(from)) return null;
   final h = (to.difference(from).inMinutes / 60).round();
-  return h <= 1 ? 'Last hour' : h < 48 ? 'Last $h hours' : 'Last ${(h / 24).round()} days';
+  return h <= 1 ? 'Last hour' : h < 20 ? 'Last $h hours' : h < 36 ? 'About the last day' : 'Last ${(h / 24).round()} days';
 }
 
 class PathsThroughSection extends StatefulWidget {
@@ -87,7 +87,7 @@ class PathsThroughSection extends StatefulWidget {
   /// How many paths the server matched to this repeater ([NodePage.matchedPaths]); null = count [rows].
   final int? matchedPaths;
 
-  /// "Last 29 hours" ([pathsWindow]); null = not said.
+  /// "Last 3 days" ([pathsWindow]); null = not said.
   final String? window;
 
   /// The average signal of the links to its neighbors by key, for "Weakest link".
@@ -147,7 +147,7 @@ class _PathsThroughSectionState extends State<PathsThroughSection> {
   String _detail(PathItem p) {
     final alone = p.hops.length == 1;
     return [
-      alone ? 'straight to this repeater, no line to draw' : hopsText(p.hops.length),
+      alone ? '1 hop, no other repeater on the way' : hopsText(p.hops.length),
       if (!alone && !_paths.onMap(p.n)) 'no line to draw',
       if (p.from != null) 'from ${p.from!.name}',
       '${groupInt(p.count)} ${p.count == 1 ? 'packet' : 'packets'}',

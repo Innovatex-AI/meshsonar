@@ -4,6 +4,8 @@
 //
 // Keys: 'paths-pick', 'paths-all', 'path-chip-<n>', 'paths-caption', 'path-key', 'paths-facts', 'paths-filter', 'paths-filter-clear',
 // 'paths-filter-by|length|through|order', 'path-row-<i>', 'paths-map-screen'.
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -74,7 +76,8 @@ class _PathPickerState extends State<PathPicker> {
           return Row(key: const Key('paths-pick'), children: [
             if (!large) ...[every, const SizedBox(width: 6)],
             Expanded(
-              child: SingleChildScrollView(
+              child: _FadeEdges(
+                  child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(children: [
                   if (large) ...[every, const SizedBox(width: 6)],
@@ -85,21 +88,21 @@ class _PathPickerState extends State<PathPicker> {
                       child: _chip(context, key: Key('path-chip-${p.n}'), on: one?.n == p.n, label: pathSpoken(p), onTap: () => s.pick(p.n), child: _path(context, p)),
                     ),
                 ]),
-              ),
+              )),
             ),
           ]);
         },
       );
 
   Widget _path(BuildContext context, PathItem p) {
-    final t = Theme.of(context), muted = t.colorScheme.onSurfaceVariant, names = [for (final n in p.names) n.startsWith('Likely ') ? n.substring(7) : n];
-    Widget name(String s) => ConstrainedBox(constraints: const BoxConstraints(maxWidth: 118), child: Text(s, maxLines: 1, overflow: TextOverflow.ellipsis));
+    final t = Theme.of(context), muted = t.colorScheme.onSurfaceVariant, straight = widget.paths.straight(p), names = [for (final n in p.names) n.startsWith('Likely ') ? n.substring(7) : n];
+    Widget name(String s) => ConstrainedBox(constraints: BoxConstraints(maxWidth: straight ? 190 : 118), child: Text(s, maxLines: 1, overflow: TextOverflow.ellipsis));
     return Row(mainAxisSize: MainAxisSize.min, children: [
       PathDot(p.n, slot: widget.paths.slotOf(p.n)),
       const SizedBox(width: 8),
       Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(mainAxisSize: MainAxisSize.min, children: [
-          name(names.isEmpty ? 'Straight from the sender' : names.first),
+          name(names.isEmpty ? 'Straight from the sender' : straight ? 'Straight to this repeater' : names.first),
           if (names.length > 1) ...[Text(names.length > 2 ? ' › … › ' : ' › ', style: TextStyle(color: muted)), name(names.last)],
         ]),
         Text(hopsText(p.hops.length), style: t.textTheme.bodySmall?.copyWith(color: muted)),
@@ -133,6 +136,50 @@ class _PathPickerState extends State<PathPicker> {
       ),
     );
   }
+}
+
+/// A row that scrolls sideways fades where there is more of it.
+class _FadeEdges extends StatefulWidget {
+  final Widget child;
+  const _FadeEdges({required this.child});
+
+  @override
+  State<_FadeEdges> createState() => _FadeEdgesState();
+}
+
+class _FadeEdgesState extends State<_FadeEdges> {
+  bool _before = false, _after = false;
+
+  bool _see(ScrollMetrics m) {
+    final before = m.extentBefore > 1, after = m.extentAfter > 1;
+    if (before != _before || after != _after) {
+      setState(() {
+        _before = before;
+        _after = after;
+      });
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) => NotificationListener<ScrollMetricsNotification>(
+        onNotification: (n) => _see(n.metrics),
+        child: NotificationListener<ScrollUpdateNotification>(
+          onNotification: (n) => _see(n.metrics),
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (r) {
+              // Only its opacity counts.
+              final full = Theme.of(context).colorScheme.surface, none = full.withValues(alpha: 0), edge = 36 / math.max(r.width, 72);
+              return LinearGradient(
+                colors: [_before ? none : full, full, full, _after ? none : full],
+                stops: [0, edge, 1 - edge, 1],
+              ).createShader(r);
+            },
+            child: widget.child,
+          ),
+        ),
+      );
 }
 
 /// The map alone: it follows [paths] and frames what is drawn.
@@ -268,6 +315,7 @@ class PathNames extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.bodyMedium;
     if (p.hops.isEmpty) return Text('Heard straight from the sender', style: style);
+    if (self != null && p.hops.length == 1 && p.hops.single.key == self) return Text('Straight to this repeater', style: style);
     final w = pathWords(p.names);
     if (short && w.unclear) {
       return Text(p.hops.length == 1 ? 'Repeater not certain: its short ID matches several' : 'Repeaters not certain: short IDs match several', style: style);
@@ -298,7 +346,7 @@ class PathsKey extends StatelessWidget {
     final muted = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
     Widget item(Widget mark, String text) => Row(mainAxisSize: MainAxisSize.min, children: [ExcludeSemantics(child: mark), const SizedBox(width: 6), Flexible(child: Text(text, style: muted))]);
     Widget bar(Color c, double h) => Container(width: 26, height: h, color: c);
-    final legs = [for (final p in paths.drawn) ...p.legs(paths.slotOf(p.n))];
+    final legs = sideBySide([for (final p in paths.drawn) ...p.legs(paths.slotOf(p.n))], sharedFrom: m.sharedFrom), dashed = [for (final l in legs) if (!l.sure) l.slot];
     final gray = one != null ? 0 : [for (final p in paths.shown) if (paths.onMap(p.n) && paths.slotOf(p.n) < 0) p].length;
     final gaps = paths.drawn.fold<int>(0, (n, p) => n + p.unplaced.length);
     final self = [for (final p in paths.drawn) for (final h in p.placed) if (paths.self != null && h.key == paths.self) h.name].firstOrNull;
@@ -309,13 +357,13 @@ class PathsKey extends StatelessWidget {
         if (one == null)
           item(Column(mainAxisSize: MainAxisSize.min, children: [for (var i = 0; i < 3; i++) bar(Color(m.line(i, dark: dark)), 3)]), 'One color for each path, with its number on the line')
         else if (one.placed.isNotEmpty)
-          item(HopBadge(1, radius: 9, dark: dark, ink: pathInk(paths.slotOf(one.n), dark: dark)), 'Repeaters, numbered in order'),
-        if (one == null && sideBySide(legs, sharedFrom: m.sharedFrom).any((l) => l.many.isNotEmpty)) item(bar(Color(m.line(-1, dark: dark)), m.sharedWidthPx), 'Many paths share this link'),
+          item(HopBadge(1, radius: 9, dark: dark, ink: pathInk(paths.slotOf(one.n), dark: dark), ring: true), 'Repeaters, numbered in order'),
+        if (one == null && legs.any((l) => l.many.isNotEmpty)) item(bar(Color(m.line(-1, dark: dark)), m.sharedWidthPx), 'Many paths share this link'),
         if (gray > 0) item(bar(Color(m.line(-1, dark: dark)), 1.5), '$gray more in thin gray: pick one in the list'),
-        if (legs.any((l) => !l.sure))
+        if (dashed.isNotEmpty)
           item(
               Row(mainAxisSize: MainAxisSize.min, children: [
-                for (var i = 0; i < 3; i++) Container(width: 7, height: 3, margin: const EdgeInsets.only(right: 3), color: Color(m.line(one == null ? 0 : paths.slotOf(one.n), dark: dark))),
+                for (var i = 0; i < 3; i++) Container(width: 7, height: 3, margin: const EdgeInsets.only(right: 3), color: Color(m.line(dashed.reduce(math.max), dark: dark))),
               ]),
               'Likely: a dashed line'),
         if (one == null && self != null)

@@ -61,7 +61,10 @@ class HopBadge extends StatelessWidget {
 
   /// The number of a path among several wears that path's color.
   final ({Color fill, Color number})? ink;
-  const HopBadge(this.n, {super.key, this.radius = 9, this.dark, this.ink});
+
+  /// A ring instead of a filled disc: a stop on a path, where a filled one is the number of a path.
+  final bool ring;
+  const HopBadge(this.n, {super.key, this.radius = 9, this.dark, this.ink, this.ring = false});
 
   @override
   Widget build(BuildContext context) {
@@ -71,11 +74,11 @@ class HopBadge extends StatelessWidget {
       width: 2 * radius,
       height: 2 * radius,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: ink?.fill ?? c.fill, shape: BoxShape.circle, border: Border.all(color: c.halo, width: 1.5)),
+      decoration: BoxDecoration(color: ring ? c.halo : ink?.fill ?? c.fill, shape: BoxShape.circle, border: Border.all(color: ring ? ink?.fill ?? c.fill : c.halo, width: ring ? 2 : 1.5)),
       child: Text(
         '$n',
         textScaler: TextScaler.noScaling,
-        style: TextStyle(fontSize: radius * (digits > 1 ? 0.95 : 1.15), height: 1, fontWeight: FontWeight.w700, color: ink?.number ?? c.number),
+        style: TextStyle(fontSize: radius * (digits > 1 ? 0.95 : 1.15), height: 1, fontWeight: FontWeight.w700, color: ring ? ink?.fill ?? c.fill : ink?.number ?? c.number),
       ),
     );
   }

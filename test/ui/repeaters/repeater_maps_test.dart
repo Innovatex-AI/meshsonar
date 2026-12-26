@@ -198,6 +198,24 @@ void main() {
       expect(legs(t), all, reason: 'a second tap brings all of them back');
     });
 
+    testWidgets('straight to this repeater: the most used path is first, in color, with its number at the repeater', (t) async {
+      List<(String, bool)> numbers() => [for (final c in (t.widget<CustomPaint>(k('paths-numbers')).painter! as PathChipsPainter).chips) (c.text, c.stop)];
+      const own = PacketHop(index: 0, prefix: 'aa', confidence: HopConfidence.unique, node: PacketNode(key: kEaston, name: 'Easton'));
+      final straight = NodePathRow(hops: const [own], count: 900);
+      await pump(t, pa(rows: [straight, ...pathRows()]));
+      expect({for (final l in legs(t)) l.$1: l.$2}, {2: 1, 3: 2, 4: 3});
+      expect(numbers().toSet(), {('1', false), ('2', false), ('3', false), ('4', false)});
+      expect(find.text('Straight to this repeater'), findsNWidgets(2), reason: 'its button and its row');
+      expect(find.textContaining('Path 1, '), findsOneWidget);
+      await t.ensureVisible(k('path-row-1'));
+      await t.pumpAndSettle();
+      await t.tap(k('path-row-1'));
+      await t.pumpAndSettle();
+      expect(numbers().toSet(), {('1', true), ('2', true), ('3', true)}, reason: 'the stops of path 2, in rings');
+      await pump(t, pa(rows: [straight]));
+      expect(find.byType(FlutterMap), findsNothing, reason: 'the repeater by itself is no map');
+    });
+
     testWidgets('a hidden position is not drawn, even when a hop carries it', (t) async {
       final own = PacketHop(index: 1, prefix: 'aa', confidence: HopConfidence.unique, node: const PacketNode(key: kEaston, name: 'Easton'), ownPosition: const PacketPosition(40.05, -82.9));
       final rows = [NodePathRow(hops: [hop(0), hop(1), own, hop(2)], count: 3)];
