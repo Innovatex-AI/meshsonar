@@ -282,6 +282,14 @@ class CoverageBodyState extends State<CoverageBody> {
     if (i?.kind == PlanModeIntentKind.coverageOf) WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(estimate(i!.nodeId)));
   }
 
+  /// A spot picked or added on the map is the one this page is about.
+  @override
+  void didUpdateWidget(CoverageBody old) {
+    super.didUpdateWidget(old);
+    final picked = ctx.selectedNodeId;
+    if (picked != null && picked != old.ctx.selectedNodeId && _plan.node(picked) != null) _node = picked;
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -584,7 +592,8 @@ class CoverageBodyState extends State<CoverageBody> {
         busy: busy,
         onPressed: node == null ? null : () => unawaited(estimate(node.id)),
       ),
-      if (nodes.length > 1 && missing.isNotEmpty) ...[
+      // Only when it does more than the button above it.
+      if (missing.any((n) => n.id != node?.id)) ...[
         const SizedBox(height: Gap.xs),
         OutlinedButton.icon(
           key: const Key('coverage-run-all'),
@@ -593,7 +602,7 @@ class CoverageBodyState extends State<CoverageBody> {
           icon: const AppSymbolIcon(AppSymbols.layers, size: 18),
           label: Text(_all != null
               ? 'Estimating ${math.min(_all!.$1 + 1, _all!.$2)} of ${_all!.$2}…'
-              : 'Estimate ${missing.length == nodes.length ? 'every spot' : 'the other ${missing.length} ${missing.length == 1 ? 'spot' : 'spots'}'}${nodes.length > coverageMaxSites ? ' (first $coverageMaxSites)' : ''}'),
+              : 'Estimate ${missing.length == nodes.length ? 'every spot' : missing.any((n) => n.id == node?.id) ? '${missing.length} spots' : missing.length == 1 ? 'the other spot' : 'the other ${missing.length} spots'}${nodes.length > coverageMaxSites ? ' (first $coverageMaxSites)' : ''}'),
         ),
       ],
       if (busy) const PlanLine(AppSymbols.clock, 'Working it out from the hills around it. The first time can take up to a minute.'),
