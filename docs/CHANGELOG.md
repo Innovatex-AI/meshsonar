@@ -3,7 +3,13 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [1.0.26+157] — 2026-12-26 — One count of pings, planner, drive page and path numbers
+## [1.0.26+158] — 2026-12-26 — Path numbers
+
+- **Path numbers read clearly on every color:** white or near black, whichever is at least 4.5 to 1. A stop's number is in the text color inside its
+  colored ring. The path numbers also come with the website's map definition, so 156 and 157 show them once the site has it; the ring numbers need this build.
+- The button of the picked path stands clear of the row's faded edge, and the key no longer speaks of lines on a map that has none.
+
+## [1.0.26+157] — 2026-12-26 — One count of pings, planner, drive page
 
 - **A ping is one this phone sent, everywhere.** A drive with 12 pings said 30 in its ping list, in the report's temperature table and in the map's
   filter line, and CarPlay and Siri said it too: packets the radio only overheard were counted along. The numbers come from
@@ -16,9 +22,6 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - Planner: "Saving…" goes when the plan is saved. Coverage goes to the spot you just added, and no longer offers a second button for the same spot.
 - Live map: with one path of a packet picked, the whole path stands above the panel. The panel grew and covered the sender (seen on an iPhone).
 - "Keep messages: Forever" says that every message stays. It said older ones are deleted.
-- **Path numbers read clearly on every color:** white or near black, whichever is at least 4.5 to 1. A stop's number is in the text color inside its
-  colored ring. The path numbers also come with the website's map definition, so 156 shows them once the site has it; the ring numbers need this build.
-- The button of the picked path stands clear of the row's faded edge, and the key no longer speaks of lines on a map that has none.
 
 ## [1.0.26+156] — 2026-12-26 — Every path on its own, slow repeaters, words
 
