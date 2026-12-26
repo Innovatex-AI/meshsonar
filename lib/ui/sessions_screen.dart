@@ -8,7 +8,9 @@ import 'package:flutter/material.dart';
 
 import '../app/app_state.dart';
 import '../core/api.dart';
+import '../core/driver_summary.dart' show ServerDrive;
 import '../core/time_format.dart' as tf;
+import 'account/server_drive_screen.dart' show openServerDrive;
 import 'app.dart';
 import 'design/app_surfaces.dart';
 import 'design/app_symbols.dart';
@@ -544,11 +546,12 @@ class _CardMenu extends StatelessWidget {
 }
 
 /// The one drive menu (Round 5 D-7), the same on the drive card and the drive detail screen: Report, Share, Rename,
-/// Report a problem, Diagnostic files (the ping trace and the map health file, for testers), Delete. [onDetail] gives
+/// On the server (hide or delete the uploaded copy), Report a problem, Diagnostic files (the ping trace and the map health file, for testers), Delete. [onDetail] gives
 /// the rows the detail screen's keys. Returns true if the drive was deleted.
 Future<bool> showDriveMenu(BuildContext context, SessionSummary summary, {required bool active, bool onDetail = false}) async {
   final id = summary.session.id;
   Key k(String card, String detail) => onDetail ? Key(detail) : ValueKey('$card$id');
+  final sent = summary.syncedCount > 0 && AppScope.read(context).accountAvailable;
   final v = await showAppActionSheet<String>(
     context,
     title: 'Drive',
@@ -556,6 +559,7 @@ Future<bool> showDriveMenu(BuildContext context, SessionSummary summary, {requir
       if (summary.pingCount > 0) AppAction('Report', 'report', key: k('menu-report-', 'detail-menu-report')),
       AppAction('Share…', 'share', key: k('menu-share-', 'detail-menu-share')),
       AppAction('Rename', 'rename', key: k('rename-', 'detail-rename')),
+      if (sent) AppAction('Hide or delete on the server', 'server', key: k('menu-server-', 'detail-menu-server')),
       AppAction('Report a problem', 'problem', key: k('menu-problem-', 'detail-more-report')),
       AppAction('Diagnostic files…', 'diagnostics', key: k('menu-diagnostics-', 'detail-diagnostics')),
       if (!active) AppAction('Delete', 'delete', destructive: true, key: k('delete-', 'detail-delete')),
@@ -592,6 +596,8 @@ Future<bool> runDriveAction(BuildContext context, String action, SessionSummary 
       await s.shareTrace(id);
     case 'map-health':
       await shareMapHealth(context, s, id);
+    case 'server':
+      await openServerDrive(context, ServerDrive(id: id, startedAt: x.session.startedAt, label: driveLabel(s, id, x.session.label)));
     case 'rename':
       await renameDrive(context, x);
     case 'problem':
