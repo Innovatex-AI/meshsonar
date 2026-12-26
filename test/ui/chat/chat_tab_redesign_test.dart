@@ -366,6 +366,18 @@ void main() {
       expect(find.byKey(const Key('muted-c:1')), findsNothing);
     });
 
+    testWidgets('swiping a second row closes the first', (tester) async {
+      await seed();
+      await pumpTab(tester);
+      final key = ConvKey.dm(bobKey);
+      await tester.drag(find.byKey(Key('conv-$key')), const Offset(-300, 0));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byKey(const Key('conv-c:1')), const Offset(-300, 0));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('swipe-delete-c:1')), findsOneWidget);
+      expect(find.byKey(Key('swipe-delete-$key')), findsNothing);
+    });
+
     testWidgets('Delete of a DM clears the history with an Undo that puts it back', (tester) async {
       await seed();
       await pumpTab(tester);

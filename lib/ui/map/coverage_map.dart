@@ -1181,7 +1181,7 @@ class _CoverageMapState extends State<CoverageMap> {
       final summary = ping.kind == PingKind.rx
           ? 'Heard a packet'
           : ping.heardNothing
-          ? 'Heard nothing  ·  mapped, no signal'
+          ? 'Heard nothing'
           : 'Heard ${ping.echoes.length} repeater${ping.echoes.length == 1 ? '' : 's'}${best == null ? '' : '  ·  best ${formatSnrShort(best)} dB'}${_linkUnplaced > 0 ? '  ·  $_linkUnplaced not on the map' : ''}';
       return MapInfoPanel(
         key: ValueKey('info-panel-ping-${ping.id}'),

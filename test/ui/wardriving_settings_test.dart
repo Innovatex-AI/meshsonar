@@ -91,7 +91,7 @@ void main() {
 
     await openDrivePanel(tester); // the chip is in the Medium panel
     expect(find.byKey(const Key('ping-settings-chip')), findsOneWidget);
-    expect(find.text('Check 30 s · flood 30 s / 15 m'), findsOneWidget);
+    expect(find.text('Check 30 s · flood 30 s · 15 m apart'), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('ping-settings-chip')));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.byKey(const Key('ping-settings-chip')));
@@ -115,7 +115,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     await openDrivePanel(tester);
-    expect(find.text('Check 1 min · flood 30 s / 250 m'), findsOneWidget);
+    expect(find.text('Check 1 min · flood 30 s · 250 m apart'), findsOneWidget);
     await h.state.stopDrive();
     await drain(tester);
   });

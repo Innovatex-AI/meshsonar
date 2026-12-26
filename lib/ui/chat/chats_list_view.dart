@@ -119,17 +119,20 @@ class _ChatsListViewState extends State<ChatsListView> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: Listenable.merge([_c, _c.rooms]),
-      builder: (context, _) {
-        final all = _c.conversationRows();
-        final q = widget.query.trim().toLowerCase();
-        if (all.isEmpty) return _emptyState();
-        if (q.isNotEmpty) return _searchResults(all.where((r) => _matches(r, q)).toList(), all, q);
-        final rows = [for (final r in all) if (r.shownUnder(widget.filter)) r];
-        if (rows.isEmpty) return _filterEmpty();
-        return _list(rows);
-      },
+    // Swiping one row closes the row that was open.
+    return SlidableAutoCloseBehavior(
+      child: ListenableBuilder(
+        listenable: Listenable.merge([_c, _c.rooms]),
+        builder: (context, _) {
+          final all = _c.conversationRows();
+          final q = widget.query.trim().toLowerCase();
+          if (all.isEmpty) return _emptyState();
+          if (q.isNotEmpty) return _searchResults(all.where((r) => _matches(r, q)).toList(), all, q);
+          final rows = [for (final r in all) if (r.shownUnder(widget.filter)) r];
+          if (rows.isEmpty) return _filterEmpty();
+          return _list(rows);
+        },
+      ),
     );
   }
 

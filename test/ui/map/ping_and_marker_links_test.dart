@@ -93,11 +93,11 @@ void main() {
     expect(find.text('Position'), findsOneWidget);
   });
 
-  testWidgets('tap a ping that heard nothing: says mapped, no signal, and draws no lines', (tester) async {
+  testWidgets('tap a ping that heard nothing: says so, and draws no lines', (tester) async {
     await pump(tester, pings: [silent]);
     await tester.tap(find.byKey(const ValueKey('map-ping-tap-p2')));
     await tester.pump(const Duration(milliseconds: 200));
-    expect(find.text('Heard nothing  ·  mapped, no signal'), findsOneWidget);
+    expect(find.text('Heard nothing'), findsOneWidget);
     expect(find.byKey(const Key('link-lines')), findsNothing);
   });
 
