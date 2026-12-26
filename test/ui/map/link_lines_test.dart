@@ -20,6 +20,7 @@ import 'package:meshsonar/ui/map/layers/repeater_map_source.dart';
 import 'package:meshsonar/ui/map/layers/registry.dart';
 
 import '../fakes.dart';
+import 'repeater_probe.dart';
 import '../../support/h3_paths.dart';
 
 H3? _load() {
@@ -184,8 +185,8 @@ void main() {
     expect(find.byKey(const Key('info-panel-header')), findsOneWidget);
     expect(find.byKey(const Key('cell-sheet')), findsNothing, reason: 'collapsed: the map stays the focus');
     expect(find.byKey(const Key('link-lines')), findsOneWidget);
-    expect(find.text('+6.5 dB'), findsOneWidget);
-    expect(find.text('-3.0 dB'), findsOneWidget);
+    expect(drawnLabels(tester).where((l) => l.text == '+6.5 dB'), hasLength(1));
+    expect(drawnLabels(tester).where((l) => l.text == '-3.0 dB'), hasLength(1));
     expect(find.text('2 repeaters heard here (+1 not on the map)'), findsOneWidget);
     await tester.tap(find.byKey(const Key('info-panel-header')));
     await tester.pumpAndSettle();
@@ -206,7 +207,7 @@ void main() {
     await tester.tapAt(screenOf(tester, centre.lat, centre.lon));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text('+6.5 dB'), findsOneWidget);
+    expect(drawnLabels(tester).where((l) => l.text == '+6.5 dB'), hasLength(1));
     expect(find.text('1 repeater heard here (+1 not on the map)'), findsOneWidget);
   }, skip: skip);
 
@@ -232,8 +233,8 @@ void main() {
     expect(h.lc.reachCalls, [k('a')]);
     expect(find.byKey(const Key('link-lines')), findsOneWidget);
     expect(find.text('2 cells'), findsOneWidget);
-    expect(find.text('+2.5 dB'), findsOneWidget);
-    expect(find.text('-6.0 dB'), findsOneWidget);
+    expect(drawnLabels(tester).where((l) => l.text == '+2.5 dB'), hasLength(1));
+    expect(drawnLabels(tester).where((l) => l.text == '-6.0 dB'), hasLength(1));
     await tester.tap(find.byKey(const Key('info-panel-header')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('reach-stats')), findsOneWidget);
@@ -279,8 +280,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pump(const Duration(milliseconds: 50));
       expect(find.text('1,200 cells'), findsOneWidget, reason: 'hexagons of size $res');
-      final boxes = [for (final e in find.text('+2.5 dB').evaluate()) tester.getRect(find.byWidget(e.widget))];
-      expect(boxes, isNotEmpty);
+      final boxes = [for (final l in drawnLabels(tester)) if (l.text == '+2.5 dB') l.rect];
+      expect(boxes.length, inInclusiveRange(res == 11 ? 8 : 1, maxLinkLabels), reason: 'the busiest links lie in a heap; the others still get a place');
       for (var a = 0; a < boxes.length; a++) {
         for (var b = a + 1; b < boxes.length; b++) {
           expect(boxes[a].overlaps(boxes[b]), isFalse);

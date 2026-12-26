@@ -128,6 +128,15 @@ class ReachModeBodyState extends State<ReachModeBody> {
 
   final _rowKeys = <String, GlobalKey>{};
 
+  /// The answer, or why there is none. On a phone it is under the edge of the sheet, so a new spot or height seemed to do nothing.
+  final _answerKey = GlobalKey();
+  void _showAnswer() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        final at = _answerKey.currentContext;
+        if (!mounted || at == null) return;
+        unawaited(Scrollable.ensureVisible(at,
+            duration: Motion.of(context, const Duration(milliseconds: 250)), curve: Curves.easeOut, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd));
+      });
+
   PlanPoint? _place(AppState s) => _picked ?? _phonePoint(s);
 
   MyRadioDefaults get _mine {
@@ -228,6 +237,7 @@ class ReachModeBodyState extends State<ReachModeBody> {
       if (_selected != null && res.data?.reach.any((x) => x.key == _selected) != true) _selected = null;
     });
     _publish();
+    _showAnswer();
   }
 
   // ------------------------------------------------------------------------------------------------ the map
@@ -405,6 +415,7 @@ class ReachModeBodyState extends State<ReachModeBody> {
       if (!_loading && r != null && !r.ok) ...[
         PlanLine(AppSymbols.exclamationTriangle, r.error ?? 'The planner server did not answer.', key: const Key('reach-error'), color: MeshSonarColors.of(context).warning),
         Align(
+          key: _answerKey,
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
             key: const Key('reach-retry'),
@@ -427,6 +438,7 @@ class ReachModeBodyState extends State<ReachModeBody> {
     return Column(key: const Key('reach-result'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (stale) const PlanLine(AppSymbols.clock, 'This is the last answer; the new height is being checked.'),
       Semantics(
+        key: _answerKey,
         liveRegion: true,
         child: PlanLine(
           verdictSymbol(tone),

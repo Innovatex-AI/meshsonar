@@ -239,7 +239,7 @@ class _Failure extends StatelessWidget {
             key: const Key('weather-retry'),
             onPressed: onRetry,
             icon: const Icon(Icons.refresh),
-            label: const Text('Retry'),
+            label: const Text('Try again'),
           ),
         ],
       ],

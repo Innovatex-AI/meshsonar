@@ -2216,6 +2216,11 @@ class _CoverageMapState extends State<CoverageMap> {
         for (final h in widget.heard!)
           if (h.live && h.ref != null) h,
     ];
+    // The signals along the links of the tapped repeater or cell.
+    final signalTags = switch (_currentLinks()) {
+      final ls? when _captions || hexResolution >= 9 => linkSignalTags(context, ls),
+      _ => const <LinkTagInput>[],
+    };
 
     RepeaterRef? selected;
     if (_selectedRepeater != null) selected = _refFor(_selectedRepeater!);
@@ -2462,7 +2467,7 @@ class _CoverageMapState extends State<CoverageMap> {
                     ),
                 ],
               ),
-            if (_currentLinks() case final ls?) ...linkLineLayers(context, ls, labels: _captions || hexResolution >= 9),
+            if (_currentLinks() case final ls?) ...linkLineLayers(context, ls),
             ],
               kNetworkLayerId: () => [
             if (showNetwork || rosterSource != null || layerState.isOn('heard'))
@@ -2542,7 +2547,7 @@ class _CoverageMapState extends State<CoverageMap> {
                   ),
                 ],
               ),
-            if (layerState.isOn(kLabelsLayerId) || (liveLinks.isNotEmpty && _captions))
+            if (layerState.isOn(kLabelsLayerId) || (liveLinks.isNotEmpty && _captions) || signalTags.isNotEmpty)
               ListenableBuilder(
                 listenable: Listenable.merge([?rosterSource, ?networkSource]),
                 builder: (context, _) => RepeaterNameLabels(
@@ -2561,6 +2566,7 @@ class _CoverageMapState extends State<CoverageMap> {
                   pill: labelToneFor(style, t.brightness).pill,
                   darkMap: labelToneFor(style, t.brightness).dark,
                   linkTags: [
+                    ...signalTags,
                     if (_captions)
                       for (final h in liveLinks)
                         LinkTagInput(
@@ -2571,7 +2577,10 @@ class _CoverageMapState extends State<CoverageMap> {
                           color: h.phase == HeardPhase.fresh ? mc.repeater : t.colorScheme.outline,
                         ),
                   ],
-                  blockers: const [],
+                  blockers: [
+                    for (final o in widget.observers)
+                      if (layerState.isOn(o.mobile ? 'phones' : 'observers') && observerHasPosition(o)) LatLng(o.lat!, o.lon!),
+                  ],
                   inset: widget.overlayPadding + const EdgeInsets.only(bottom: 30),
                   avoid: (size) => _overlayRects(),
                 ),

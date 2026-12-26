@@ -87,7 +87,7 @@ void main() {
     expect(find.byKey(const Key('info-panel-header')), findsOneWidget);
     expect(find.text('Heard Alpha Tower  ·  +4.5 dB'), findsOneWidget);
     expect(find.byKey(const Key('link-lines')), findsOneWidget);
-    expect(find.text('+4.5 dB'), findsOneWidget);
+    expect(drawnLabels(tester).where((l) => l.text == '+4.5 dB'), hasLength(1));
     await tester.tap(find.byKey(const Key('info-panel-header')));
     await tester.pumpAndSettle();
     // The answer first: the repeater stands above the position and the speed.
@@ -111,6 +111,6 @@ void main() {
     expect(find.text('Alpha Tower'), findsWidgets);
     expect(find.text('2 cells'), findsOneWidget);
     expect(find.byKey(const Key('link-lines')), findsOneWidget);
-    expect(find.text('+2.5 dB'), findsOneWidget);
+    expect(drawnLabels(tester).where((l) => l.text == '+2.5 dB'), hasLength(1));
   }, skip: _load() == null);
 }

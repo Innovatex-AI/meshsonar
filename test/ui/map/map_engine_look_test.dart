@@ -193,7 +193,6 @@ void main() {
               LinkEnd(lat: 40.1, lon: -83, id: 'b', pings: 1, snr: 10),
               LinkEnd(lat: 40.2, lon: -83, id: 'c', pings: 400),
             ]),
-            labels: false,
           );
           return const SizedBox();
         }),

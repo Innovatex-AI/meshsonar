@@ -173,7 +173,7 @@ class RegionOfflineAsOf extends StatelessWidget {
             ),
           ),
           if (onRetry != null)
-            TextButton(key: const Key('region-offline-asof-retry'), onPressed: onRetry, child: const Text('Retry')),
+            TextButton(key: const Key('region-offline-asof-retry'), onPressed: onRetry, child: const Text('Try again')),
         ],
       ),
     );
@@ -181,7 +181,7 @@ class RegionOfflineAsOf extends StatelessWidget {
 }
 
 /// A region panel that cannot load because the server cannot be reached and nothing is stored for it yet. Says so
-/// plainly (no endless spinner) and offers a Retry that refetches. Keys: `region-offline-empty`, `region-offline-retry`.
+/// plainly (no endless spinner) and offers a button that refetches. Keys: `region-offline-empty`, `region-offline-retry`.
 class RegionOfflineEmpty extends StatelessWidget {
   /// What could not load, e.g. "the overview".
   final String what;
@@ -194,12 +194,12 @@ class RegionOfflineEmpty extends StatelessWidget {
         child: EmptyState(
           icon: Icons.cloud_off,
           title: 'No connection',
-          body: "Can't load $what. Nothing for this region is saved on this phone yet: connect to the internet, then tap Retry.",
+          body: "Can't load $what. Nothing for this region is saved on this phone yet: connect to the internet, then tap Try again.",
           action: FilledButton.icon(
             key: const Key('region-offline-retry'),
             onPressed: onRetry,
             icon: const Icon(Icons.refresh),
-            label: const Text('Retry'),
+            label: const Text('Try again'),
           ),
         ),
       );

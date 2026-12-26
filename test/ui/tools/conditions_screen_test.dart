@@ -185,6 +185,13 @@ void main() {
     expect(calls, 4, reason: "two requests per load: the spot and the map index");
   });
 
+  testWidgets('no internet: the same page as everywhere else', (tester) async {
+    await pump(tester, MockClient((r) async => throw http.ClientException('no route')));
+    expect(find.text('No connection'), findsOneWidget);
+    expect(find.text('The Propagation Lab needs the internet. Connect, then tap Try again.'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Try again'), findsOneWidget);
+  });
+
   testWidgets('no location and no region: the button opens the list of regions, not another try', (tester) async {
     final h = Harness()..location.currentFix = () => null;
     await h.state.init();
