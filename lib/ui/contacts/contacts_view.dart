@@ -352,7 +352,7 @@ class _ContactsViewState extends State<ContactsView> {
 
   Widget _section(String title, Key key, List<ContactRow> rows, int now, {bool favouriteGroup = false}) {
     return SliverMainAxisGroup(slivers: [
-      SliverPersistentHeader(pinned: true, delegate: _LetterHeader(title, key: key, extent: _headerExtent(context))),
+      SliverPersistentHeader(pinned: true, delegate: _LetterHeader(title, key: key, extent: _headerExtent(context), colors: AppColors.of(context))),
       SliverList.builder(
         itemCount: rows.length,
         itemBuilder: (context, i) => Column(children: [
@@ -536,7 +536,10 @@ class _LetterHeader extends SliverPersistentHeaderDelegate {
   final String title;
   final Key key;
   final double extent;
-  _LetterHeader(this.title, {required this.key, required this.extent});
+
+  /// The theme's colours: a light / dark switch redraws the bar, also while the list is on a hidden tab.
+  final AppColors colors;
+  _LetterHeader(this.title, {required this.key, required this.extent, required this.colors});
 
   @override
   double get minExtent => extent;
@@ -545,21 +548,20 @@ class _LetterHeader extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
-    final col = AppColors.of(context);
     return Semantics(
       header: true,
       child: Container(
         key: key,
         alignment: Alignment.centerLeft,
         padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin),
-        color: col.bg,
-        child: Text(title.toUpperCase(), style: AppType.footnote.copyWith(color: col.textMuted, fontWeight: FontWeight.w600, letterSpacing: 0.4)),
+        color: colors.bg,
+        child: Text(title.toUpperCase(), style: AppType.footnote.copyWith(color: colors.textMuted, fontWeight: FontWeight.w600, letterSpacing: 0.4)),
       ),
     );
   }
 
   @override
-  bool shouldRebuild(_LetterHeader old) => old.title != title || old.extent != extent;
+  bool shouldRebuild(_LetterHeader old) => old.title != title || old.extent != extent || old.colors != colors;
 }
 
 class _SwipeAction extends StatelessWidget {

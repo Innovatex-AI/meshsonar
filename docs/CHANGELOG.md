@@ -13,6 +13,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - A backup whose channels could not be read said "0 channels" and was saved. It fails now. Undo after a restore no longer puts back an older change.
 - **Contacts map: every name stands beside its own pin.** Names were placed at the foot of the pins, so a name could look like the next pin's,
   and some were left out with room beside them. It uses the same names as the other repeater maps now.
+- **The letter bars on Contacts follow a theme change.** They stayed white after a switch to Dark (and dark after a switch to Light) until the
+  list was built again.
 - **Message details names the repeaters** of a channel message, and offers Path on map, also when the radio gave only the number of hops but a
   copy with that path was heard. It said "2 repeaters" above the list that named them.
 - The store build on a simulator or emulator no longer signs up on meshsonar.com by itself. Every run of ours left a test install there.
