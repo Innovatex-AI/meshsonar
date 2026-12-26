@@ -444,7 +444,7 @@ class PacketDetailBody extends StatelessWidget {
     final drawn = d.paths.isNotEmpty && activePathStyle() != null;
     final nodes = <String, Place>{for (final n in stillRepeatersOf(context, regionSlug: regionSlug) ?? const []) n.key: (lat: n.lat, lon: n.lon)};
     // No repeater on any path: what is left to show is the line from a known sender to who heard it, if there is one.
-    final none = total == 0 && d.type != 9, map = !none || packetItemsOf(d, observerPlaces, nodes).any((p) => p.legs().isNotEmpty);
+    final none = total == 0, map = !none || packetItemsOf(d, observerPlaces, nodes).any((p) => p.legs().isNotEmpty);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (d.paths.isNotEmpty)
         PacketPathsView(
@@ -453,7 +453,10 @@ class PacketDetailBody extends StatelessWidget {
           places: observerPlaces,
           nodes: nodes,
         ),
-      if (none && d.paths.isEmpty) PacketNote('${noHopsText(ahead: false)}.', key: const Key('packet-no-hops')),
+      if (none && d.type == 9)
+        const PacketNote('Heard before a repeater passed it on.', key: Key('packet-no-hops'))
+      else if (none && d.paths.isEmpty)
+        PacketNote('${noHopsText(ahead: false)}.', key: const Key('packet-no-hops')),
       if (!none) PacketFold(
         id: 'paths',
         title: d.type == 9 ? 'Trace hops' : 'Every hop',

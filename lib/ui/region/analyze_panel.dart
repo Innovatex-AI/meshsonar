@@ -941,7 +941,7 @@ class _GateBody extends StatelessWidget {
         if (g != null) ...[
           const SizedBox(height: Gap.m),
           _stats([
-            _Stat('Hop codes known', '${formatInt(g.known)} of ${formatInt(g.total)}', hint: 'Last ${g.windowH} h'),
+            _Stat('Short IDs known', '${formatInt(g.known)} of ${formatInt(g.total)}', hint: 'Last ${g.windowH} h'),
             _Stat('Match rate', formatPct(g.ratio, 0)),
             _Stat('Placed on traffic', formatPct(g.packetRatio, 0)),
           ]),
@@ -959,7 +959,7 @@ class _GateBody extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(top: Gap.s),
           child: Text(
-            'Daily results are UTC days. ${d.hopsFrom == 'e3' ? 'Hop codes come from every source that heard the region.' : 'Hop codes come from this region\'s own observers only.'}',
+            'Daily results are UTC days. ${d.hopsFrom == 'e3' ? 'Short IDs come from every source that heard the region.' : 'Short IDs come from this region\'s own observers only.'}',
             style: t.textTheme.labelSmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
           ),
         ),

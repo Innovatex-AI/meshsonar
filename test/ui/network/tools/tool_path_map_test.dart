@@ -105,6 +105,10 @@ void main() {
             'candidates': [for (final (i, n) in names.indexed) {'node': {'key': '3f${'$i' * 62}', 'name': n}}],
             'candidatesTotal': total ?? names.length,
           }, 0)!;
+      // The only c4 with a position is still a guess when the server says several fit.
+      final lone = toolPathSpec([const ToolHopInput(prefix: 'c4', sure: false, unsure: 'one of 2 repeaters')], nodes).hops.single;
+      expect(lone.placed, isTrue);
+      expect(lone.certainty, PathCertainty.likely);
       String onMap(TraceHop h) => toolPathSpec([const ToolHopInput(prefix: 'c4'), ToolHopInput(prefix: h.prefix, node: h.best, sure: false, unsure: h.unsure)], nodes).hops.last.name;
       expect(onMap(hop(['Three-F', 'Room'])), 'one of 2 repeaters');
       expect(onMap(hop(['Three-F', 'Room'], 5)), 'one of 5 repeaters');
