@@ -16,6 +16,7 @@ import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../core/model.dart' show PingKind;
 import '../app/app_state.dart';
 import '../chat/chat_service.dart';
 import '../platform/background_limits.dart';
@@ -186,35 +187,38 @@ class AlertsRuntime with WidgetsBindingObserver {
     if (app != null && app.connected && !backgroundLink.running) _keepAlive(app.radioKind, app.selfInfo?.name);
   }
 
+  /// The radio and the drive in the numbers CarPlay's Drive tab and Siri say. Pings are the ones this phone sent, as on the drive
+  /// panel ([AppState.txPingCount]).
+  static Map<String, Object?> driveStatus(AppState app) => {
+      'connected': app.connected,
+      'radio': app.selfInfo?.name,
+      'driving': app.driving,
+      'pings': app.txPingCount, // sent, not what was only overheard
+      'heard': app.heardCount,
+      // CarPlay Drive tab (build 102): how long, the heard share and the last ping in words.
+      'heardPercent': app.heardPercent,
+      'startedAtMs': app.driving ? app.currentSession?.startedAt.millisecondsSinceEpoch : null,
+      ...() {
+        final last = app.driving ? app.drivePings.where((p) => p.kind == PingKind.tx).lastOrNull : null;
+        if (last == null) return const <String, Object?>{};
+        double? best;
+        for (final e in last.echoes) {
+          final snr = e.snrDb;
+          if (snr != null && (best == null || snr > best)) best = snr;
+        }
+        return <String, Object?>{
+          'lastPingAtMs': last.ts.millisecondsSinceEpoch,
+          'lastPingRepeaters': {for (final e in last.echoes) e.repeater}.length,
+          'lastPingBestSnr': best,
+        };
+      }(),
+    };
+
   /// Connects the pieces to the app. Call once after `state.init()` started.
   void bindApp(AppState app) {
     _app = app;
     // The car's Radio tab and Siri's drive status (lib/platform/car_messaging.dart `status`).
-    CarMessaging.status = () => {
-          'connected': app.connected,
-          'radio': app.selfInfo?.name,
-          'driving': app.driving,
-          'pings': app.pingCount,
-          'heard': app.heardCount,
-          // CarPlay Drive tab (build 102): how long, the heard share and the last ping in words.
-          'heardPercent': app.heardPercent,
-          'startedAtMs': app.driving ? app.currentSession?.startedAt.millisecondsSinceEpoch : null,
-          ...() {
-            final pings = app.drivePings;
-            if (!app.driving || pings.isEmpty) return const <String, Object?>{};
-            final last = pings.last;
-            double? best;
-            for (final e in last.echoes) {
-              final snr = e.snrDb;
-              if (snr != null && (best == null || snr > best)) best = snr;
-            }
-            return <String, Object?>{
-              'lastPingAtMs': last.ts.millisecondsSinceEpoch,
-              'lastPingRepeaters': {for (final e in last.echoes) e.repeater}.length,
-              'lastPingBestSnr': best,
-            };
-          }(),
-        };
+    CarMessaging.status = () => driveStatus(app);
     app.onRadioConnected = _onConnected;
     app.onRadioReleased = _onReleased;
     app.onRadioRestarts = (within) => reconnect?.radioRestarts(within: within);

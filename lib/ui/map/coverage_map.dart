@@ -1175,14 +1175,21 @@ class _CoverageMapState extends State<CoverageMap> {
     }
     if (ping != null) {
       final set = _currentLinks();
-      final lookup = _appOrNull()?.lookup ?? RepeaterLookup.empty;
+      // The panel names the repeaters the lines lead to, also those only the map knows.
+      final lookup = (_appOrNull()?.lookup ?? RepeaterLookup.empty).withMore([
+        for (final e in set?.ends ?? const <LinkEnd>[]) RepeaterRef(key: e.id.toLowerCase(), name: e.name ?? '', lat: e.lat, lon: e.lon),
+      ]);
       final n = set?.ends.length ?? 0;
       final best = bestSnr(ping);
+      final heard = repeatersHeard(ping);
+      final one = heard.length == 1 ? lookup.resolve(heard.first) : null;
       final summary = ping.kind == PingKind.rx
           ? 'Heard a packet'
           : ping.heardNothing
           ? 'Heard nothing'
-          : 'Heard ${ping.echoes.length} repeater${ping.echoes.length == 1 ? '' : 's'}${best == null ? '' : '  ·  best ${formatSnrShort(best)} dB'}${_linkUnplaced > 0 ? '  ·  $_linkUnplaced not on the map' : ''}';
+          : heard.length == 1
+          ? 'Heard ${one != null && (one.known || one.ambiguous) ? one.label : '1 repeater'}${best == null ? '' : '  ·  ${formatSnrShort(best)} dB'}${_linkUnplaced > 0 ? '  ·  not on the map' : ''}'
+          : 'Heard ${heard.length} repeaters${best == null ? '' : '  ·  best ${formatSnrShort(best)} dB'}${_linkUnplaced > 0 ? '  ·  $_linkUnplaced not on the map' : ''}';
       return MapInfoPanel(
         key: ValueKey('info-panel-ping-${ping.id}'),
         title: 'Ping at ${tf.timeOfDay(ping.ts)}',

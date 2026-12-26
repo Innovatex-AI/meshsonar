@@ -95,6 +95,7 @@ class PingDetailSheet extends StatelessWidget {
     final color = mc.forPing(heard: !p.heardNothing, snr: snr);
     // Rows the phone or radio did not record are left out (build 76; they used to show as a column of dashes).
     final facts = <(String, String)>[
+      if (embedded) ('Time', tf.dateTime(p.ts, seconds: true, weekday: true)),
       ('Position', '${_ll(p.lat)}, ${_ll(p.lon)}'),
       if (p.gpsAccuracyM != null) ('GPS accuracy', '±${units.shortLength(p.gpsAccuracyM!)}'),
       if (p.speedMps != null) ('Speed', units.speed(p.speedMps!)),
@@ -108,7 +109,8 @@ class PingDetailSheet extends StatelessWidget {
       physics: embedded ? const NeverScrollableScrollPhysics() : null,
       padding: const EdgeInsets.only(bottom: Gap.xl),
       children: [
-        Padding(
+        // The map's panel has the time and the result in its own header.
+        if (!embedded) Padding(
           padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.s),
           child: Row(children: [
             Container(
@@ -126,29 +128,6 @@ class PingDetailSheet extends StatelessWidget {
             ),
             if (snr != null) SnrPill(snr),
           ]),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.s),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: Gap.m, vertical: Gap.s),
-            decoration: BoxDecoration(
-              color: t.colorScheme.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(Corners.chip),
-            ),
-            child: Column(children: [
-              for (final (k, v) in facts)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(children: [
-                    SizedBox(width: 110, child: Text(k, style: t.textTheme.labelMedium)),
-                    Expanded(
-                      child: Text(v,
-                          style: t.textTheme.bodyMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
-                    ),
-                  ]),
-                ),
-            ]),
-          ),
         ),
         if (p.echoes.isNotEmpty) ...[
           // Plain words (build 76): "Echoes" is the radio term; the count is how many repeaters answered.
@@ -176,6 +155,29 @@ class PingDetailSheet extends StatelessWidget {
               style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant),
             ),
           ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.s),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: Gap.m, vertical: Gap.s),
+            decoration: BoxDecoration(
+              color: t.colorScheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(Corners.chip),
+            ),
+            child: Column(children: [
+              for (final (k, v) in facts)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(children: [
+                    SizedBox(width: 110, child: Text(k, style: t.textTheme.labelMedium)),
+                    Expanded(
+                      child: Text(v,
+                          style: t.textTheme.bodyMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+                    ),
+                  ]),
+                ),
+            ]),
+          ),
+        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(Gap.l, Gap.l, Gap.l, 0),
           child: OutlinedButton.icon(
