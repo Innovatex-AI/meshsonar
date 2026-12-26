@@ -122,7 +122,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
     final password = c.isRoom ? roomPasswordSetting : settingFor('guest.password')!;
     return [
       row('owner', AppSymbols.person, 'Owner info', 'Add public contact details.', () => open(OwnerInfoPage(controller: c))),
-      row('advert', AppSymbols.antenna, 'Advert', 'It sends a flood advert.', () => _do('Advert', () => runAndSay(context, () => c.sendAdvert(flood: true), done: 'Advert sent.'))),
+      row('advert', AppSymbols.antenna, 'Advert', 'Send a flood advert.', () => _do('Advert', () => runAndSay(context, () => c.sendAdvert(flood: true), done: 'Advert sent.'))),
       row('intervals', AppSymbols.clock, 'Advert intervals', 'Set how often it sends adverts.', () => open(AdvertIntervalsPage(controller: c))),
       row('position', AppSymbols.mappin, 'Position', 'Set its position on the map.', () => open(PositionPage(controller: c))),
       row('clock', AppSymbols.clockAdjusted, 'Sync clock', 'Update its clock.', () => _do('Sync clock', _syncClock)),
@@ -132,7 +132,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
           () => open(ChangePasswordPage(controller: c, def: password))),
       row('identity', AppSymbols.key, 'Change identity key', 'Choose a new key and prefix.', () => open(IdentityKeyPage(controller: c))),
       if (c.hasRegions) row('regions', AppSymbols.arrowTurnDownRight, 'Manage regions', 'Set which regions it repeats.', () => open(ManageRegionsPage(controller: c))),
-      if (c.hasNeighbours) row('neighbours', AppSymbols.bubbles, 'Neighbors', 'View the repeaters it hears directly.', () => open(NeighborsPage(controller: c))),
+      if (c.hasNeighbours) row('neighbours', AppSymbols.person2, 'Neighbors', 'View the repeaters it hears directly.', () => open(NeighborsPage(controller: c))),
       row('paths', AppSymbols.route, 'Paths', 'View the paths through it on a map.', () => open(PathsPage(controller: c))),
       if (!c.isRoom) row('network', AppSymbols.gear, 'Network settings', 'Path hash size and default region.', () => open(NetworkSettingsPage(controller: c))),
       if (!c.isRoom) row('repeat', AppSymbols.repeatArrows, 'Repeat settings', 'Turn repeat mode on or off.', () => open(RepeatSettingsPage(controller: c))),
@@ -195,7 +195,7 @@ class GuestToolsView extends StatelessWidget {
         child: PageColumn(
           child: ListView(key: const Key('guest-tools'), padding: const EdgeInsets.symmetric(vertical: Gap.m), children: [
             ToolRow(key: const Key('tool-owner'), symbol: AppSymbols.person, title: 'Owner info', detail: 'View public contact details.', onTap: () => open(OwnerInfoPage(controller: c))),
-            if (c.hasNeighbours) ToolRow(key: const Key('tool-neighbours'), symbol: AppSymbols.bubbles, title: 'Neighbors', detail: 'View the repeaters it hears directly.', onTap: () => open(NeighborsPage(controller: c))),
+            if (c.hasNeighbours) ToolRow(key: const Key('tool-neighbours'), symbol: AppSymbols.person2, title: 'Neighbors', detail: 'View the repeaters it hears directly.', onTap: () => open(NeighborsPage(controller: c))),
             ToolRow(key: const Key('tool-paths'), symbol: AppSymbols.route, title: 'Paths', detail: 'View the paths through it on a map.', onTap: () => open(PathsPage(controller: c))),
             ToolRow(key: const Key('tool-telemetry'), symbol: AppSymbols.chartBar, title: 'Telemetry', detail: 'Battery, temperature and other sensors.', onTap: () => open(TelemetryPage(controller: c))),
           ]),

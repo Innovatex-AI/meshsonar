@@ -61,6 +61,17 @@ Future<void> confirmAndReboot(BuildContext context, RepeaterAdminController c) a
   if (go && context.mounted) await runAndSay(context, () => c.reboot('REBOOT'));
 }
 
+/// Number with thousands separators: 8214 -> "8,214".
+String groupedInt(int n) {
+  final s = n.abs().toString();
+  final b = StringBuffer(n < 0 ? '-' : '');
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
+    b.write(s[i]);
+  }
+  return b.toString();
+}
+
 /// The repeater's clock against the phone's: "Right", "3 min behind". Null when it is not known.
 String? clockText(ClockCheck? ck) {
   if (ck == null) return null;

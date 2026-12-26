@@ -16,14 +16,3 @@ lib/ui/contacts/qr_scan_screen.dart|Icons.|3
 lib/ui/contacts/radio_list_sheet.dart|FilledButton|2
 lib/ui/radios/observer_join_screen.dart|Card(|1
 lib/ui/radios/observer_join_screen.dart|FilledButton|1
-lib/ui/radios/repeater_admin/admin_access_view.dart|FilledButton|2
-lib/ui/radios/repeater_admin/admin_access_view.dart|Icons.|2
-lib/ui/radios/repeater_admin/admin_access_view.dart|TextButton|2
-lib/ui/radios/repeater_admin/admin_access_view.dart|TextField(|1
-lib/ui/radios/repeater_admin/admin_regions_view.dart|TextButton|2
-lib/ui/radios/repeater_admin/setting_editor_sheet.dart|CircularProgressIndicator|2
-lib/ui/radios/repeater_admin/setting_editor_sheet.dart|FilledButton|6
-lib/ui/radios/repeater_admin/setting_editor_sheet.dart|Icons.|9
-lib/ui/radios/repeater_admin/setting_editor_sheet.dart|SwitchListTile(|1
-lib/ui/radios/repeater_admin/setting_editor_sheet.dart|TextButton|2
-lib/ui/radios/repeater_admin/setting_editor_sheet.dart|TextField(|4

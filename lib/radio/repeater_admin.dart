@@ -1045,16 +1045,6 @@ class RepeaterAdminSession {
     return v;
   }
 
-  /// Checks a new admin password the only honest way: a fresh login with it (non-blank, so it proves the password).
-  Future<bool> testPassword(String password) async {
-    try {
-      final r = await login(password);
-      return r.isAdmin;
-    } on AdminException {
-      return false;
-    }
-  }
-
   /// Puts the previous value back. Goes through [plan] and [apply] again, so it is confirmed, read back and verified like
   /// any change. Throws when there is nothing to put back.
   Future<ChangePlan> planUndo(AppliedChange c) {

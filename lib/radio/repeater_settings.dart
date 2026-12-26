@@ -415,7 +415,7 @@ final List<SettingDef> repeaterSettings = List.unmodifiable([
   // MeshCore 1.19 (CommonCLI.cpp `advert.loc`): none = no position, share = the GPS position, prefs = lat and lon above.
   _choiceSetting('advert.loc', 'Position in adverts', SettingGroup.identity, const ['prefs', 'share', 'none'],
       valueLabel: _advertLocLabel,
-      help: 'Which position the adverts carry: the one set above, its GPS position, or none.',
+      help: 'Which position the adverts carry: the one set under Position, its GPS position, or none.',
       consequence: (c, n) => switch (n) {
             'none' => 'Adverts no longer carry a position. Maps may keep showing the last one they heard.',
             'share' => 'Adverts carry the position from the repeater\'s GPS. Anyone can see it, on the public map too.',

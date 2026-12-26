@@ -73,9 +73,15 @@ void main() {
       await r.close();
     });
 
-    test('a blank password is never sent, and a password over 15 bytes is refused (the radio would cut it)', () async {
+    test('no password is the guest login of a repeater that lets guests in', () async {
+      final r = await rig(login: false, setup: (rep) => rep.guestPassword = '');
+      expect((await r.session.login('')).isAdmin, isFalse);
+      expect((await r.session.readStatus()).batteryV, closeTo(3.86, 0.01));
+      await r.close();
+    });
+
+    test('a password over 15 bytes is refused (the radio would cut it)', () async {
       final r = await rig(login: false);
-      await expectLater(r.session.login(''), throwsA(isA<AdminException>().having((e) => e.kind, 'kind', AdminErrorKind.refused)));
       await expectLater(r.session.login('x' * 16), throwsA(isA<AdminException>().having((e) => e.kind, 'kind', AdminErrorKind.refused)));
       expect(r.radio.sentFrames.where((f) => f[0] == 26), isEmpty, reason: 'no login frame left the phone');
       await r.close();
@@ -384,13 +390,43 @@ void main() {
         ('repeat', 'maybe'),
         ('loop.detect', 'paranoid'),
         ('agc.reset.interval', '1021'),
-        ('guest.password', ''),
+        ('password', ''),
         ('guest.password', 'x' * 16),
       ]) {
         await expectLater(r.session.plan(r.def(bad.$1), bad.$2), throwsA(isA<AdminException>().having((e) => e.kind, 'kind', AdminErrorKind.refused)),
             reason: '${bad.$1} = "${bad.$2}"');
       }
       expect(r.rep.received.where((c) => c.startsWith('set')), isEmpty, reason: 'nothing invalid reached the repeater');
+      await r.close();
+    });
+
+    test('an empty guest password can be set: anyone may look', () async {
+      final r = await rig();
+      expect((await r.session.plan(r.def('guest.password'), '')).def.key, 'guest.password');
+      await r.close();
+    });
+
+    test('regions: add, deny, delete and save; the default region is read, set and cleared', () async {
+      final r = await rig();
+      expect((await r.session.editRegion(RegionEdit.put, 'us-oh')).ok, isTrue);
+      expect((await r.session.editRegion(RegionEdit.denyFlood, 'us-oh')).ok, isTrue);
+      expect(r.rep.regions.firstWhere((x) => x.name == 'us-oh').floodAllowed, isFalse);
+      expect((await r.session.editRegion(RegionEdit.remove, 'us-oh')).ok, isTrue);
+      expect((await r.session.editRegion(RegionEdit.save)).ok, isTrue);
+      expect(r.rep.received, ['region put us-oh', 'region denyf us-oh', 'region remove us-oh', 'region save']);
+      expect(await r.session.readDefaultRegion(), 'cmh');
+      expect((await r.session.writeDefaultRegion('')).ok, isTrue);
+      expect(r.rep.defaultRegion, isNull);
+      await r.close();
+    });
+
+    test('a new identity key is sent once and never logged', () async {
+      final r = await rig();
+      final key = 'ab' * 64;
+      expect((await r.session.setIdentity(key)).ok, isTrue);
+      expect(r.rep.newPrivateKey, key);
+      expect(r.rep.received.where((c) => c.startsWith('set prv.key')).length, 1);
+      expect(r.session.log.map((e) => '$e').join(), isNot(contains(key)));
       await r.close();
     });
 
@@ -545,7 +581,7 @@ void main() {
       final everything = [...r.session.log.map((e) => e.toString()), r.session.toString(), r.session.debugState().toString(), done.toString(), done.replyText ?? ''].join('\n');
       expect(everything, isNot(contains('newpass99')));
       expect(everything, isNot(contains('secret')));
-      expect(await r.session.testPassword('newpass99'), isTrue);
+      expect((await r.session.login('newpass99')).isAdmin, isTrue);
       await r.close();
     });
 
@@ -555,8 +591,8 @@ void main() {
       r.rep.dropOncePrefix = 'password ';
       final done = await r.session.apply(plan, const Confirmation(acknowledged: true, typed: 'CHANGE PASSWORD'));
       expect(done.outcome, ApplyOutcome.unverified);
-      expect(await r.session.testPassword('newpass99'), isTrue);
-      expect(await r.session.testPassword('wrongpass1'), isFalse);
+      expect((await r.session.login('newpass99')).isAdmin, isTrue);
+      await expectLater(r.session.login('wrongpass1'), throwsA(isA<AdminException>()));
       await r.close();
     });
 
@@ -878,7 +914,7 @@ void main() {
     await r.close();
   });
 
-  test('fake repeater mimics the blank-password re-admit finding (so the app must never send a blank one)', () {
+  test('fake repeater lets a radio on its access list in without a password, as MeshCore does', () {
     final rep = FakeAdminRepeater(key: key(2));
     expect(rep.login('aa' * 32, ''), isNull);
     expect(rep.login('aa' * 32, 'secret'), 3);

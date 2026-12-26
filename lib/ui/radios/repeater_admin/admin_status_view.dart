@@ -13,7 +13,6 @@ import '../../design/tokens.dart';
 import 'admin_common.dart';
 import 'admin_controller.dart';
 import 'admin_tool_pages.dart';
-import 'dashboard_widgets.dart' show groupedInt;
 
 /// "84% / 4.01 V".
 String batteryText(RepeaterAdminController c, int millivolts) => '${estimateBatteryPercent(millivolts, chemistry: c.batteryType)}% / ${(millivolts / 1000).toStringAsFixed(2)} V';

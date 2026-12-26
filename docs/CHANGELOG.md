@@ -5,6 +5,12 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## Unreleased, for the build after 150
 
+- **Repeaters work like the official MeshCore app.** A tap on a repeater in Contacts opens its login, then Status, Command line and Settings, with
+  the same tools in the same order. Each setting has its own refresh and its own check mark.
+- **New repeater tools**: owner info, advert intervals, access control with roles, a new identity key with a chosen prefix, regions you can add and
+  delete, the default region, repeat mode, radio presets, neighbors on a full-page map with the signal of each link, remove all neighbors.
+- **Guest login works without a password.** The app sent "hello", which only room servers know, so repeaters never answered.
+- **A repeater's row has a menu**: Details, neighbor and paths maps, Share, Set path, Reset path, Ping, Trace path, Favorite, Remove.
 - **A map that opens far out and moves in** no longer shows a state's name as tall as the screen while the right tiles load. A tile
   drawn more than 4 times its size is hidden (`packages/vector_map_tiles`, `hideOverstretchedTile`).
 - **Estimated positions are drawn under the repeaters**, so they no longer cover the number on a group. The website does the same.

@@ -67,7 +67,7 @@ class _AccessControlPageState extends State<AccessControlPage> {
             title: 'Access control',
             column: false,
             actions: [RefreshIcon(controller: c, id: 'access', what: 'the list', onRefresh: c.loadAcl)],
-            floating: FloatingActionButton(key: const Key('access-add'), tooltip: 'Add user', onPressed: _add, child: const AppSymbolIcon(AppSymbols.plus, scaleWithText: false)),
+            floating: FloatingActionButton(key: const Key('access-add'), tooltip: 'Add user', backgroundColor: AppColors.of(context).accent, foregroundColor: AppColors.of(context).onAccent, onPressed: _add, child: const AppSymbolIcon(AppSymbols.plus, scaleWithText: false)),
             body: Column(children: [
               const AdminBanner('Users on this list can send requests and log in without a password.'),
               Expanded(

@@ -233,9 +233,6 @@ class RepeaterAdminController extends ChangeNotifier {
   /// What the last login attempt ended as (null before the first attempt and while one is running).
   LoginOutcome? loginOutcome;
 
-  /// Role of the current session once logged in ("Signed in as Admin/Guest").
-  bool get signedInAsGuest => session.loggedIn && !session.isAdmin;
-
   /// Set after an admin success with a factory password (or guest `hello`): the dashboard offers "Change it now".
   FactoryPassword? factoryPasswordInUse;
 
@@ -359,7 +356,6 @@ class RepeaterAdminController extends ChangeNotifier {
 
   bool isPending(String id) => _pulls.contains(id);
   bool isPulling(String id) => _pulls.isNotEmpty && _pulls.first == id;
-  bool isWaiting(String id) => _pulls.indexOf(id) > 0;
   bool get pulling => _pulls.isNotEmpty;
 
   /// Marks the run of each pull that is still wanted.
@@ -526,8 +522,6 @@ class RepeaterAdminController extends ChangeNotifier {
   /// Settings with a place of their own on the Settings tab or one of its pages; the rest are under More settings.
   static const Set<String> _placed = {'name', 'owner.info', 'radio', 'lat', 'lon', 'advert.interval', 'flood.advert.interval', 'path.hash.mode', 'repeat'};
 
-  bool get loadingSettings => _pulls.any((id) => id.startsWith('setting:') || settingSections.containsKey(id));
-
   /// The settings of one section, in screen order; 'advanced' is every setting without a section of its own. Secrets are never
   /// read, and the read-only switch of a room is under Passwords and access.
   List<SettingDef> section(String id) {
@@ -565,8 +559,6 @@ class RepeaterAdminController extends ChangeNotifier {
       if (v.state == ReadState.error) throw const AdminException(AdminErrorKind.radio, 'Its answer could not be read.');
     });
   }
-
-  bool isReading(SettingDef d) => isPending('setting:${d.key}') || _pulls.any((id) => settingSections[id]?.contains(d.key) ?? false);
 
   /// The repeater's firmware version line (`ver`).
   Future<void> loadFirmware() => _pull('firmware', session.readFirmware, (fw) {
@@ -861,12 +853,6 @@ class RepeaterAdminController extends ChangeNotifier {
       }
     }
     return null;
-  }
-
-  Future<AppliedChange> recheck(AppliedChange c) async {
-    final r = await session.recheck(c);
-    _record(r);
-    return r;
   }
 
   void _record(AppliedChange r) {
