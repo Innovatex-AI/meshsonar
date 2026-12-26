@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/radio/claim_radio.dart';
 import 'package:meshsonar/radio/companion_link.dart';
@@ -904,40 +906,60 @@ void main() {
       await link.close();
     });
 
+    /// Runs [body] on a pretend clock: a busy machine cannot change the order in which things happen.
+    Future<void> onPretendClock(Future<void> Function(FakeAsync time) body) async {
+      final time = FakeAsync();
+      final done = Completer<void>();
+      time.run((_) => body(time).then(done.complete, onError: done.completeError));
+      while (!done.isCompleted && time.elapsed < const Duration(minutes: 1)) {
+        time.elapse(const Duration(milliseconds: 50));
+        await Future<void>.delayed(Duration.zero); // cancelling a stream ends on the real event loop
+      }
+      expect(done.isCompleted, isTrue, reason: 'still waiting after a minute');
+      await done.future;
+    }
+
     test('an answer that comes after the wait still counts: nothing is asked twice more for it', () async {
-      final (_, radio, link, s) = await stale(wait: const Duration(seconds: 2));
-      await s.login('secret');
-      int sent(int cmd) => radio.sentFrames.where((f) => f[0] == cmd).length;
-      // 0.5 s after the wait and 1.5 s before the next question: these run on the real clock, and a busy machine lost 0.8 s once.
-      radio.answersTake = const Duration(milliseconds: 2500);
-      expect(await s.console('get name'), isA<ConsoleReply>());
-      expect(sent(Cmd.sendTxtMsg), 1, reason: 'the first answer was taken while the new path was looked for');
-      expect((await s.readStatus()).batteryV, closeTo(3.86, 0.01));
-      expect(sent(Cmd.sendStatusReq), 1);
-      expect(await s.readNeighbours(), isNotEmpty);
-      expect(sent(Cmd.sendBinaryReq), 1);
-      await link.close();
+      await onPretendClock((_) async {
+        final (_, radio, link, s) = await stale(wait: const Duration(seconds: 1));
+        await s.login('secret');
+        int sent(int cmd) => radio.sentFrames.where((f) => f[0] == cmd).length;
+        radio.answersTake = const Duration(milliseconds: 1200);
+        // The login that looked for a new path is answered at the very moment the wait for a question asked at once would end, whatever
+        // the two times are, and which comes first decides if that question goes out twice. So it passes before the next one.
+        Future<void> letPass() => Future<void>.delayed(const Duration(seconds: 5));
+        expect(await s.console('get name'), isA<ConsoleReply>());
+        expect(sent(Cmd.sendTxtMsg), 1, reason: 'the first answer was taken while the new path was looked for');
+        await letPass();
+        expect((await s.readStatus()).batteryV, closeTo(3.86, 0.01));
+        expect(sent(Cmd.sendStatusReq), 1);
+        await letPass();
+        expect(await s.readNeighbours(), isNotEmpty);
+        expect(sent(Cmd.sendBinaryReq), 1);
+        await link.close();
+      });
     });
 
     test('a repeater known to be slow gets the time it needs: no new path and no second try', () async {
-      final rep = FakeAdminRepeater(key: key(1));
-      final radio = _StalePathRadio(rep);
-      final link = MeshCoreCompanionLink(radio, timeout: const Duration(seconds: 2), claimReplyTimeout: const Duration(seconds: 1));
-      await link.start();
-      // A clock that runs a hundred times faster: 1.2 s stands for 120.
-      final t0 = DateTime.now();
-      final s = RepeaterAdminSession(
-          radio: link, keyHex: rep.keyHex, delay: (_) async {}, forgetRoute: () async => radio.flood = true, clock: () => t0.add(DateTime.now().difference(t0) * 100));
-      await s.login('secret');
-      radio.answersTake = const Duration(milliseconds: 1200);
-      int logins() => radio.sentFrames.where((f) => f[0] == Cmd.sendLogin).length;
-      await s.readStatus();
-      expect(logins(), 2, reason: 'the first slow answer comes after the wait');
-      await s.readStatus();
-      await s.readNeighbours();
-      expect(await s.console('get name'), isA<ConsoleReply>());
-      expect(logins(), 2);
-      await link.close();
+      await onPretendClock((time) async {
+        final rep = FakeAdminRepeater(key: key(1));
+        final radio = _StalePathRadio(rep);
+        final link = MeshCoreCompanionLink(radio, timeout: const Duration(seconds: 2), claimReplyTimeout: const Duration(seconds: 1));
+        await link.start();
+        // A clock that runs a hundred times faster: 1.2 s stands for 120.
+        final t0 = DateTime(2026);
+        final s = RepeaterAdminSession(radio: link, keyHex: rep.keyHex, delay: (_) async {}, forgetRoute: () async => radio.flood = true, clock: () => t0.add(time.elapsed * 100));
+        await s.login('secret');
+        radio.answersTake = const Duration(milliseconds: 1200);
+        int logins() => radio.sentFrames.where((f) => f[0] == Cmd.sendLogin).length;
+        await s.readStatus();
+        expect(logins(), 2, reason: 'the first slow answer comes after the wait');
+        await s.readStatus();
+        await s.readNeighbours();
+        expect(await s.console('get name'), isA<ConsoleReply>());
+        expect(logins(), 2);
+        await link.close();
+      });
     });
 
     test('a repeater that is really away: three tries, then it says so', () async {
