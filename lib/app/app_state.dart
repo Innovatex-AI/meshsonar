@@ -73,6 +73,7 @@ import '../core/user_agent.dart';
 import 'build_flags.dart';
 import '../platform/app_lifecycle_bridge.dart';
 import '../platform/coverage_tile_disk_cache.dart';
+import '../platform/test_device.dart' show TestDeviceReason;
 import '../radio/packet.dart' show MeshPacket;
 import '../radio/radio_api.dart';
 import '../radio/radio_session_impl.dart';
@@ -4661,6 +4662,8 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         if (hasKey) return true;
       }
     }
+    // Our own runs of the store build on a simulator or emulator made a new driver on production every time (32 from Dec 24 to 25 2026).
+    if (isProductionServer(_settings.serverUrl) && await services.testDeviceReason?.call() == TestDeviceReason.simulator) return false;
     final ok = await requestKey(name: autoKeyName);
     if (ok) {
       _autoKeyFails = 0;

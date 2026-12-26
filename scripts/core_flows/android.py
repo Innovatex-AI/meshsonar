@@ -317,8 +317,11 @@ def screen_off():
         time.sleep(1)
     adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
     adb("shell", "wm", "dismiss-keyguard")
-    time.sleep(3)
-    if not stop_button():
+    for _ in range(20):  # just after waking, a busy emulator gives an empty reading of the screen
+        time.sleep(1)
+        if stop_button():
+            break
+    else:
         raise Miss("the drive ended by itself")
     stop_drive()
     print(f"NOTE screen off: {counts[1] - counts[0]} sends in 50 s", flush=True)

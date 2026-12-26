@@ -17,6 +17,9 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
   list was built again.
 - **Message details names the repeaters** of a channel message, and offers Path on map, also when the radio gave only the number of hops but a
   copy with that path was heard. It said "2 repeaters" above the list that named them.
+- The store build on a simulator or emulator no longer signs up on meshsonar.com by itself. Every run of ours left a test install there.
+- The Android main-function run no longer calls a running drive ended when the first reading of the screen after waking comes back empty
+  (`scripts/core_flows/android.py`).
 - **A repeater's page, small faults**: the name is filled in at once; empty owner info says "None"; the preset list shows that it is loading; the
   reason for a wrong value stays under the field; minutes and hours in words; a new private key and seed are hidden until you tap the eye; menu
   words stand at the left; More settings names each setting once.
