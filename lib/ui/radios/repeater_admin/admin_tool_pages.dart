@@ -6,7 +6,6 @@ import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
 
 import '../../../core/time_format.dart' as tf;
 import '../../../core/units.dart' show Units;
-import '../../../radio/repeater_admin.dart';
 import '../../../radio/repeater_settings.dart';
 import '../../../radio/repeater_wire.dart';
 import '../../../radio/tools/device_settings.dart' show BatteryChemistry, batteryChemistryLabel;
@@ -163,10 +162,7 @@ class _PositionPageState extends State<PositionPage> {
     final lat = double.tryParse(_lat.text.trim()), lon = double.tryParse(_lon.text.trim());
     if (lat == null || lon == null || lat.abs() > 90 || lon.abs() > 180) return showAppToast(context, 'Enter a latitude and a longitude, or pick a place on the map.', kind: AppToastKind.error);
     setState(() => _saving = true);
-    final ok = await runAndSay(context, () async {
-      final why = await c.setPosition(lat, lon);
-      return ActionResult(why == null, why ?? 'Position saved. Others see it after the next advert.');
-    });
+    final ok = await runAndSay(context, () => c.setPosition(lat, lon));
     if (!mounted) return;
     setState(() => _saving = false);
     if (ok) Navigator.of(context).maybePop();
@@ -263,6 +259,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
             text: _pw,
             symbol: AppSymbols.lock,
             secret: true,
+            problem: widget.controller.notices['setting:${widget.def.key}']?.text,
             counter: 15,
             formatters: [LengthLimitingTextInputFormatter(15)],
             onSubmitted: (_) => _save(),
