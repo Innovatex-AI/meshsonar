@@ -882,6 +882,20 @@ void main() {
       await link.close();
     });
 
+    test('an answer that comes after the wait still counts: nothing is asked twice more for it', () async {
+      final (_, radio, link, s) = await stale();
+      await s.login('secret');
+      int sent(int cmd) => radio.sentFrames.where((f) => f[0] == cmd).length;
+      radio.answersTake = const Duration(milliseconds: 400); // the wait is 250 ms
+      expect(await s.console('get name'), isA<ConsoleReply>());
+      expect(sent(Cmd.sendTxtMsg), 1, reason: 'the first answer was taken while the new path was looked for');
+      expect((await s.readStatus()).batteryV, closeTo(3.86, 0.01));
+      expect(sent(Cmd.sendStatusReq), 1);
+      expect(await s.readNeighbours(), isNotEmpty);
+      expect(sent(Cmd.sendBinaryReq), 1);
+      await link.close();
+    });
+
     test('a repeater that is really away: three tries, then it says so', () async {
       final (rep, _, link, s) = await stale();
       await s.login('secret');

@@ -496,22 +496,47 @@ class RepeaterAdminSession {
   /// the repeater, but it answers a command along its own stored path, and only a flood LOGIN makes it forget that one
   /// (simple_repeater MyMesh.cpp, handleLoginReq). So after the first silence the path is found again with a login, then the read
   /// is repeated; the last try floods. MeshCore One repairs a silent repeater the same way.
-  Future<T> _tries<T>(int tries, Future<T> Function() send) async {
-    AdminException? last;
-    for (var i = 0; i < tries; i++) {
-      if (i > 0 && forgetRoute != null) {
-        i == 1 && _password != null && _loggedIn ? await _findPath(tries) : await _flood();
+  ///
+  /// An answer to an earlier try still counts, whenever it comes: a slow repeater is not asked again for what it already sent.
+  Future<T> _tries<T extends Object>(int tries, Future<T> Function() send) async {
+    final answered = Completer<T>()..future.ignore();
+    final late = <LateAnswer>[];
+
+    Future<T> run() async {
+      AdminException? last;
+      for (var i = 0; i < tries; i++) {
+        if (i > 0 && forgetRoute != null) {
+          i == 1 && _password != null && _loggedIn ? await _findPath(tries) : await _flood();
+        }
+        if (answered.isCompleted) return answered.future;
+        _setTry(AdminTry(i + 1, tries, _clock()));
+        try {
+          return await _orStop(send);
+        } on ClaimRadioException catch (e) {
+          last = _fromRadio(e);
+          _note(AdminLogKind.error, 'try ${i + 1}: ${last.kind.name}');
+          if (last.kind != AdminErrorKind.silent) throw last;
+          if (e is SilentRadioException && i + 1 < tries) {
+            final l = e.listen();
+            late.add(l);
+            l.value.then((v) {
+              if (answered.isCompleted) return;
+              _note(AdminLogKind.reply, 'answer to try ${i + 1}, late');
+              answered.complete(v as T);
+            }, onError: (_) {});
+          }
+        }
       }
-      _setTry(AdminTry(i + 1, tries, _clock()));
-      try {
-        return await _orStop(send);
-      } on ClaimRadioException catch (e) {
-        last = _fromRadio(e);
-        _note(AdminLogKind.error, 'try ${i + 1}: ${last.kind.name}');
-        if (last.kind != AdminErrorKind.silent) throw last;
+      throw AdminException(AdminErrorKind.silent, tries == 1 ? last!.message : 'No answer after $tries tries. It may be off, busy or out of reach.');
+    }
+
+    try {
+      return await Future.any([run(), answered.future]);
+    } finally {
+      for (final l in late) {
+        l.cancel();
       }
     }
-    throw AdminException(AdminErrorKind.silent, tries == 1 ? last!.message : 'No answer after $tries tries. It may be off, busy or out of reach.');
   }
 
   Future<void> _flood() async {

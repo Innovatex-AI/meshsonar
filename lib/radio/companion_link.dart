@@ -1333,7 +1333,10 @@ class MeshCoreCompanionLink implements CompanionLink, RadioStatsSource, ClaimRad
         if (a.tag == tag && !done.isCompleted) done.complete(a.data);
       }
       timer = Timer(_adminWait(sent, timeout), () {
-        if (!done.isCompleted) done.completeError(ClaimRadioException(ClaimRadioError.silent, 'the repeater did not answer ($what)'));
+        if (!done.isCompleted) {
+          done.completeError(SilentRadioException('the repeater did not answer ($what)',
+              () => _listenLate<BinaryResponsePush, Uint8List>((f) => f.tag == tag, (f) => f.data)));
+        }
       });
       return await done.future;
     } finally {
@@ -1356,47 +1359,54 @@ class MeshCoreCompanionLink implements CompanionLink, RadioStatsSource, ClaimRad
   Future<Uint8List> anonRequest(String keyHex, List<int> request, {Duration? timeout}) =>
       _binary(keyHex, encodeSendAnonReq(fromHex(keyHex), request), 'anonymous request', timeout);
 
-  @override
-  Future<Uint8List> telemetryRequest(String keyHex, {Duration? timeout}) async {
-    final prefix = keyHex.substring(0, 12).toLowerCase();
-    final waiter = _waitFor<TelemetryResponsePush>((f) => f.prefixHex == prefix);
+  /// Sends one request and waits for the frame that [test] accepts. When none comes in time, the error can still take a late one.
+  Future<R> _ask<F extends Frame, R extends Object>(String what, bool Function(F f) test, Future<Frame> Function() send,
+      {required String silent, required R Function(F f) read, Duration? timeout}) async {
+    final waiter = _waitFor<F>(test);
     try {
-      final sent = await _claimCommand(encodeSendRemoteTelemetryReq(fromHex(keyHex)), 'telemetry');
-      if (sent is! SentFrame) throw _sendFailure(sent, 'telemetry');
-      return (await waiter.wait(_adminWait(sent, timeout), 'the repeater did not send telemetry')).lpp;
+      final sent = await send();
+      if (sent is! SentFrame) throw _sendFailure(sent, what);
+      return read(await waiter.wait(_adminWait(sent, timeout), silent));
+    } on ClaimRadioException catch (e) {
+      if (e.kind != ClaimRadioError.silent) rethrow;
+      throw SilentRadioException(e.message, () => _listenLate(test, read));
     } finally {
       waiter.cancel();
     }
   }
 
-  @override
-  Future<Uint8List> statusBytes(String keyHex, {Duration? timeout}) async {
-    final prefix = keyHex.substring(0, 12).toLowerCase();
-    final waiter = _waitFor<StatusResponsePush>((f) => f.prefixHex == prefix);
-    try {
-      final sent = await _claimCommand(encodeSendStatusReq(fromHex(keyHex)), 'status');
-      if (sent is! SentFrame) throw _sendFailure(sent, 'status');
-      final p = await waiter.wait(_adminWait(sent, timeout), 'the repeater did not send its status');
-      return p.statsBytes ?? Uint8List(0);
-    } finally {
-      waiter.cancel();
-    }
+  LateAnswer _listenLate<F extends Frame, R extends Object>(bool Function(F f) test, R Function(F f) read) {
+    final waiter = _waitFor<F>(test);
+    return LateAnswer(waiter.frame.then<Object>(read), waiter.cancel);
   }
 
   @override
-  Future<String> runTaggedCli(String keyHex, String tag, String command, {Duration? timeout}) async {
+  Future<Uint8List> telemetryRequest(String keyHex, {Duration? timeout}) {
     final prefix = keyHex.substring(0, 12).toLowerCase();
-    final waiter = _waitFor<ContactTextFrame>(
-        (f) => f.prefixHex == prefix && (f.txtType == txtTypeCliData || f.txtType == txtTypeCliCommand) && f.text.startsWith('$tag|'));
-    try {
-      final ts = await _cliTimestamp(keyHex.toLowerCase());
-      final sent = await _claimCommand(encodeSendTxt(txtTypeCliData, 0, ts, fromHex(keyHex), '$tag|$command'), 'cli');
-      if (sent is! SentFrame) throw _sendFailure(sent, 'cli');
-      final reply = await waiter.wait(_adminWait(sent, timeout), 'the repeater did not reply');
-      return reply.text.substring(tag.length + 1).trim();
-    } finally {
-      waiter.cancel();
-    }
+    return _ask<TelemetryResponsePush, Uint8List>('telemetry', (f) => f.prefixHex == prefix,
+        () => _claimCommand(encodeSendRemoteTelemetryReq(fromHex(keyHex)), 'telemetry'),
+        silent: 'the repeater did not send telemetry', read: (f) => f.lpp, timeout: timeout);
+  }
+
+  @override
+  Future<Uint8List> statusBytes(String keyHex, {Duration? timeout}) {
+    final prefix = keyHex.substring(0, 12).toLowerCase();
+    return _ask<StatusResponsePush, Uint8List>(
+        'status', (f) => f.prefixHex == prefix, () => _claimCommand(encodeSendStatusReq(fromHex(keyHex)), 'status'),
+        silent: 'the repeater did not send its status', read: (f) => f.statsBytes ?? Uint8List(0), timeout: timeout);
+  }
+
+  @override
+  Future<String> runTaggedCli(String keyHex, String tag, String command, {Duration? timeout}) {
+    final prefix = keyHex.substring(0, 12).toLowerCase();
+    return _ask<ContactTextFrame, String>(
+        'cli',
+        (f) => f.prefixHex == prefix && (f.txtType == txtTypeCliData || f.txtType == txtTypeCliCommand) && f.text.startsWith('$tag|'),
+        () async => _claimCommand(
+            encodeSendTxt(txtTypeCliData, 0, await _cliTimestamp(keyHex.toLowerCase()), fromHex(keyHex), '$tag|$command'), 'cli'),
+        silent: 'the repeater did not reply',
+        read: (f) => f.text.substring(tag.length + 1).trim(),
+        timeout: timeout);
   }
 
   @override
@@ -1478,6 +1488,8 @@ class _EventWaiter<T extends Frame> {
     // a waiter nobody awaited (command failed first) must not report an unhandled error
     _done.future.then<void>((_) {}, onError: (_) {});
   }
+
+  Future<T> get frame => _done.future;
 
   Future<T> wait(Duration timeout, String silentMessage) {
     _timer = Timer(timeout, () {
