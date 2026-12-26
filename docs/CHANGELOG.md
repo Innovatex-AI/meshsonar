@@ -5,6 +5,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## Unreleased, for the build after 151
 
+- **Check all reads the temperature too.** Each row in My repeaters says it ("3.90 V, 20 °F, up 5 days"), and it goes to the repeater's page with the battery.
+- **A repeater's page shows its temperature history** next to the battery's, and says "No reading yet" when nobody has read it.
 - My repeaters: uptime is one short figure ("up 1 h", not "up 0 days 1h 0m 0s").
 - **Map with no internet behind the Wi-Fi, or bars and no data**: the map says "No connection. Only places you have already seen are
   drawn." and asks for one tile every 20 s, so it clears by itself. It only knew the phone's own word, and stayed blank without saying why

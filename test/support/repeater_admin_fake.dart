@@ -662,6 +662,8 @@ class FakeAdminRepeater {
 
 /// A companion radio (BLE transport level) with repeaters out in the mesh.
 class AdminFakeTransport implements ByteTransport {
+  /// Telemetry requests go unanswered; status is still answered.
+  bool dropTelemetry = false;
   final Uint8List publicKey;
   final Map<String, FakeAdminRepeater> repeaters;
   final _incoming = StreamController<Uint8List>.broadcast();
@@ -775,7 +777,7 @@ class AdminFakeTransport implements ByteTransport {
           _emit(encodeErr(ErrCode.notFound));
         } else {
           _emit(encodeSent(tag: ++_tag, estTimeoutMs: 400));
-          if (r.inRange && !r.poweredOff && r.sessions.contains(keyHex)) {
+          if (!dropTelemetry && r.inRange && !r.poweredOff && r.sessions.contains(keyHex)) {
             _emit(Uint8List.fromList([Push.telemetryResponse, 0, ...r.key.take(6), ..._pad(RepeaterTelemetry.encodeLpp(voltageV: r.voltageV, temperatureC: r.tempC))]));
           }
         }
