@@ -56,6 +56,10 @@ class FakeAdminRepeater {
   String? defaultRegion = 'cmh';
   String? homeRegion;
   bool _regionLoad = false;
+  int regionSaves = 0;
+
+  /// What `set prv.key` was given; used after a reboot.
+  String? newPrivateKey;
 
   /// What the repeater has been asked, exactly as received (after the tag), for assertions.
   final List<String> received = [];
@@ -435,6 +439,11 @@ class FakeAdminRepeater {
     }
     if (c.startsWith('start ota')) return 'Error';
     if (c.startsWith('clock')) return _clockText(nowSecs);
+    if (c.startsWith('neighbor.remove ')) {
+      final hex = c.substring(16).toLowerCase();
+      neighbours.removeWhere((n) => n.prefixHex.startsWith(hex) || hex.startsWith(n.prefixHex));
+      return 'OK';
+    }
     if (c.startsWith('neighbors')) {
       return [for (final n in neighbours) '${n.prefixHex.toUpperCase()}:${n.secondsAgo}:${(n.snrDb * 4).round()}'].join('\n');
     }
@@ -504,8 +513,8 @@ class FakeAdminRepeater {
       prefs['advert.interval'] = '${m ~/ 2 * 2}';
       return 'OK';
     }
-    if (config.startsWith('guest.password ')) {
-      guestPassword = config.substring(15);
+    if (config == 'guest.password' || config.startsWith('guest.password ')) {
+      guestPassword = config.length > 15 ? config.substring(15) : '';
       return 'OK';
     }
     if (roPassword != null && (config == 'ro.password' || config.startsWith('ro.password '))) {
@@ -520,7 +529,12 @@ class FakeAdminRepeater {
       advertLoc = v;
       return 'OK';
     }
-    if (config.startsWith('prv.key ')) return 'Error, bad key';
+    if (config.startsWith('prv.key ')) {
+      final k = config.substring(8);
+      if (!RegExp(r'^[0-9a-f]{128}$').hasMatch(k)) return 'Error, bad key';
+      newPrivateKey = k;
+      return 'OK, reboot to apply! New pubkey: 5C';
+    }
     if (config.startsWith('name ')) {
       final n = config.substring(5);
       if (RegExp(r'[\[\]\\:,?*]').hasMatch(n)) return 'Error, bad chars';
@@ -594,7 +608,21 @@ class FakeAdminRepeater {
       _regionLoad = true;
       return '';
     }
-    if (sub == 'save') return 'OK';
+    if (sub == 'save') {
+      regionSaves++;
+      return 'OK';
+    }
+    if (sub == 'put' && parts.length >= 3) {
+      if (_byPrefix(parts[2])?.name != parts[2]) regions.add(FakeRegion(parts[2], '*', true));
+      return 'OK';
+    }
+    if (sub == 'remove' && parts.length >= 3) {
+      final r = _byPrefix(parts[2]);
+      if (r == null) return 'Err - not found';
+      if (regions.any((x) => x.parent == r.name)) return 'Err - not empty';
+      regions.remove(r);
+      return 'OK';
+    }
     if ((sub == 'allowf' || sub == 'denyf') && parts.length >= 3) {
       final r = _byPrefix(parts[2]);
       if (r == null) return 'Err - unknown region';

@@ -53,13 +53,22 @@ class NeighbourMap extends StatelessWidget {
 
   /// Opens a neighbor's page; the button is shown only for a neighbor with a key.
   final void Function(RepeaterNeighbour)? onOpen;
-  const NeighbourMap({super.key, this.name, this.lat, this.lon, required this.neighbours, this.tiles, this.onOpen});
+
+  /// The map alone, as large as the space it is given, with the signal beside each name; else a map in a page with its full-screen button.
+  final bool fill;
+  const NeighbourMap({super.key, this.name, this.lat, this.lon, required this.neighbours, this.tiles, this.onOpen, this.fill = false});
 
   @override
   Widget build(BuildContext context) {
     final unplaced = neighbours.where((n) => n.point == null).length;
     if (unplaced == neighbours.length) return const SizedBox.shrink();
     final note = unplaced == 0 ? null : _note(context, unplaced);
+    if (fill) {
+      return Column(key: const Key('neighbour-map'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Expanded(child: _map(context, MapPreviewInteraction.edit)),
+        if (note != null) Padding(padding: const EdgeInsets.all(Gap.s), child: note),
+      ]);
+    }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
       RepeaterMapFrame(
         key: const Key('neighbour-map'),
@@ -161,7 +170,7 @@ class NeighbourMap extends StatelessWidget {
           ]),
           MapNameLabels(legend: signal, labels: [
             if (self != null) MapNameLabel(id: 'self', name: name ?? 'This repeater', point: self, priority: 0),
-            for (final (rank, (i, n)) in bySignal.indexed) MapNameLabel(id: '$i', name: n.name, detail: _distance(n, units), point: n.point!, priority: rank + 1),
+            for (final (rank, (i, n)) in bySignal.indexed) MapNameLabel(id: '$i', name: n.name, detail: fill && n.snrDb != null ? '${n.snrDb} dB' : _distance(n, units), point: n.point!, priority: rank + 1),
           ]),
           // Smaller rather than under the full-screen button when the text is large.
           if (signal)

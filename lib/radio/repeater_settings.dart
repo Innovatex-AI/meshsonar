@@ -415,7 +415,7 @@ final List<SettingDef> repeaterSettings = List.unmodifiable([
   // MeshCore 1.19 (CommonCLI.cpp `advert.loc`): none = no position, share = the GPS position, prefs = lat and lon above.
   _choiceSetting('advert.loc', 'Position in adverts', SettingGroup.identity, const ['prefs', 'share', 'none'],
       valueLabel: _advertLocLabel,
-      help: 'Which position the adverts carry: the one set above, its GPS position, or none.',
+      help: 'Which position the adverts carry: the one set under Position, its GPS position, or none.',
       consequence: (c, n) => switch (n) {
             'none' => 'Adverts no longer carry a position. Maps may keep showing the last one they heard.',
             'share' => 'Adverts carry the position from the repeater\'s GPS. Anyone can see it, on the public map too.',
@@ -550,10 +550,11 @@ final List<SettingDef> repeaterSettings = List.unmodifiable([
     secret: true,
     maxBytes: 15,
     help: 'Lets someone read this repeater (status, telemetry) without being an admin. Up to 15 characters. Never shown again after you set it.',
-    validate: (raw, _) => validateSecretText(raw, 'guest password'),
+    validate: (raw, _) => raw.isEmpty ? null : validateSecretText(raw, 'guest password'),
     normalize: (r) => r,
+    // The trailing space stays when it is empty: without it the firmware does not take the command.
     command: (n) => 'set guest.password $n',
-    consequence: (c, n) => 'Sets a new guest password. Anyone who knows it can log in as a guest. The old guest password stops working. This cannot be undone from here because the old one is never shown.',
+    consequence: (c, n) => n.isEmpty ? 'Anyone can log in as a guest without a password.' : 'Sets a new guest password. Anyone who knows it can log in as a guest. The old guest password stops working. This cannot be undone from here because the old one is never shown.',
   ),
   // MeshCore 1.19. Empty turns read-only logins off (`set ro.password` with no value).
   SettingDef._(

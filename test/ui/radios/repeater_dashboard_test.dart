@@ -15,12 +15,10 @@ import 'package:meshsonar/radio/admin_password_vault.dart';
 import 'package:meshsonar/radio/has_connection.dart';
 import 'package:meshsonar/radio/repeater_admin.dart';
 import 'package:meshsonar/radio/repeater_settings.dart';
-import 'package:meshsonar/ui/radios/repeater_admin/admin_common.dart' show shownValue;
 import 'package:meshsonar/radio/claim_radio.dart' show RemoteLogin;
 import 'package:meshsonar/radio/repeater_wire.dart';
 import 'package:meshsonar/ui/radios/repeater_admin/admin_controller.dart';
 import 'package:meshsonar/ui/radios/repeater_admin/repeater_dashboard_screen.dart';
-import 'package:meshsonar/ui/repeaters/neighbour_map.dart' show NeighbourMap;
 
 import '../../support/repeater_admin_fake.dart';
 import 'admin_rig.dart';
@@ -70,7 +68,7 @@ Future<Dash> openDash(WidgetTester tester,
 
 void main() {
   group('role matrix', () {
-    adminTest('after a login nothing is asked of the repeater until Pull is tapped', (tester) async {
+    adminTest('after a login nothing is asked of the repeater until Request status is tapped', (tester) async {
       final d = await openDash(tester, status: false);
       final sent = d.rig.radio.sentFrames.length;
       final cli = d.rig.rep.received.length;
@@ -80,47 +78,32 @@ void main() {
       expect(d.rig.rep.received.length, cli, reason: 'no command line read after the login');
       expect(find.byKey(const Key('v-battery')), findsNothing);
       expect(d.c.snapshot?.clock, isNotNull, reason: 'the clock comes free with the login answer');
-      await tester.tap(find.byKey(const Key('pull-status')));
+      await tester.tap(find.byKey(const Key('request-status')));
       await pumpUntilFound(tester, find.byKey(const Key('v-battery')));
-      expect(_text(tester, 'v-battery'), '3.86 V');
+      expect(_text(tester, 'v-battery'), endsWith('% / 3.86 V'));
       expect(_text(tester, 'v-noise'), '-108 dBm');
-      expect(_text(tester, 'pull-line-status'), startsWith('Pulled'));
       expect(d.rig.rep.received.length, cli, reason: 'status is one binary request, no command line');
+      await refresh(tester, d.rig, 'status');
+      expect(find.byKey(const Key('status-problem')), findsNothing);
     });
 
-    adminTest('admin has three tabs, and every section with its own Pull', (tester) async {
-      final d = await openDash(tester);
-      expect(find.text('Admin · Via 3'), findsOneWidget);
-      for (final id in ['status', 'telemetry', 'neighbours']) {
-        expect(find.byKey(Key('pull-$id')), findsOneWidget, reason: id);
-      }
-      await tapTab(tester, 'settings');
-      for (final id in [...RepeaterAdminController.settingSections.keys, 'firmware']) {
-        expect(find.byKey(Key('pull-$id')), findsOneWidget, reason: id);
-      }
-      for (final k in ['regions', 'access', 'advanced']) {
-        expect(find.byKey(Key('row-$k')), findsOneWidget, reason: k);
-      }
-      expect(d.c.isAdmin, isTrue);
-    });
-
-    test('every readable setting is in exactly one section', () async {
+    test('every readable setting has a place: on Settings, on its own page, or under More settings', () async {
       final rig = await makeRig();
       final c = rig.controller;
       await c.login('secret');
-      final all = [for (final id in [...RepeaterAdminController.settingSections.keys, 'advanced']) ...c.section(id).map((d) => d.key)];
-      expect(all.toSet().length, all.length);
-      expect(all.toSet(), {for (final d in repeaterSettings) if (!d.secret && d.getCommand != null && d.key != 'allow.read.only') d.key});
+      const placed = {'name', 'radio', 'owner.info', 'advert.interval', 'flood.advert.interval', 'lat', 'lon', 'path.hash.mode', 'repeat'};
+      final more = {for (final d in c.section('advanced')) d.key};
+      expect(more.intersection(placed), isEmpty);
+      expect({...placed, ...more}, {for (final d in repeaterSettings) if (!d.secret && d.getCommand != null && d.key != 'allow.read.only') d.key});
       await rig.link.close();
     });
 
-    adminTest('a guest has no tabs and is told why', (tester) async {
+    adminTest('a guest sees Status and Guest tools, no settings and no factory password warning', (tester) async {
       await openDash(tester, password: 'guest');
+      expect(find.byKey(const Key('role-guest')), findsOneWidget);
       expect(find.byKey(const Key('v-battery')), findsOneWidget);
-      expect(find.byKey(const Key('pull-neighbours')), findsOneWidget);
-      expect(find.byKey(const Key('admin-tabs')), findsNothing);
+      expect(find.byKey(const Key('tab-guest')), findsOneWidget);
       expect(find.byKey(const Key('admin-settings')), findsNothing);
-      expect(find.text('You are logged in as a guest. Settings and commands need the admin password.'), findsOneWidget);
       expect(find.byKey(const Key('factory-nag')), findsNothing);
     });
   });
@@ -128,12 +111,14 @@ void main() {
   group('firmware gating', () {
     adminTest('Neighbours hide below remote level 2 and show from 2', (tester) async {
       await openDash(tester, level: 1);
-      expect(find.byKey(const Key('pull-neighbours')), findsNothing);
+      await tapTab(tester, 'settings');
+      expect(find.byKey(const Key('tool-neighbours')), findsNothing);
     });
 
     adminTest('Neighbours show at level 2', (tester) async {
       await openDash(tester, level: 2);
-      expect(find.byKey(const Key('pull-neighbours')), findsOneWidget);
+      await tapTab(tester, 'settings');
+      expect(find.byKey(const Key('tool-neighbours')), findsOneWidget);
     });
 
     adminTest('settings rows newer than the repeater firmware are hidden', (tester) async {
@@ -160,49 +145,14 @@ void main() {
     });
   });
 
-  group('position', () {
-    adminTest('Set on the map is there before anything is pulled, and both numbers are saved and read back', (tester) async {
-      final d = await openDash(tester);
-      await tapTab(tester, 'settings');
-      expect(find.byKey(const Key('position-map')), findsOneWidget);
-      expect(await tester.runAsync(() => d.c.setPosition(40.12345, -82.54321)), isNull);
-      expect(d.c.settings['lat']!.value, '40.12345');
-      expect(d.c.settings['lon']!.value, '-82.54321');
-    });
-  });
-
-  group('neighbors', () {
-    adminTest('the ones with a known place are on a map; a tap on a row offers its page and Remove, which reads back', (tester) async {
-      final d = await openDash(tester,
-          places: (p) => '1bcee248'.startsWith(p) || p.startsWith('1bcee248') ? (key: '1bcee248${'0' * 56}', lat: 40.08, lon: -83.03) : (key: null, lat: 40.05, lon: -82.91));
-      await tester.runAsync(() => d.c.loadNeighbours());
-      await tester.pump();
-      expect(find.byType(NeighbourMap), findsOneWidget);
-      final before = d.rig.rep.neighbours.length;
-      final row = find.byKey(const Key('neighbour-1bcee248'));
-      await tester.ensureVisible(row);
-      await tester.tap(row);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('neighbour-page')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('neighbour-remove')));
-      await pumpUntil(tester, () => !d.c.commandRunning && d.rig.rep.received.any((l) => l.startsWith('neighbor.remove')));
-      expect(d.rig.rep.received.last, startsWith('neighbor.remove 1bcee248'.substring(0, 24)));
-      expect(before, greaterThan(0));
-      await tester.pump(const Duration(seconds: 6));
-    });
-  });
-
   group('status rows and truncated blocks', () {
     adminTest('STATUS rows come from the 56-byte struct', (tester) async {
       await openDash(tester);
       for (final (k, v) in [
-        ('airtime-tx', '0.1%'), ('airtime-rx', '0.2%'), ('received', '1,165'), ('sent', '604'), //
-        ('signal', '-103 dBm · -3.0 dB'), ('queue', '0'), ('errors', '8'), ('bad', '193'), ('clock', 'Right'),
+        ('received', 'Total: 1,165'), ('sent', 'Total: 604'), ('rssi', '-103 dBm'), ('snr', '-3.0 dB'), ('dups', '402'), //
       ]) {
-        expect(_text(tester, 'v-$k'), v, reason: k);
+        expect(_text(tester, 'v-$k'), contains(v), reason: k);
       }
-      expect(_text(tester, 'v-dups'), '402');
-      expect(find.text('402 flood, 0 direct'), findsOneWidget);
     });
 
     test('a truncated status block decodes what is there and flags the rest as missing', () {
@@ -228,69 +178,17 @@ void main() {
     });
   });
 
-  group('route', () {
-    adminTest('Reset route asks first, then forgets the saved route; the page then says it has none', (tester) async {
+  group('menu and session', () {
+    adminTest('Reset path forgets the saved path', (tester) async {
       var resets = 0;
       await openDash(tester, resetRoute: () async => resets++);
-      await tester.tap(find.byKey(const Key('admin-menu')));
-      await frames(tester);
-      expect(find.text('Path: Via 3'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('route-reset')));
-      await frames(tester);
-      expect(resets, 0, reason: 'nothing before the confirm');
-      await tester.tap(find.byKey(const Key('route-reset-confirm')));
+      await tapKey(tester, 'admin-menu');
+      await tester.tap(find.byKey(const Key('menu-reset-path')));
       await frames(tester);
       expect(resets, 1);
-      expect(find.textContaining('No path (floods)'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('admin-menu')));
-      await frames(tester);
-      expect(find.byKey(const Key('route-reset')), findsNothing);
     });
 
-    adminTest('with no saved route the page says requests flood and offers no reset', (tester) async {
-      await openDash(tester, route: null, resetRoute: () async {});
-      await tester.tap(find.byKey(const Key('admin-menu')));
-      await frames(tester);
-      expect(find.byKey(const Key('route-reset')), findsNothing);
-      expect(find.textContaining('requests flood'), findsOneWidget);
-    });
-  });
-
-  group('menu and session', () {
-    adminTest('Reboot repeater (Actions) confirms in an action sheet with no typed word, then reboots', (tester) async {
-      final d = await openDash(tester);
-      await tapTab(tester, 'settings');
-      await tester.ensureVisible(find.byKey(const Key('dash-reboot')));
-      await tester.tap(find.byKey(const Key('dash-reboot')));
-      await frames(tester);
-      expect(find.byKey(const Key('typed-confirm')), findsNothing);
-      expect(find.text('Reboot INNO-OB-2?'), findsOneWidget);
-      expect(d.rig.rep.rebootCount, 0);
-      await tester.tap(find.byKey(const Key('dash-reboot-confirm')));
-      await pumpUntil(tester, () => d.rig.rep.rebootCount > 0);
-      expect(d.rig.rep.rebootCount, 1);
-    });
-
-    adminTest('a guest has no Actions and no Reboot', (tester) async {
-      await openDash(tester, password: 'guest');
-      expect(find.byKey(const Key('group-manage')), findsNothing);
-      expect(find.byKey(const Key('dash-reboot')), findsNothing);
-      await tester.tap(find.byKey(const Key('admin-menu')));
-      await frames(tester);
-      expect(find.byKey(const Key('admin-menu-logout')), findsOneWidget);
-    });
-
-    adminTest('Log out ends the session', (tester) async {
-      final d = await openDash(tester);
-      await tester.tap(find.byKey(const Key('admin-menu')));
-      await frames(tester);
-      await tester.tap(find.byKey(const Key('admin-menu-logout')));
-      await pumpUntil(tester, () => d.c.stage == AdminStage.login);
-      expect(d.c.stage, AdminStage.login);
-      expect(AdminSessions.of(d.c.session.keyHex), isNull);
-    });
-
-    adminTest('leaving logs out unless Stay logged in is on', (tester) async {
+    adminTest('leaving logs out', (tester) async {
       final d = await openDash(tester, owns: true);
       final key = d.c.session.keyHex;
       AdminSessions.set(key, const RemoteLogin(isAdmin: true));
@@ -300,27 +198,13 @@ void main() {
       expect(AdminSessions.of(key), isNull);
     });
 
-    adminTest('Stay logged in keeps the login for a while after leaving', (tester) async {
-      final d = await openDash(tester, owns: true);
-      final key = d.c.session.keyHex;
-      RepeaterDashboardScreen.stayFor = const Duration(milliseconds: 30);
-      addTearDown(() => RepeaterDashboardScreen.stayFor = const Duration(minutes: 10));
-      AdminSessions.set(key, const RemoteLogin(isAdmin: true));
-      d.c.stayLoggedIn = true;
-      await tester.pumpWidget(const SizedBox());
-      expect(AdminSessions.of(key), isNotNull, reason: 'kept');
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(AdminSessions.of(key), isNull, reason: 'after the stay time it is dropped');
-    });
-
-    adminTest('the default password card appears for an admin on the factory password and jumps to Passwords and access', (tester) async {
+    adminTest('an admin on the factory password is warned, and Change opens the password page', (tester) async {
       await openDash(tester, password: 'password', setup: (r) => r.adminPassword = 'password');
       expect(find.byKey(const Key('factory-nag')), findsOneWidget);
-      expect(find.text('Change now'), findsOneWidget);
       await tester.tap(find.byKey(const Key('factory-nag-change')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.byKey(const Key('subpage-passwords-and-access')), findsOneWidget);
+      expect(find.byKey(const Key('new-password')), findsOneWidget);
     });
   });
 
@@ -347,15 +231,7 @@ void main() {
   });
 
   group('telemetry', () {
-    adminTest('Pull shows the battery and temperature', (tester) async {
-      final d = await openDash(tester, status: false);
-      await pull(tester, d.rig, 'telemetry');
-      expect(_text(tester, 'tele-battery'), '3.86 V');
-      expect(find.byKey(const Key('tele-temp')), findsOneWidget);
-      expect(find.byKey(const Key('tele-battery-type')), findsNothing, reason: 'nothing to set without the app behind it');
-    });
-
-    adminTest('the battery type is one choice on the Telemetry card, and goes to MeshSonar with the reading', (tester) async {
+    adminTest('the battery type is one choice on the Telemetry page, and goes to MeshSonar with the reading', (tester) async {
       final sent = <Map>[];
       final readings = RepeaterReadings(
         driverKey: () => 'driver-key-123',
@@ -369,18 +245,18 @@ void main() {
       );
       final d = await openDash(tester, readings: readings);
       await settle(tester);
-      expect(sent.single['batteryMv'], 3860, reason: 'Pull on Status');
-      await pull(tester, d.rig, 'telemetry');
+      expect(sent.single['batteryMv'], 3860, reason: 'the status answer');
+      await openTool(tester, d.rig, 'telemetry');
       await settle(tester);
       expect(sent.last, containsPair('tempC', 45.0));
-      expect(find.text('Li-ion / LiPo'), findsOneWidget);
+      expect(find.text('Battery type: Li-ion / LiPo'), findsOneWidget);
       expect(find.text("Your readings show on this repeater's MeshSonar page."), findsOneWidget);
       await tester.tap(find.byKey(const Key('tele-battery-type')));
       await frames(tester);
       await tester.tap(find.byKey(const Key('tele-type-lifepo4')));
       await frames(tester);
       await settle(tester);
-      expect(find.text('LiFePO4'), findsOneWidget);
+      expect(find.text('Battery type: LiFePO4'), findsOneWidget);
       expect(sent.last['battery'], 'lifepo4');
     });
   });
@@ -388,37 +264,23 @@ void main() {
   group('a login that ends or changes while a page is open', () {
     adminTest('the radio drops on a page under Settings: back to the repeater page with the reason and Log in', (tester) async {
       final d = await openDash(tester);
-      await openFromSettings(tester, 'advanced');
-      expect(find.byKey(const Key('subpage-advanced')), findsOneWidget);
+      await openTool(tester, d.rig, 'more');
+      expect(find.text('More settings'), findsOneWidget);
       await tester.runAsync(() => d.rig.link.close());
-      await tester.tap(find.byKey(const Key('pull-setting-txdelay')));
+      await tester.tap(find.byKey(const Key('refresh-setting:txdelay')));
       await pumpUntil(tester, () => d.c.stage == AdminStage.login);
       await frames(tester);
       await frames(tester);
-      expect(find.byKey(const Key('subpage-advanced')), findsNothing);
-      expect(find.byKey(const Key('admin-open-login')), findsOneWidget);
+      expect(find.byKey(const Key('refresh-setting:txdelay')), findsNothing);
+      expect(find.byKey(const Key('repeater-login')), findsOneWidget);
       expect(find.textContaining('Your radio disconnected'), findsOneWidget);
-    });
-
-    adminTest('testing a wrong password keeps the admin login', (tester) async {
-      final d = await openDash(tester);
-      final ok = await tester.runAsync(() => d.c.testPassword('not-it'));
-      expect(ok, isFalse);
-      expect(d.c.session.loggedIn, isTrue);
-      expect(d.c.isAdmin, isTrue);
-    });
-
-    adminTest('testing the guest password says so: the repeater now treats this phone as a guest', (tester) async {
-      final d = await openDash(tester);
-      expect(await tester.runAsync(() => d.c.testPassword('guest')), isFalse);
-      expect(d.c.signedInAsGuest, isTrue);
     });
 
     adminTest('Sync clock on a repeater that is ahead offers the restart that sets it back, and does both', (tester) async {
       final d = await openDash(tester, setup: (r) => r.clockOffsetSecs = 900);
       await tapTab(tester, 'settings');
-      await tester.ensureVisible(find.byKey(const Key('act-sync-clock')));
-      await tester.tap(find.byKey(const Key('act-sync-clock')));
+      await tester.ensureVisible(find.byKey(const Key('tool-clock')));
+      await tester.tap(find.byKey(const Key('tool-clock')));
       await pumpUntil(tester, () => find.byKey(const Key('act-clock-back-confirm')).evaluate().isNotEmpty);
       await frames(tester);
       expect(d.rig.rep.rebootCount, 0, reason: 'asked first');
@@ -432,19 +294,14 @@ void main() {
       final d = await openDash(tester);
       d.rig.rep.clockOffsetSecs = 1; // MeshCore refuses a sync that is not later than its own clock
       await tapTab(tester, 'settings');
-      await tester.ensureVisible(find.byKey(const Key('act-sync-clock')));
-      await tester.tap(find.byKey(const Key('act-sync-clock')));
+      await tester.ensureVisible(find.byKey(const Key('tool-clock')));
+      await tester.tap(find.byKey(const Key('tool-clock')));
       await pumpUntilFound(tester, find.text('The clock is already right.'));
       expect(find.text('The clock is already right.'), findsOneWidget);
       expect(find.byKey(const Key('act-clock-back-confirm')), findsNothing);
       expect(d.rig.rep.rebootCount, 0);
     });
 
-    adminTest('a frequency the firmware reports as 910.5250244 reads 910.525 MHz', (tester) async {
-      final d = await openDash(tester);
-      expect(shownValue(settingFor('radio')!, '910.5250244,62.5,7,5'), '910.525 MHz, 62.5 kHz, SF7, CR5');
-      expect(d.c.isAdmin, isTrue);
-    });
   });
 
   test('a new admin password replaces the saved one and ends the factory password warning', () async {

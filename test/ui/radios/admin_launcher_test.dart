@@ -86,7 +86,7 @@ void main() {
     expect(find.text(kNeedRadioReason), findsOneWidget, reason: 'Ping says it needs the radio first');
     await tester.tap(find.byKey(const Key('node-action-admin')));
     await tester.pump();
-    expect(find.byKey(const Key('login-title')), findsNothing, reason: 'dimmed: says why, opens nothing');
+    expect(find.byKey(const Key('repeater-login')), findsNothing, reason: 'dimmed: says why, opens nothing');
     await tester.pump(const Duration(seconds: 5));
     await tester.runAsync(() => h.state.connectSimulator());
     await showButton();
@@ -94,7 +94,8 @@ void main() {
     expect(find.byKey(const Key('node-actions-reason')), findsNothing);
     expect(tester.getSize(find.byKey(const Key('node-action-admin'))).height, greaterThanOrEqualTo(44));
     await tester.tap(find.byKey(const Key('node-action-admin')));
-    await pumpUntilFound(tester, find.byKey(const Key('login-title')));
+    await pumpUntilFound(tester, find.byKey(const Key('repeater-login')));
+    expect(find.byKey(const Key('repeater-login')), findsOneWidget);
     expect(find.text('Hilltop'), findsWidgets);
     await tester.pumpWidget(const SizedBox());
     await tester.runAsync(() => h.state.radioSession?.close() ?? Future<void>.value());
@@ -115,7 +116,8 @@ void main() {
     await tester.pump();
     h.transport.sentFrames.clear();
     await tester.tap(find.byKey(const Key('node-action-admin')));
-    await pumpUntilFound(tester, find.byKey(const Key('login-title')));
+    await pumpUntilFound(tester, find.byKey(const Key('repeater-login')));
+    expect(find.byKey(const Key('repeater-login')), findsOneWidget);
     expect([for (final f in h.transport.sentFrames) if (f.first == Cmd.getContacts) f], isEmpty, reason: 'over Bluetooth the whole list takes seconds');
     expect([for (final f in h.transport.sentFrames) if (f.first == Cmd.getContactByKey) f], isNotEmpty, reason: 'the route comes from the radio');
     await tester.pumpWidget(const SizedBox());

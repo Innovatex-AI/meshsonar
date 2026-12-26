@@ -361,42 +361,31 @@ Free, for the owner of the repeater. Files: `lib/ui/radios/` (`repeaters_screen.
 repeater's profile; "Administer this repeater" on a repeater's sheet (map and Network); a room contact in Chat opens its conversation with a join bar.
 Needs a connected radio that can do it (the built-in Simulator cannot: it has no repeaters, and the screen says so).
 
-**Login.** One sheet over the node: a single password field and "Log in as guest" (the node's reply decides the role), a warning for the factory
-passwords "password" and "hello", and different inline failures: "That password was not accepted." versus "No reply after N s ..." with Search for it /
-Try again. The admin password (or the guest or room password). It goes from the phone to your own radio and over the air to the
-repeater; it is never sent to MeshSonar. It lives in memory for the app run. "Remember passwords on this phone" is a switch,
-off by default, shown only where a secure store exists (iOS Keychain, this device only); turning it off deletes every saved password.
-A blank password is never sent (a blank one re-admits keys already on the list and proves nothing), and passwords over 15 bytes are
-refused (the radio would cut them). A wrong password and a repeater out of reach both get no answer; the screen says so in those words.
+**Login.** A tap on a repeater in Contacts opens its login, as in the official MeshCore app: a password, Remember password, and a button that names the
+path ("Log in • Direct"). No password logs in as a guest where the owner allows it. A long press on the button sends it along the current path, direct or
+by flood. The password goes from the phone to your own radio and over the air to the repeater; it is never sent to MeshSonar. It is remembered only when
+you tick the box, in the phone's secure store. A wrong password and a repeater out of reach both get no answer; the page says so. **Neighbors and paths
+maps** on the same page, and in the menu of the row, need no login. That menu has Details, Share, Set path, Reset path, Ping, Trace path, Favorite, Remove.
 
-**The page** has the official MeshCore app's three tabs: **Status**, **Settings** and **Commands**. Every section has its own **Pull** button, and
-nothing is read from the repeater until you tap one: not at login, not when a tab opens. Several can be tapped in a row; they run one after
-another ("Waiting for an answer… 4 s", "Next in line", "Pulled 2 min ago"), and Cancel stops the wait. A silent repeater is asked up to three times, with a new path found in between; then the section says so. The ... menu has the
-path (Find or set path, Reset path), Stay logged in and Log out; leaving logs out unless Stay logged in is on.
+**The page** has the official app's tabs, and the same tools in the same order:
 
-| Tab | Section | What Pull brings |
-|---|---|---|
-| Status | Status | Battery, clock (from the login answer), uptime, airtime, last signal, noise floor, packets, duplicates, queue, errors (one request). |
-| Status | Telemetry | Battery, temperature and other sensors; the battery type is set here. |
-| Status | Neighbors | The repeaters it hears directly, on a map and in a list, newest or strongest first. A tap opens its page or removes it. Discover neighbors makes it look (confirmed). |
-| Settings | Name, Radio, Position, Advert intervals, Repeating | The two or three settings of that subject. Radio is compared with the region preset. |
-| Settings | Firmware | The version. On an observer build a read-only Observer uplink section follows. |
-| Settings | Regions (page) | The regions it passes on, its default region; switch each on or off (confirmed). |
-| Settings | Passwords and access (page) | The access list with roles, the read-only password (MeshCore 1.19); below it set the guest or admin password, test a password. |
-| Settings | Advanced (page) | The settings few repeaters need, each with its own Pull. |
+| Tab | What is there |
+|---|---|
+| Status | Request status, then battery, clock, uptime, airtime, signal, noise floor, packets, duplicates, errors, queue. A round button asks again. |
+| Command line | A terminal with suggestions while you type; the menu has Command help and Delete command history. |
+| Settings | Public info and Radio settings (with Choose preset), each with its own refresh and check mark, then Extra tools. |
+| Extra tools | Owner info, Advert, Advert intervals, Position, Sync clock, Access control, Admin password, Guest password, Change identity key, Manage regions, Neighbors, Paths, Network settings, Repeat settings, Telemetry, More settings, Reboot, Version. |
 
-**Actions**, at the foot of Settings: Zero-hop advert and Flood advert (confirmed), Sync clock (at once; a clock that is ahead needs a restart, which is
-asked about), Reboot repeater (confirmed).
-
-A **guest** has no tabs: Status, Telemetry, Neighbors, About (name, firmware, owner note) and the region names.
+Nothing is read at login or when a tab opens; the refresh icon of a setting reads that one. Neighbors (map first, then list), Telemetry, Access control and
+Manage regions load when they open. Paths and More settings (TX power, delays, hop limits, read-only password, observer uplink) are not in the official app.
+A **guest** has Status and Guest tools: Owner info, Neighbors, Paths, Telemetry. Leaving logs out.
 
 **Commands.** Type a command and what fits is offered with what it does; its values follow. A tap fills the line and never sends it. "All commands" is
 the whole MeshCore list by subject, with a search. A command goes out in small letters with its value as typed; "?" opens the list. What can cut the repeater off or cannot be undone asks first; what works
 only over its USB cable is not sent. Passwords are masked. Neighbors come back by name. Commands and answers are never in Chats.
 
-**Every change** (the editor sheet): type or pick the value and tap **Save**. It is sent once and read back, and the sheet closes with "Saved." A change
-that can cut the repeater off, or carries a warning, is asked about once first, with what will happen in words. When the repeater does not confirm, the
-sheet stays with **Could not verify** (Check again), **Not applied** (Try again), **The repeater refused** or **Saved, but different**.
+**Every change**: fill in the field and tap its check mark. It is sent once and read back, and a line at the bottom says "Saved" or what went wrong. A reboot,
+a new identity key and removing all neighbors ask first. Changes to regions work at once and are kept over a reboot by the check mark at the top.
 
 **Airtime.** Everything goes through the radio session at priority P1 and is counted in the airtime ledger. Reads are tried three times at most; writes are never resent. "Waiting for ... to answer" shows
 at the foot of the page while an action or a change is on the air. Limits per repeater: 45 commands per minute, 3 anonymous requests per 3 minutes (a repeater answers 4 to
