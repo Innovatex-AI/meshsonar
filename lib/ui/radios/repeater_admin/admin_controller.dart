@@ -157,6 +157,9 @@ class RepeaterAdminController extends ChangeNotifier {
   }
   bool _disposed = false;
 
+  /// [waitingLine] once the wait is longer than usual, for the pages where a spinner alone could look stuck.
+  String? get slowLine => _askedAt != null && now().difference(_askedAt!).inSeconds >= 5 ? waitingLine : null;
+
   /// "Using airtime": a request is on the air or waiting for its answer.
   bool get usingAirtime => _airtime;
 

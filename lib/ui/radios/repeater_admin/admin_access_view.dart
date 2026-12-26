@@ -65,6 +65,7 @@ class _AccessControlPageState extends State<AccessControlPage> {
           return AdminPage(
             controller: c,
             title: 'Access control',
+            saysWaiting: acl == null,
             column: false,
             actions: [RefreshIcon(controller: c, id: 'access', what: 'the list', onRefresh: c.loadAcl)],
             floating: FloatingActionButton(key: const Key('access-add'), tooltip: 'Add user', backgroundColor: AppColors.of(context).accent, foregroundColor: AppColors.of(context).onAccent, onPressed: _add, child: const AppSymbolIcon(AppSymbols.plus, scaleWithText: false)),

@@ -299,6 +299,23 @@ void main() {
       expect(find.byKey(const Key('new-password')), findsOneWidget);
     });
 
+    adminTest('a wait of more than five seconds shows under the title, not only as a spinner', (tester) async {
+      final start = DateTime.now();
+      var later = Duration.zero;
+      final rig = await openAdmin(tester, clock: () => start.add(later));
+      await tapTab(tester, 'settings');
+      await openTool(tester, rig, 'repeat');
+      String under() => tester.widget<Text>(find.byKey(const Key('admin-name')).last).data!;
+      rig.rep.dropAllReplies = true;
+      await tester.tap(find.byKey(const Key('refresh-setting:repeat')));
+      await replyArrives(tester);
+      expect(under(), 'INNO-OB-2');
+      later = const Duration(seconds: 9);
+      await tester.pump(const Duration(seconds: 1));
+      expect(under(), matches(r'^(Waiting for an answer|Try 2 of 3.*)… \d+ s$'));
+      rig.rep.dropAllReplies = false;
+    });
+
     adminTest('a password whose answer is lost says what to do: it cannot be read', (tester) async {
       final rig = await openAdmin(tester, setup: (r) => r.dropOncePrefix = 'password ');
       await tapTab(tester, 'settings');

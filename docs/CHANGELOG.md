@@ -11,6 +11,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - Manage regions shows the regions after the first answer. It asked for three, one of them never shown, and lost the regions when the last one failed.
 - Saving a position or the TX power takes half the time or less: it no longer reads values it does not need first (six and seven requests, now four and three).
 - A password save whose answer got lost says to save again. It said to refresh, and a password cannot be read.
+- A wait of more than five seconds shows under the title with its seconds and the try. A save on a slow link was a bare spinner for up to a minute.
 - Version keeps the answer on its row. The message left after five seconds.
 - Shorter sentences on Owner info, Position, Access control, More settings, the login and the reboot question.
 - Manage regions and Default region scope say so when a repeater's firmware is too old for them. A region named "Unknown command" stood in the list.

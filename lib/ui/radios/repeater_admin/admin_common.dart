@@ -82,15 +82,20 @@ String? clockText(ClockCheck? ck) {
   return '$amount ${ck.skewSecs > 0 ? 'ahead' : 'behind'}';
 }
 
-/// The page's title with the repeater's name under it.
+/// The page's title with the repeater's name under it. With a [controller] an answer that takes long stands there while it lasts.
 class AdminTitle extends StatelessWidget {
   final String title, name;
-  const AdminTitle(this.title, this.name, {super.key});
+  final RepeaterAdminController? controller;
+  const AdminTitle(this.title, this.name, {super.key, this.controller});
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
         Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.headline),
-        Text(name, key: const Key('admin-name'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.footnote.copyWith(color: AppColors.of(context).textMuted)),
+        ListenableBuilder(
+          listenable: controller ?? const AlwaysStoppedAnimation(0),
+          builder: (context, _) => Text(controller?.slowLine ?? name,
+              key: const Key('admin-name'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.footnote.copyWith(color: AppColors.of(context).textMuted)),
+        ),
       ]);
 }
 
@@ -121,12 +126,24 @@ class AdminPage extends StatelessWidget {
 
   /// False for a map, which takes the whole width.
   final bool column;
-  const AdminPage({super.key, required this.controller, required this.title, this.actions = const [], required this.body, this.bottomBar, this.floating, this.column = true});
+
+  /// True while the page itself says how long it has waited.
+  final bool saysWaiting;
+  const AdminPage(
+      {super.key,
+      required this.controller,
+      required this.title,
+      this.actions = const [],
+      required this.body,
+      this.bottomBar,
+      this.floating,
+      this.column = true,
+      this.saysWaiting = false});
 
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: AppColors.of(context).bg,
-        appBar: AppBar(toolbarHeight: 60, title: AdminTitle(title, controller.name), actions: actions),
+        appBar: AppBar(toolbarHeight: 60, title: AdminTitle(title, controller.name, controller: saysWaiting ? null : controller), actions: actions),
         body: SafeArea(top: false, bottom: bottomBar == null, child: column ? PageColumn(child: body) : body),
         bottomNavigationBar: bottomBar,
         floatingActionButton: floating,

@@ -72,6 +72,7 @@ class _NeighborsPageState extends State<NeighborsPage> {
           return AdminPage(
             controller: c,
             title: 'Neighbors',
+            saysWaiting: list == null,
             column: false,
             actions: [
               AdminIcon(key: const Key('neighbour-order'), symbol: AppSymbols.lineDecrease, label: 'Order', onTap: _order),
