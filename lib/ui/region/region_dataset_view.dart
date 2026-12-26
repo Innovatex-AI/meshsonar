@@ -123,7 +123,7 @@ class _Notice extends StatelessWidget {
           Icon(icon),
           const SizedBox(width: Gap.m),
           Expanded(child: Text(text)),
-          if (onRetry != null) TextButton(onPressed: onRetry, child: const Text('Retry')),
+          if (onRetry != null) TextButton(onPressed: onRetry, child: const Text('Try again')),
         ]),
       );
 }

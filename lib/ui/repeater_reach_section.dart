@@ -129,7 +129,7 @@ class _RepeaterReachSectionState extends State<RepeaterReachSection> {
                 TextButton(
                   key: const Key('reach-retry'),
                   onPressed: () => setState(_ask),
-                  child: const Text('Retry'),
+                  child: const Text('Try again'),
                 ),
             ]);
           }
@@ -154,7 +154,7 @@ class _RepeaterReachSectionState extends State<RepeaterReachSection> {
               Icon(Icons.cloud_off, size: 16, color: t.colorScheme.onSurfaceVariant),
               const SizedBox(width: 6),
               Expanded(child: Text('${asOfLabel(res.fetchedAt, now, offline: true)}. Retry when back online.', style: muted)),
-              TextButton(key: const Key('reach-retry'), style: TextButton.styleFrom(minimumSize: const Size(48, 48)), onPressed: () => setState(_ask), child: const Text('Retry')),
+              TextButton(key: const Key('reach-retry'), style: TextButton.styleFrom(minimumSize: const Size(48, 48)), onPressed: () => setState(_ask), child: const Text('Try again')),
             ]),
           )
         : const SizedBox.shrink();
