@@ -213,7 +213,7 @@ void main() {
       expect(find.descendant(of: find.byKey(const Key('trace-hop-1')), matching: find.text('Likely Three-F')), findsOneWidget);
       expect(find.text('The only one here that fits'), findsOneWidget);
       expect(find.text('Unclear which repeater'), findsNothing);
-      expect(find.byKey(const Key('path-lines-dashed')), findsOneWidget);
+      expect((tester.widget<CustomPaint>(find.byKey(const Key('paths-lines'))).painter! as PathsPainter).legs.every((l) => l.dashed), isTrue);
 
       hop['candidates'] = [fits('1', 'Three-F'), fits('2', 'Three-F two')];
       hop['candidatesTotal'] = 5;
