@@ -437,6 +437,14 @@ void main() {
       await r.close();
     });
 
+    test('TX power asks for the board and nothing else first', () async {
+      final r = await rig();
+      final plan = await r.session.plan(settingFor('tx')!, '20', read: false);
+      await r.session.apply(plan, Confirmation.yes);
+      expect(r.rep.received, ['board', 'set tx 20', 'get tx']);
+      await r.close();
+    });
+
     test('tx power is capped by the board: 28 allowed on a Heltec V4, 22 on an unknown board', () async {
       final r = await rig();
       await r.session.readIdentity();

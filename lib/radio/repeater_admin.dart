@@ -809,39 +809,34 @@ class RepeaterAdminSession {
   /// The firmware version (`ver`), read once per session: one CLI request, no retry.
   Future<String?> readFirmware() async {
     _requireAdmin();
-    if (_firmwareText != null) return _firmwareText;
+    return _firmwareText ??= await _readText('ver');
+  }
+
+  /// The answer to one read command, or null when the firmware lacks it or nothing came.
+  Future<String?> _readText(String command) async {
     try {
-      final r = parseReply(await _cli('ver', idempotent: true));
-      if (r.kind == ReplyKind.unsupported || r.kind == ReplyKind.error) return null;
-      return _firmwareText = r.text;
+      final r = parseReply(await _cli(command, idempotent: true));
+      return r.kind == ReplyKind.unsupported || r.kind == ReplyKind.error ? null : r.text;
     } on AdminException catch (e) {
       if (e.kind == AdminErrorKind.silent) return null;
       rethrow;
     }
   }
 
-  Future<RepeaterIdentity> readIdentity() async {
-    _requireAdmin();
-    Future<String?> one(String c) async {
-      try {
-        final r = parseReply(await _cli(c, idempotent: true));
-        if (r.kind == ReplyKind.unsupported || r.kind == ReplyKind.error) return null;
-        return r.text;
-      } on AdminException catch (e) {
-        if (e.kind == AdminErrorKind.silent) return null;
-        rethrow;
-      }
-    }
-
-    final ver = _firmwareText ?? await one('ver');
-    if (ver != null) _firmwareText = ver;
-    final board = await one('board');
-    final name = await one('get name');
-    final role = await one('get role');
+  /// The board decides how much TX power can be set.
+  Future<String?> _readBoard() async {
+    final board = await _readText('board');
     if (board != null) {
       _boardName = board;
       _board = BoardLimits.forBoard(board);
     }
+    return board;
+  }
+
+  Future<RepeaterIdentity> readIdentity() async {
+    _requireAdmin();
+    final ver = await readFirmware(), board = await _readBoard();
+    final name = await _readText('get name'), role = await _readText('get role');
     return RepeaterIdentity(name: name, role: role, firmware: ver, board: board);
   }
 
@@ -1000,7 +995,7 @@ class RepeaterAdminSession {
     _requireAdmin();
     if (_boardName == null && def.key == 'tx') {
       try {
-        await readIdentity();
+        await _readBoard();
       } on AdminException catch (_) {}
     }
     final bad = def.validate(rawValue, _board);

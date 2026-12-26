@@ -885,7 +885,7 @@ class RepeaterAdminController extends ChangeNotifier {
 
   Future<String?> _setPositionNow(double lat, double lon) async {
     for (final (key, v) in [('lat', lat), ('lon', lon)]) {
-      final p = await plan(settingFor(key)!, v.toStringAsFixed(5));
+      final p = await plan(settingFor(key)!, v.toStringAsFixed(5), read: false);
       if (p.noChange) continue;
       final r = await apply(p, Confirmation.yes);
       if (r.outcome != ApplyOutcome.verified) {

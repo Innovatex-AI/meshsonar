@@ -231,7 +231,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   }
 
   String get _note => switch (widget.def.key) {
-        'password' => 'The admin password gives full control of it from anywhere on the mesh. Use a strong one.',
+        'password' => 'This password gives full control from anywhere on the mesh. Use a strong one.',
         'ro.password' => 'With this password someone can read everything on it and change nothing. Leave it empty to turn this off.',
         _ when widget.controller.isRoom => 'With this password someone can read and post in the room.',
         _ => 'With this password someone can see its status, neighbors and telemetry. Leave it empty to let anyone in as a guest.',
