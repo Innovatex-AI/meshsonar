@@ -8,6 +8,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - My repeaters: a repeater of yours that the network has not heard yet opens with its name and "No observer has heard this node yet." It opened as "Node f5" with "not in this region".
 - A repeater's page, Battery without a reading: the owner reads "Read it in My repeaters, with Check all."; "Its owner can read it" stays for everybody else.
 - Radios: "Radio settings" is as high as "Advert" beside it.
+- Maps of paths: numbers on very short links no longer cover each other, and the repeaters of a picked path are named before the observers.
 
 ## [1.0.26+164] — 2026-12-26 — First start without internet
 

@@ -905,11 +905,11 @@ void main() {
     });
 
     test('an answer that comes after the wait still counts: nothing is asked twice more for it', () async {
-      final (_, radio, link, s) = await stale(wait: const Duration(seconds: 1));
+      final (_, radio, link, s) = await stale(wait: const Duration(seconds: 2));
       await s.login('secret');
       int sent(int cmd) => radio.sentFrames.where((f) => f[0] == cmd).length;
-      // 0.2 s after the wait and 0.8 s before the next question: these run on the real clock, and a busy machine loses 0.1 s easily.
-      radio.answersTake = const Duration(milliseconds: 1200);
+      // 0.5 s after the wait and 1.5 s before the next question: these run on the real clock, and a busy machine lost 0.8 s once.
+      radio.answersTake = const Duration(milliseconds: 2500);
       expect(await s.console('get name'), isA<ConsoleReply>());
       expect(sent(Cmd.sendTxtMsg), 1, reason: 'the first answer was taken while the new path was looked for');
       expect((await s.readStatus()).batteryV, closeTo(3.86, 0.01));
