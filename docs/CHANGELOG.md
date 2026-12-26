@@ -3,8 +3,11 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [1.0.26+160] — 2026-12-26 — Signals written one way
+## [1.0.26+160] — 2026-12-26 — Coverage after a dead spot, signals written one way
 
+- **Coverage comes back after a dead spot.** After three failed reads every map drew only the saved cells and asked for nothing more, so the colors stayed
+  away until the app was restarted, and "Retry" beside "Couldn't load coverage" did nothing. Now the map asks as soon as the phone is back online, tries
+  one small read every 20 seconds until then, and Retry works on every map. Offline it no longer repeats the same failing reads.
 - Packet lists and the packet page round a signal as the website does: 11.8 dB on both. The app said 11.75 dB for the same packet.
 
 ## [1.0.26+159] — 2026-12-26 — Channels by name, kept messages, trace maps

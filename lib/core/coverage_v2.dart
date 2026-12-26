@@ -728,8 +728,42 @@ class CoverageTileStore {
   int _running = 0;
   final Set<void Function()> _listeners = {};
 
-  /// Consecutive network failures (reset by any success).
-  int networkFailures = 0;
+  /// Consecutive network failures (reset by any success, by Retry and by [_probe]).
+  int get networkFailures => _failures;
+  int _failures = 0;
+  set networkFailures(int n) {
+    final was = offline;
+    _failures = n;
+    if (offline == was) return;
+    _watchOffline();
+    onOfflineChanged?.call();
+    if (!offline) _notify(); // the tile layers on screen ask again for what is missing
+  }
+
+  /// Called when [offline] changes: the pages decide by it whether the tiles or the saved cells draw.
+  void Function()? onOfflineChanged;
+
+  /// While offline and shown somewhere, one small read now and then until the server answers. Without it nothing would ask
+  /// again (the maps draw the saved cells and ask for no tile), and coverage stayed away after a dead spot (build 160).
+  static const Duration probeEvery = Duration(seconds: 20);
+  Timer? _probeTimer;
+
+  void _watchOffline() {
+    _probeTimer?.cancel();
+    _probeTimer = offline && _listeners.isNotEmpty ? Timer(probeEvery, () => unawaited(_probe())) : null;
+  }
+
+  Future<void> _probe() async {
+    try {
+      await client.meta();
+      networkFailures = 0;
+    } on CoverageV2Exception catch (e) {
+      if (!e.network) networkFailures = 0; // a server that answers is a network that works
+    } catch (_) {
+      networkFailures = 0;
+    }
+    if (offline) _watchOffline();
+  }
 
   /// Tiles fetched and decoded so far (tests, health).
   int fetched = 0;
@@ -737,8 +771,16 @@ class CoverageTileStore {
   /// True when the last few tile reads all failed for want of a network.
   bool get offline => networkFailures >= 3;
 
-  void addListener(void Function() l) => _listeners.add(l);
-  void removeListener(void Function() l) => _listeners.remove(l);
+  void addListener(void Function() l) {
+    _listeners.add(l);
+    if (offline && _probeTimer == null) _watchOffline();
+  }
+
+  void removeListener(void Function() l) {
+    _listeners.remove(l);
+    if (_listeners.isEmpty) _watchOffline();
+  }
+
   void _notify() {
     revision++;
     for (final l in [..._listeners]) {
@@ -825,6 +867,12 @@ class CoverageTileStore {
   }
 
   void _enqueue(String key, Completer<void> c, CoverageTileLayer layer, String preset, String version, int z, int x, int y, String? dk) {
+    if (offline) {
+      // No network: do not ask over and over (each failed tile makes its layer ask again). Retry or [_probe] opens this again.
+      _inflight.remove(key);
+      c.complete();
+      return;
+    }
     _queue.add((key, () async {
       try {
         final bytes = await client.tile(layer, z, x, y, preset: preset, version: version);

@@ -1536,6 +1536,7 @@ class _CoverageMapState extends State<CoverageMap> {
     }
     _prefs.addListener(_onPrefs);
     if (widget.puck != null) unawaited(openSharedMapPrefs());
+    _watchCoverage();
     if (widget.showTiles ?? CoverageMap.tilesByDefault) _watchNetwork();
   }
 
@@ -1555,6 +1556,7 @@ class _CoverageMapState extends State<CoverageMap> {
       if (!mounted) return;
       _reask.done(DateTime.now());
       _tileReset.add(null);
+      _retryCoverage();
     });
   }
 
@@ -1585,7 +1587,10 @@ class _CoverageMapState extends State<CoverageMap> {
       // change of the network's capabilities (signal, bandwidth) as a connectivity event (connectivity_plus 7.3,
       // onCapabilitiesChanged, plus one right after the map subscribes), and each reset took the base map off the map and
       // stranded the tiles still being drawn: the Drive base map at region zoom stayed blank (MS-Tab, Nov 28 2026).
-      if (online && wasOffline) _tileReset.add(null);
+      if (online && wasOffline) {
+        _tileReset.add(null);
+        _retryCoverage();
+      }
     }, onError: (Object _) {});
   }
 
@@ -1604,6 +1609,7 @@ class _CoverageMapState extends State<CoverageMap> {
   @override
   void didUpdateWidget(CoverageMap old) {
     super.didUpdateWidget(old);
+    _watchCoverage();
     if (!identical(old.layerState, widget.layerState)) WidgetsBinding.instance.addPostFrameCallback((_) => _updateStatus());
     if (!identical(old.pings, widget.pings) || old.pings.length != widget.pings.length) _noteNewCells();
     if (!identical(old.heard, widget.heard)) _noteFirstHeard();
@@ -1901,6 +1907,7 @@ class _CoverageMapState extends State<CoverageMap> {
     _tileProvider?.gate.recoveries.removeListener(_onTilesRecovered);
     _tileProvider?.gate.unreachable.removeListener(_onUnreachable);
     _probeTimer?.cancel();
+    _coverageWatched?.removeListener(_coverageOnScreen);
     unawaited(_tileReset.close());
     _tileProvider?.close(); // the map owns the provider; a tile layer's own dispose() does not close it
     _pingScroll.dispose();
@@ -2741,12 +2748,19 @@ class _CoverageMapState extends State<CoverageMap> {
     _status.value = mapStatusFor(coverage: cov, namesHiddenByZoom: names);
   }
 
-  void _retryCoverage() {
-    final v2 = widget.coverageV2;
-    if (v2 == null) return;
-    v2.tiles.networkFailures = 0;
-    setState(() {});
+  /// Asks for the coverage again. The store tells the page (its tiles draw instead of the saved cells) and the layers.
+  void _retryCoverage() => widget.coverageV2?.tiles.networkFailures = 0;
+
+  // This map counts as "coverage is on screen" for the store, also while the saved cells draw: it keeps asking for a network.
+  CoverageTileStore? _coverageWatched;
+  void _watchCoverage() {
+    final next = widget.coverageV2?.tiles;
+    if (identical(next, _coverageWatched)) return;
+    _coverageWatched?.removeListener(_coverageOnScreen);
+    _coverageWatched = next?..addListener(_coverageOnScreen);
   }
+
+  void _coverageOnScreen() {}
 
   /// The credit on the map (decision 5): "© OpenStreetMap" for our tiles and the OpenFreeMap fallback (who draws it, Protomaps or
   /// OpenFreeMap, is named in the credits sheet), Satellite's longer imagery line on Satellite.
