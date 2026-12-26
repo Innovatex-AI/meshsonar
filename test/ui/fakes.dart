@@ -930,7 +930,9 @@ class Harness {
     secretStore: secretStore,
   );
 
-  late final AppState state = AppState(services)..retryPendingAtLaunch = false;
+  late final AppState state = AppState(services)
+    ..retryPendingAtLaunch = false
+    ..retryAfterFailure = false;
 
   /// Pumps the whole app. [lastTab] is the tab saved by the last run (UiPrefs.lastTab, by name): 'drive' by default,
   /// which is where every build before 71 opened and what most tests are written against. Pass null for a fresh

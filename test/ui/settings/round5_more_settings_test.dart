@@ -36,10 +36,10 @@ void main() {
     await h.pumpApp(tester);
     await tester.pumpAndSettle();
     expect(h.state.hasKey, isFalse);
-    expect(uploadSetupNote(h.state), 'Will upload when this phone is set up.');
+    expect(uploadSetupNote(h.state), 'Uploads once this phone is set up.');
     await tapShellTab(tester, 'Tools');
     await tester.pumpAndSettle();
-    expect(find.descendant(of: _inTools('tools-drives'), matching: find.text('Will upload when this phone is set up.')), findsOneWidget);
+    expect(find.descendant(of: _inTools('tools-drives'), matching: find.text('Uploads once this phone is set up.')), findsOneWidget);
 
     // A person who removed their key (autoKey off) is not "being set up": no note.
     await h.state.updateSettings(h.state.settings.copyWith(autoKey: false));

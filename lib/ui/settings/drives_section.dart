@@ -62,7 +62,7 @@ String uploadsCaption(AppState s) {
 /// example with no network at first launch): drives wait on the phone (round 5 O5). Null when uploads are not waiting on
 /// that. For the Drives list header and the Drive tab's "Drive saved" row.
 String? uploadSetupNote(AppState s) =>
-    !s.hasKey && s.settings.autoKey && s.services.mayAutoCreateKey(s.settings.serverUrl) ? 'Will upload when this phone is set up.' : null;
+    !s.hasKey && s.settings.autoKey && s.services.mayAutoCreateKey(s.settings.serverUrl) ? 'Uploads once this phone is set up.' : null;
 
 List<Widget> drivesSectionRows(BuildContext context) {
   final s = AppScope.of(context);

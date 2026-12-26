@@ -69,6 +69,7 @@ import '../../map/map_layers.dart' show PingColorMode;
 import '../network_context.dart';
 import '../packets/packet_detail_screen.dart';
 import '../packets/packet_ui.dart' show ageText, snrText;
+import '../retry_missing.dart';
 import 'live_map_controller.dart';
 import 'live_nodes_layer.dart';
 import 'live_map_focus.dart';
@@ -151,7 +152,7 @@ class NetworkLiveMap extends StatefulWidget {
 }
 
 class _NetworkLiveMapState extends State<NetworkLiveMap>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver, RetryMissing {
   late final LiveMapController _c;
   late final Ticker _ticker;
 
@@ -217,10 +218,10 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
     _ticker = createTicker(_onTick);
     PowerProfile.addListener(_powerChanged);
     _c.start();
-    unawaited(_loadObservers());
-    unawaited(_loadNodes());
+    unawaited(untilLoaded(_loadObservers));
+    unawaited(untilLoaded(_loadNodes));
     // Live does not open empty (Round 2 N-U2): the latest 20 packets, once, under "Latest packets".
-    unawaited(_c.loadLatest());
+    unawaited(untilLoaded(_c.loadLatest));
     LiveMapFocus.notifier.addListener(_takeFocus);
     final r = widget.request;
     if (r?.packetHash != null) unawaited(_loadFocus(r!.packetHash!, r.mapTime, observationId: r.observationId ?? LiveReplayRequests.take(r.packetHash!)));
@@ -433,9 +434,9 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
     if (_focusOf != null) _syncFocusPaths(placesChanged: true);
   }
 
-  /// The region's nodes with a position, a few pages of `GET /v1/nodes` (else today's roster). A failure leaves the map as it was:
-  /// the packets still draw.
-  Future<void> _loadNodes() async {
+  /// The region's nodes with a position, a few pages of `GET /v1/nodes` (else today's roster). A failure (false) leaves the map as it
+  /// was, the packets still draw, and it is asked again ([RetryMissing]).
+  Future<bool> _loadNodes() async {
     final api = nodesApiFactory(widget.region.url);
     try {
       final rows = <NodeRow>[];
@@ -451,8 +452,9 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
         if (cursor == null) break;
       }
       if (mounted) setState(() => _nodes.setNodes(rows));
+      return true;
     } catch (_) {
-      // no nodes drawn; the feed and the packets are unaffected
+      return false; // no nodes drawn; the feed and the packets are unaffected
     } finally {
       api.close();
     }
@@ -493,7 +495,7 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
     LiveMapFocus.request(LatLng(p.lat, p.lon), 12);
   }
 
-  Future<void> _loadObservers() async {
+  Future<bool> _loadObservers() async {
     final api = nodesApiFactory(widget.region.url);
     try {
       final page = await api.observers();
@@ -504,8 +506,9 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
       }
       if (mounted) _publishPositions();
       _moveToObserver();
+      return true;
     } catch (_) {
-      // Observers without positions are simply not drawn; the feed still lists who heard each packet.
+      return false; // observers without positions are simply not drawn; the feed still lists who heard each packet
     } finally {
       api.close();
     }

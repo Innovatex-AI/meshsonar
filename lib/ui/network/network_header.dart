@@ -14,6 +14,8 @@
 //   when the server has no pulse read or nothing changed in the window. Push for pulse events is AZ-3.8 (not here).
 // - NetworkSummaryLine reads GET /v1/summary (falls back to region-overview) and shows the figures it has; nothing on
 //   an error (the sections below show their own states).
+import 'dart:async' show unawaited;
+
 import 'package:flutter/material.dart';
 
 import '../../core/network_request.dart';
@@ -27,6 +29,7 @@ import '../../core/time_format.dart' show relativeTime;
 import '../region/region_common.dart' show groupInt;
 import '../shell/shell_controller.dart' show ShellController;
 import '../theme.dart';
+import 'retry_missing.dart';
 import '../design/adaptive_tiles.dart';
 
 /// The pulse chip's states (network-pulse-plan section 4).
@@ -67,19 +70,37 @@ class PulseChip extends StatefulWidget {
   State<PulseChip> createState() => _PulseChipState();
 }
 
-class _PulseChipState extends State<PulseChip> {
+class _PulseChipState extends State<PulseChip> with RetryMissing {
   late Future<(NetworkRead<List<PulseEvent>>?, NetworkRead<NetworkSummary>?)> _f;
 
   @override
   void initState() {
     super.initState();
-    _f = _load();
+    _start();
   }
 
   @override
   void didUpdateWidget(PulseChip old) {
     super.didUpdateWidget(old);
-    if (old.baseUrl != widget.baseUrl) _f = _load();
+    if (old.baseUrl != widget.baseUrl) _start();
+  }
+
+  /// Reads the pulse, and again while no live answer came: the chip hides until there is one.
+  void _start() {
+    final url = widget.baseUrl;
+    var first = true;
+    unawaited(untilLoaded(() async {
+      if (url != widget.baseUrl) return true; // another region has its own round
+      final f = _load();
+      if (first) {
+        first = false;
+        _f = f;
+      } else {
+        setState(() => _f = f);
+      }
+      final pulse = (await f).$1;
+      return pulse != null && pulse.offlineAsOf == null;
+    }));
   }
 
   Future<(NetworkRead<List<PulseEvent>>?, NetworkRead<NetworkSummary>?)> _load() async {
@@ -403,56 +424,64 @@ class WhatChangedCard extends StatefulWidget {
   State<WhatChangedCard> createState() => _WhatChangedCardState();
 }
 
-class _WhatChangedCardState extends State<WhatChangedCard> {
-  late Future<NetworkRead<List<PulseEvent>>?> _f;
+class _WhatChangedCardState extends State<WhatChangedCard> with RetryMissing {
+  NetworkRead<List<PulseEvent>>? _r;
 
   @override
   void initState() {
     super.initState();
-    _f = _load();
+    _start();
   }
 
   @override
   void didUpdateWidget(WhatChangedCard old) {
     super.didUpdateWidget(old);
-    if (old.baseUrl != widget.baseUrl) _f = _load();
+    if (old.baseUrl == widget.baseUrl) return;
+    _r = null;
+    _start();
   }
 
-  Future<NetworkRead<List<PulseEvent>>?> _load() async {
-    final api = networkApiFactory(widget.baseUrl);
+  void _start() {
+    final base = widget.baseUrl;
+    unawaited(untilLoaded(() => _load(base)));
+  }
+
+  /// True when [base] answered, or when the page has moved on to another region meanwhile.
+  Future<bool> _load(String base) async {
+    if (base != widget.baseUrl) return true;
+    final api = networkApiFactory(base);
     try {
-      return await api.pulse(state: 'all');
+      final r = await api.pulse(state: 'all');
+      if (mounted && base == widget.baseUrl) setState(() => _r = r);
+      return r?.offlineAsOf == null; // a saved copy shows, and the fresh one is still asked for
     } catch (_) {
-      return null;
+      return false;
     } finally {
       api.close();
     }
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<NetworkRead<List<PulseEvent>>?>(
-        future: _f,
-        builder: (context, snap) {
-          final r = snap.data;
-          final items = r == null ? const <PulseEvent>[] : newestPulse(r.data);
-          if (items.isEmpty) return const SizedBox.shrink(key: Key('what-changed-hidden'));
-          final t = Theme.of(context);
-          return Card(
-            key: const Key('what-changed'),
-            margin: const EdgeInsets.only(bottom: 12),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Semantics(header: true, child: Text('What changed', style: t.textTheme.titleMedium)),
-                if (r!.offlineAsOf != null)
-                  Text(asOfLabel(r.offlineAsOf!, DateTime.now().toUtc(), offline: true),
-                      style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-                for (final e in items) _PulseTile(e, showState: true),
-              ]),
-            ),
-          );
-        },
-      );
+  Widget build(BuildContext context) {
+    final r = _r;
+    final items = r == null ? const <PulseEvent>[] : newestPulse(r.data);
+    if (items.isEmpty) return const SizedBox.shrink(key: Key('what-changed-hidden'));
+    final t = Theme.of(context);
+    return Card(
+      key: const Key('what-changed'),
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Semantics(header: true, child: Text('What changed', style: t.textTheme.titleMedium)),
+          if (r!.offlineAsOf != null)
+            Text(asOfLabel(r.offlineAsOf!, DateTime.now().toUtc(), offline: true),
+                style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+          for (final e in items) _PulseTile(e, showState: true),
+        ]),
+      ),
+    );
+  }
 }
 
 class NetworkSummaryLine extends StatefulWidget {
@@ -464,27 +493,38 @@ class NetworkSummaryLine extends StatefulWidget {
   State<NetworkSummaryLine> createState() => _NetworkSummaryLineState();
 }
 
-class _NetworkSummaryLineState extends State<NetworkSummaryLine> {
-  late Future<NetworkRead<NetworkSummary>?> _f;
+class _NetworkSummaryLineState extends State<NetworkSummaryLine> with RetryMissing {
+  NetworkRead<NetworkSummary>? _r;
 
   @override
   void initState() {
     super.initState();
-    _f = _load();
+    _start();
   }
 
   @override
   void didUpdateWidget(NetworkSummaryLine old) {
     super.didUpdateWidget(old);
-    if (old.baseUrl != widget.baseUrl) _f = _load();
+    if (old.baseUrl == widget.baseUrl) return;
+    _r = null;
+    _start();
   }
 
-  Future<NetworkRead<NetworkSummary>?> _load() async {
-    final api = networkApiFactory(widget.baseUrl);
+  void _start() {
+    final base = widget.baseUrl;
+    unawaited(untilLoaded(() => _load(base)));
+  }
+
+  /// True when [base] answered, or when the page has moved on to another region meanwhile.
+  Future<bool> _load(String base) async {
+    if (base != widget.baseUrl) return true;
+    final api = networkApiFactory(base);
     try {
-      return await api.summary();
+      final r = await api.summary();
+      if (mounted && base == widget.baseUrl) setState(() => _r = r);
+      return r.offlineAsOf == null; // a saved copy shows, and the fresh one is still asked for
     } catch (_) {
-      return null;
+      return false;
     } finally {
       api.close();
     }
@@ -501,22 +541,19 @@ class _NetworkSummaryLineState extends State<NetworkSummaryLine> {
       ];
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<NetworkRead<NetworkSummary>?>(
-        future: _f,
-        builder: (context, snap) {
-          final r = snap.data;
-          final parts = r == null ? const <String>[] : partsOf(r.data);
-          if (parts.isEmpty) return const SizedBox.shrink(key: Key('network-summary-hidden'));
-          final t = Theme.of(context);
-          final asOf = r!.offlineAsOf;
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-            child: Text(
-              [...parts, if (asOf != null) asOfLabel(asOf, widget.now().toUtc(), offline: true)].join(' · '),
-              key: const Key('network-summary'),
-              style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
-            ),
-          );
-        },
-      );
+  Widget build(BuildContext context) {
+    final r = _r;
+    final parts = r == null ? const <String>[] : partsOf(r.data);
+    if (parts.isEmpty) return const SizedBox.shrink(key: Key('network-summary-hidden'));
+    final t = Theme.of(context);
+    final asOf = r!.offlineAsOf;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      child: Text(
+        [...parts, if (asOf != null) asOfLabel(asOf, widget.now().toUtc(), offline: true)].join(' · '),
+        key: const Key('network-summary'),
+        style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
+      ),
+    );
+  }
 }

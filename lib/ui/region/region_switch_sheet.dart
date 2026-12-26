@@ -67,7 +67,7 @@ Future<void> showNearestRegionsSheet(BuildContext context) {
               const Padding(
                   key: Key('nearest-regions-empty'),
                   padding: EdgeInsets.all(12),
-                  child: Text('No regions loaded yet. Connect to the internet once and they will be remembered.')),
+                  child: Text('No regions loaded yet. The list loads as soon as the phone is online.')),
             for (final r in near)
               AppListTile(
                 key: Key('nearest-region-${r.code}'),

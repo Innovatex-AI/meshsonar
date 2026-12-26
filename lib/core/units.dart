@@ -312,7 +312,7 @@ class Units {
   /// A short length such as GPS accuracy or "move N more": whole metres or whole feet, never switching to km/mi.
   String shortLength(double metres) {
     final m = metres.isFinite ? metres : 0.0;
-    return distanceImperial ? '${(m / metresPerFoot).round()} ft' : '${m.round()} m';
+    return distanceImperial ? '${_group((m / metresPerFoot).round())} ft' : '${_group(m.round())} m';
   }
 
   /// A fixed limit named in a message that is made without knowing the person's units: "25 miles or 40 km".
@@ -427,7 +427,7 @@ class Units {
 
   /// Antenna height / elevation: metres (up to 2 decimals, trimmed) or whole feet.
   String height(double metres) =>
-      heightImperial ? '${(metres / metresPerFoot).round()} ft' : '${_trim(metres, 2)} m';
+      heightImperial ? '${_group((metres / metresPerFoot).round())} ft' : '${_trim(metres, 2)} m';
 
   /// The height as the plain number a text field shows in this system.
   String heightNumber(double metres) => heightImperial ? '${(metres / metresPerFoot).round()}' : _trim(metres, 2);
@@ -499,7 +499,7 @@ class Units {
     if (!distanceImperial) return '$metres m';
     final ft = metres / metresPerFoot;
     final snapped = ft < 1000 ? (ft / 10).round() * 10 : (ft / 100).round() * 100;
-    return '$snapped ft';
+    return '${_group(snapped)} ft';
   }
 
   /// The slider's label for a stored minimum distance: the label of the stop the slider sits on, so a chip that quotes the

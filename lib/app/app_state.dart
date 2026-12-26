@@ -944,7 +944,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   }
 
   /// Decoded coverage tiles, shared by every map of the app.
-  CoverageTileStore get coverageTiles => _tileStore ??= CoverageTileStore(coverageV2Client, disk: coverageTileDiskCache)..onOfflineChanged = notifyListeners;
+  CoverageTileStore get coverageTiles => _tileStore ??= CoverageTileStore(coverageV2Client, disk: coverageTileDiskCache)..onOfflineChanged = _onTilesOfflineChanged;
 
   CoverageMeta? _coverageMetaV2;
 
@@ -1434,6 +1434,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     await _regionIndexService.refresh();
     final regionErr = _regionIndexService.lastError;
     if (regionErr != null) diagnostics.add('Fetching regions-index failed: $regionErr');
+    _retryEmptyRegionIndex();
     // The index may have just changed (first fetch, or a different index than the cache): re-check the best fix.
     final best = _phoneFix?.fix ?? _lastRegionFix;
     if (best != null) _updateRegion(best, live: false);
@@ -1790,6 +1791,51 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       for (final r in regions.values) sync.syncRoster(baseUrl: _rosterBase(r), slug: r.slug, trigger: trigger),
       if (server != null && server.host.isNotEmpty) _syncNetworkWithCapability(sync, server, trigger),
     ]);
+    _retryFailedRosters();
+  }
+
+  Timer? _rosterRetry;
+
+  /// Counts the times the connection came back after something had failed. The map asks again for its layers that failed.
+  int get connectionReturned => _connectionReturned;
+  int _connectionReturned = 0;
+
+  /// A roster that failed is asked for again when its wait is over (30 s, doubling), without a tap or a region change: a
+  /// phone driven into a new region through a dead spot kept a map without repeaters.
+  void _retryFailedRosters() {
+    _rosterRetry?.cancel();
+    _rosterRetry = null;
+    final sync = services.repeaterSync;
+    if (!retryAfterFailure || sync == null) return;
+    Duration? wait;
+    for (final slug in {_currentRegion?.slug, viewingRegion?.slug}.nonNulls) {
+      final w = sync.rosterRetryIn(slug);
+      if (w != null && (wait == null || w < wait)) wait = w;
+    }
+    if (wait == null) return;
+    _rosterRetry = Timer(wait + const Duration(milliseconds: 100), () {
+      // Behind, nothing is asked; coming back to the front asks.
+      if (AppForeground.inForeground) unawaited(_syncFailedRosters(SyncTrigger.view));
+    });
+  }
+
+  Future<void> _syncFailedRosters(SyncTrigger trigger) async {
+    final sync = services.repeaterSync;
+    bool failing() => sync != null && {_currentRegion?.slug, viewingRegion?.slug}.nonNulls.any((s) => sync.rosterError(s) != null);
+    if (!failing()) return;
+    await syncRepeaterLists(trigger);
+    if (failing()) return;
+    _connectionReturned++;
+    notifyListeners();
+  }
+
+  /// The coverage tiles lost or regained the server. Regained: whatever else failed meanwhile is asked for at once.
+  void _onTilesOfflineChanged() {
+    if (_tileStore?.offline == false) {
+      _connectionReturned++;
+      unawaited(_syncFailedRosters(SyncTrigger.force));
+    }
+    notifyListeners();
   }
 
   /// The network list, after the site config answered (it says whether `?updated_since=` deltas exist), but never
@@ -1823,6 +1869,34 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   @visibleForTesting
   void debugOnBackground() => _onForeground(false);
 
+  Timer? _regionRetry;
+
+  /// False after dispose (a fetch still under way must not start another timer), and in tests, which must end with no timer.
+  @visibleForTesting
+  bool retryAfterFailure = true;
+
+  /// How often a phone that has never held a region list (first start without internet) asks for it again.
+  static const Duration emptyRegionRetry = Duration(seconds: 30);
+
+  /// Without a region list there is no map, no repeater and no region to pick, and it was asked for only at launch and on
+  /// coming back to the front: a phone that found its internet meanwhile stayed empty. While nothing has loaded, ask again
+  /// every [emptyRegionRetry]; after an answer that was an error, not before the server's pause is over.
+  void _retryEmptyRegionIndex() {
+    _regionRetry?.cancel();
+    _regionRetry = null;
+    if (!retryAfterFailure || regionIndexLoaded || _regionIndexService.lastError == null) return;
+    var wait = emptyRegionRetry;
+    final until = _regionIndexService.backoffUntil;
+    if (_regionIndexService.lastErrorStatus != null && until != null) {
+      final left = until.difference(services.clock());
+      if (left > wait) wait = left;
+    }
+    _regionRetry = Timer(wait, () {
+      // Behind, nothing is asked; coming back to the front asks at once.
+      if (AppForeground.inForeground) unawaited(refreshRegionIndex());
+    });
+  }
+
   void _onForeground(bool fg) {
     if (fg) unawaited(repeaterReadings.flush());
     AppForeground.set(fg); // the radio layer's safety poll and other pure-Dart cadences follow it (battery plan A7)
@@ -1839,7 +1913,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     if (_unsaved.isNotEmpty) unawaited(retryUnsaved());
     unawaited(_retryPendingUploads());
     unawaited(syncRepeaterLists(SyncTrigger.resume));
-    unawaited(_refreshRegionIndexIfDue());
+    unawaited(regionIndexLoaded || _regionIndexService.lastErrorStatus != null ? _refreshRegionIndexIfDue() : refreshRegionIndex());
   }
 
   /// How often a phone outside every known region asks the server for the region list again.
@@ -5152,6 +5226,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   @override
   void dispose() {
     _radioBatteryTimer?.cancel();
+    _regionRetry?.cancel();
+    retryAfterFailure = false;
+    _rosterRetry?.cancel();
     _tileStore?.onOfflineChanged = null;
     _radioProof?.dismiss(); // an unanswered "Is that you?" stops waiting
     removeListener(_meshTrackSync);

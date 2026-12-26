@@ -47,7 +47,7 @@ void main() {
     final imp = Units.imperial.minDistanceStops(metric);
     expect(imp.length, metric.length);
     expect(Units.imperial.sliderDistance(imp.first), '50 ft');
-    expect(Units.imperial.sliderDistance(imp.last), '1600 ft');
+    expect(Units.imperial.sliderDistance(imp.last), '1,600 ft');
     expect(Units.imperial.sliderDistance(100), '330 ft');
     expect(Units.metric.sliderDistance(100), '100 m');
     // the chip and the slider agree: a stored 100 m sits on the 300 ft stop

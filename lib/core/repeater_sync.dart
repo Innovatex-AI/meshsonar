@@ -465,6 +465,14 @@ class RepeaterSync {
     return Duration(seconds: s > 1800 ? 1800 : s);
   }
 
+  /// How long until [slug]'s failed roster may be asked for again; null when its last answer was good.
+  Duration? rosterRetryIn(String slug) {
+    final last = _rosterAttemptAt[slug], fails = _rosterFailures[slug] ?? 0;
+    if (last == null || fails == 0) return null;
+    final left = _rosterBackoff(fails) - clock().difference(last);
+    return left.isNegative ? Duration.zero : left;
+  }
+
   /// Whether a roster request for [slug] may go out now for [trigger].
   bool rosterDue(String slug, SyncTrigger trigger) {
     final now = clock();
@@ -480,9 +488,8 @@ class RepeaterSync {
       case SyncTrigger.resume:
       case SyncTrigger.view:
         if (last != null) {
-          if (now.difference(last) < rosterMinGap) return false;
-          if (fails > 0 && now.difference(last) < _rosterBackoff(fails)) return false;
-          return true;
+          // After a failure its own, shorter wait counts: ten minutes without repeaters is too long for a lost connection.
+          return now.difference(last) >= (fails > 0 ? _rosterBackoff(fails) : rosterMinGap);
         }
         final stored = _rosters[slug];
         return stored == null || now.difference(stored.checkedAt) >= rosterMinGap;

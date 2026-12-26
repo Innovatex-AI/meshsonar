@@ -448,6 +448,7 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
   MapFeedState _observersState = MapFeedState.idle;
   String? _observersSlug;
   int _observersSeq = 0;
+  int _connectionSeen = 0;
 
   /// Test seam: how a region's observers are fetched (the same client the Observers panel uses).
   Future<RegionObservers> Function(String baseUrl) observersFetcher = (b) async {
@@ -951,6 +952,15 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
       // On by default now (the definition): loaded for the first region too, not only after a change.
       if (_layerState.isOn('observers') || _layerState.isOn('phones')) unawaited(loadObservers());
       loadM3Data();
+    }
+
+    // The connection is back: the layers that failed without it are asked for again, those that loaded are not.
+    if (s.connectionReturned != _connectionSeen) {
+      _connectionSeen = s.connectionReturned;
+      bool failed(MapFeedState f) => f == MapFeedState.failed || f == MapFeedState.stale;
+      if (failed(_observersState)) unawaited(loadObservers(force: true));
+      if (failed(_estimatesState) && _m3On('estimated')) unawaited(loadEstimates(force: true));
+      if (failed(_graphState)) unawaited(loadLinkGraph(force: true));
     }
 
     _watchTiles();

@@ -565,14 +565,15 @@ class LiveMapController extends ChangeNotifier {
   }
 
   // ---- the latest packets (Round 2 N-U2)
-  /// True once [loadLatest] ran (it runs once per controller).
+  /// True once [loadLatest] got its answer (it is asked once per controller).
   bool latestLoaded = false;
   bool latestLoading = false;
 
   /// Live does not open empty: the latest [count] packets of the region, loaded ONCE when the map opens, listed under "Latest
   /// packets" (not animated). The last ten minutes first; a busy region that fills the page asks the last two minutes instead.
-  Future<void> loadLatest({int count = 20}) async {
-    if (latestLoaded || latestLoading) return;
+  /// False when the server did not answer: the caller may ask again.
+  Future<bool> loadLatest({int count = 20}) async {
+    if (latestLoaded || latestLoading) return latestLoaded;
     latestLoading = true;
     _notify();
     try {
@@ -583,13 +584,14 @@ class LiveMapController extends ChangeNotifier {
       for (final p in newest.take(count)) {
         _remember(p);
       }
+      latestLoaded = true;
     } catch (_) {
       // Nothing listed yet; the stream fills the feed as before.
     } finally {
-      latestLoaded = true;
       latestLoading = false;
       _notify();
     }
+    return latestLoaded;
   }
 
   @override
