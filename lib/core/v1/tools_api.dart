@@ -158,6 +158,13 @@ class TraceHop {
   /// The named repeater, else the only one of this region that fits.
   ToolNode? get best => node ?? (candidates.length == 1 && candidatesTotal <= 1 ? candidates.single : null);
 
+  /// A hop several repeaters fit, in few words for a map; null when it has one name or none.
+  String? get unsure {
+    if (best != null || confidence != HopConfidence.ambiguous) return null;
+    final n = candidatesTotal > candidates.length ? candidatesTotal : candidates.length;
+    return n > 1 ? 'one of $n repeaters' : 'Unclear which repeater';
+  }
+
   /// What this hop is called: core/hop_words.dart.
   String get words => hopWords(name: node?.label, sure: confidence != HopConfidence.likely, candidates: candidates.map((c) => c.label), total: candidatesTotal == 0 ? null : candidatesTotal);
 

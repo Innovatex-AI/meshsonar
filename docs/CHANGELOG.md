@@ -3,6 +3,12 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.26+160] — 2026-12-26 — Trace viewer hops, singular words
+
+- **Trace viewer:** a hop that several repeaters fit is "one of 3 repeaters" on the map. It carried the name of the nearest one while the list below named all.
+- "1 packet", "1 repeater", "1 cell" where the app wrote "1 packets", "1 repeaters", "1 cells" (Overview, Live map, records, leaderboard, My repeaters).
+- Node list check: its days read "Nov 27", not "2026-11-27".
+
 ## [1.0.26+159] — 2026-12-26 — Channels by name, kept messages, trace maps
 
 - **Chats, filter menu: Sort channels by name.** Public first, then A to Z; the phone remembers it. Off, the newest message comes first as before.

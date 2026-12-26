@@ -97,6 +97,21 @@ void main() {
       expect(s.unplaced.map((h) => h.n), [3]);
     });
 
+    test('a hop several repeaters fit is never called by the name of one of them', () {
+      TraceHop hop(List<String> names, [int? total]) => TraceHop.tryParse({
+            'prefix': '3f',
+            'confidence': 'ambiguous',
+            'node': null,
+            'candidates': [for (final (i, n) in names.indexed) {'node': {'key': '3f${'$i' * 62}', 'name': n}}],
+            'candidatesTotal': total ?? names.length,
+          }, 0)!;
+      String onMap(TraceHop h) => toolPathSpec([const ToolHopInput(prefix: 'c4'), ToolHopInput(prefix: h.prefix, node: h.best, sure: false, unsure: h.unsure)], nodes).hops.last.name;
+      expect(onMap(hop(['Three-F', 'Room'])), 'one of 2 repeaters');
+      expect(onMap(hop(['Three-F', 'Room'], 5)), 'one of 5 repeaters');
+      expect(onMap(hop([], 0)), 'Unclear which repeater');
+      expect(onMap(hop(['Three-F'])), 'Three-F');
+    });
+
     test('a hop the server is not sure of is likely; the link to it is dashed', () {
       final s = toolPathSpec([
         ToolHopInput(prefix: 'a1', node: const ToolNode(key: kA1, name: 'A'), sure: true),
