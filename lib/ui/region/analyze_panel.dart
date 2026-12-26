@@ -868,7 +868,8 @@ class _TrafficBody extends StatelessWidget {
         if (hops.isNotEmpty) ...[
           const _H3('Hops per packet'),
           for (final h in hops)
-            _BarRow('${h.hops} ${h.hops == 1 ? 'hop' : 'hops'}', h.n.toDouble(), hopMax.toDouble(), formatInt(h.n)),
+            // The server counts 16 and more as 16.
+            _BarRow('${h.hops == 16 && h == hops.last ? '16+' : h.hops} ${h.hops == 1 ? 'hop' : 'hops'}', h.n.toDouble(), hopMax.toDouble(), formatInt(h.n)),
         ],
         if (snr.isNotEmpty) ...[
           const _H3('SNR of received packets (dB)'),

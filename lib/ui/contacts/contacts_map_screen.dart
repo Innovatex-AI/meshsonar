@@ -231,7 +231,7 @@ class _ContactsMapScreenState extends State<ContactsMapScreen> {
   }
 
   Future<void> _open(BuildContext context, Contact c) async {
-    final heardMs = c.lastHeardMs ?? (c.lastAdvertTs == null ? null : c.lastAdvertTs! * 1000);
+    final heardMs = c.heardAtMs;
     final heard = heardMs == null ? 'Not heard yet' : 'Heard ${tf.relativeTime(DateTime.fromMillisecondsSinceEpoch(heardMs))}';
     final canMessage = widget.onMessage != null && (c.type == ContactType.companion || c.type == ContactType.room);
     // A repeater or a sensor has one thing to open: no list with one line in it.
