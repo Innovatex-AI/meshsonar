@@ -14,6 +14,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
   ("2, 10 · Name"), and no name covers another. These maps now draw a route the way every packet path is drawn.
 - The folded panel of a tapped repeater shows more of its name beside "19 cells"; it was cut to "OH.DEL.…". Open, the panel gives the name in full.
 - Network explorer: the sheet behind the green check is as tall as its two lines, not half the page.
+- "New messages" in a chat stays on one line; its line of a third of the width broke it in two.
 
 ## [1.0.26+158] — 2026-12-26 — Path numbers, contact rules
 

@@ -1214,16 +1214,18 @@ class NewMessagesLine extends StatelessWidget {
       child: Padding(
         key: const Key('unread-marker'),
         padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin, vertical: Gap.s),
-        child: Row(children: [
+        // The words take the width they need, up to most of the line; a third of it broke them in two.
+        child: LayoutBuilder(builder: (context, box) => Row(children: [
           Expanded(child: Container(height: 1, color: c.accent)),
-          Flexible(
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: box.maxWidth * 0.8),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: Gap.s),
               child: Text('New messages', textAlign: TextAlign.center, style: AppType.footnote.copyWith(color: c.accent, fontWeight: FontWeight.w700)),
             ),
           ),
           Expanded(child: Container(height: 1, color: c.accent)),
-        ]),
+        ])),
       ),
     );
   }
