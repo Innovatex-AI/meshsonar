@@ -706,6 +706,26 @@ void main() {
       await big.close();
     });
 
+    test('firmware without regions says so: no region named after its answer', () async {
+      final r = await rig(setup: (rep) => rep.unknownCommands.add('region'));
+      final lacks = throwsA(isA<AdminException>().having((e) => e.message, 'message', 'Its firmware does not have this.'));
+      await expectLater(r.session.readRegions(), lacks);
+      expect(r.rep.received, ['region'], reason: 'nothing more is asked');
+      await expectLater(r.session.readDefaultRegion(), lacks);
+      await r.close();
+      final noList = await rig(setup: (rep) {
+        rep.unknownCommands.add('region list');
+        for (var i = 0; i < 30; i++) {
+          rep.regions.add(FakeRegion('region-number-$i', '*', true));
+        }
+      });
+      final info = await noList.session.readRegions();
+      expect(info.truncated, isTrue);
+      expect(info.nodes.map((n) => n.name).take(3), ['*', 'cmh', 'region-number-0']);
+      expect(info.nodes.map((n) => n.name), everyElement(anyOf('*', 'cmh', matches(r'^region-number-\d+$'))));
+      await noList.close();
+    });
+
     test('default region must already exist: a typo does not create a region (the firmware would)', () async {
       final r = await rig();
       final info = await r.session.readRegions();

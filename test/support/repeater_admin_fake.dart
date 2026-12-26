@@ -40,8 +40,8 @@ class FakeAdminRepeater {
 
   /// MeshCore 1.19: '' = no read-only logins, and where announces take their position from. Null = older firmware.
   String? roPassword, advertLoc;
-  /// Settings its firmware is too old for.
-  final Set<String> unknownSettings = {};
+  /// Settings and commands its firmware is too old for.
+  final Set<String> unknownSettings = {}, unknownCommands = {};
   bool inRange = true;
   bool poweredOff = false;
   bool isObserver = false;
@@ -310,6 +310,7 @@ class FakeAdminRepeater {
   }
 
   String? _handle(String client, String c) {
+    if (unknownCommands.any(c.startsWith)) return 'Unknown command';
     if (_regionLoad) {
       if (c.trim().isEmpty) {
         _regionLoad = false;

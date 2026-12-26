@@ -917,11 +917,15 @@ class RepeaterAdminSession {
   Future<RepeaterRegions> readRegions() async {
     _requireAdmin();
     final tree = await _cli('region', idempotent: true);
+    if (_lacks(tree)) throw _noRegions;
     final home = _regionValue(await _cli('region home', idempotent: true), 'home is ');
     final def = _regionValue(await _cli('region default', idempotent: true), 'default scope is ');
     final cut = tree.length >= 150; // replies are cut near 160 characters, tag included
     if (!cut) return RepeaterRegions(parseRegionTree(tree), home, def);
-    final allowed = parseReply(await _cli('region list allowed', idempotent: true)).text;
+    final list = await _cli('region list allowed', idempotent: true);
+    // No list on this firmware: the regions that came whole.
+    if (_lacks(list)) return RepeaterRegions(parseRegionTree(tree.substring(0, math.max(0, tree.lastIndexOf('\n')))), home, def, truncated: true);
+    final allowed = parseReply(list).text;
     final denied = parseReply(await _cli('region list denied', idempotent: true)).text;
     final nodes = <RepeaterRegionNode>[
       for (final n in _names(allowed)) RepeaterRegionNode(n, 0, true),
@@ -931,6 +935,9 @@ class RepeaterAdminSession {
   }
 
   static List<String> _names(String list) => list == '-none-' ? const [] : [for (final n in list.split(',')) if (n.trim().isNotEmpty) n.trim()];
+
+  static bool _lacks(String reply) => const {ReplyKind.unsupported, ReplyKind.error}.contains(parseReply(reply).kind);
+  static const _noRegions = AdminException(AdminErrorKind.refused, 'Its firmware does not have this.');
 
   static String? _regionValue(String reply, String marker) {
     final i = reply.indexOf(marker);
@@ -1263,7 +1270,9 @@ class RepeaterAdminSession {
   /// The region its own adverts and floods carry; null when it has none.
   Future<String?> readDefaultRegion() async {
     _requireAdmin();
-    return _regionValue(await _cli('region default', idempotent: true), 'default scope is ');
+    final reply = await _cli('region default', idempotent: true);
+    if (_lacks(reply)) throw _noRegions;
+    return _regionValue(reply, 'default scope is ');
   }
 
   /// Sets it, or clears it when [name] is empty. A repeater adds a region it does not have yet.
