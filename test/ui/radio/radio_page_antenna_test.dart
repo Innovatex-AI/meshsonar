@@ -60,4 +60,33 @@ void main() {
     dismissAppToast();
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('switching "Add new contacts automatically" tells the contact book to read the rule again; a name does not', (tester) async {
+    addTearDown(dismissAppToast);
+    final h = Harness();
+    await h.state.init();
+    var asked = 0;
+    h.state.onContactRulesChanged = () async => asked++;
+    final host = FakeToolsHost()..toolsValue = RadioTools(DeviceRadioFake(), testArbiter());
+    tester.view.physicalSize = const Size(390 * 3, 3600 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(AppScope(
+      state: h.state,
+      child: MaterialApp(theme: meshSonarTheme(Brightness.light), home: ToolsHostScope(host: host, child: const RadioPage())),
+    ));
+    await wait(tester);
+    await tester.enterText(find.byKey(const Key('setup-name-field')), 'INNOVATEX');
+    await tester.pump();
+    await saveDraft(tester);
+    await wait(tester);
+    expect(asked, 0);
+    await tester.tap(find.byKey(const Key('row-autoadd-all-switch')));
+    await tester.pump();
+    await saveDraft(tester);
+    await wait(tester);
+    expect(asked, 1);
+    dismissAppToast();
+    await tester.pumpWidget(const SizedBox());
+  });
 }

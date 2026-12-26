@@ -3,10 +3,11 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [1.0.26+158] — 2026-12-26 — Path numbers
+## [1.0.26+158] — 2026-12-26 — Path numbers, contact rules
 
 - **Path numbers read clearly on every color:** white or near black, whichever is at least 4.5 to 1. A stop's number is in the text color inside its
   colored ring. The path numbers also come with the website's map definition, so 156 and 157 show them once the site has it; the ring numbers need this build.
+- Contacts no longer says your radio saves everyone it hears after you switched that off in Radio settings. The offer stayed until the next connect.
 - The button of the picked path stands clear of the row's faded edge, and the key no longer speaks of lines on a map that has none.
 
 ## [1.0.26+157] — 2026-12-26 — One count of pings, planner, drive page

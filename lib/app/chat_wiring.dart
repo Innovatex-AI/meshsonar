@@ -118,6 +118,7 @@ class ChatWiring {
     // it comes off. A person who joins the same channel keeps it.
     app.onDriveChannelAdded = ctl.admin.wardriveAdded;
     app.onDriveChannelRemoved = ctl.admin.syncFromRadio;
+    app.onContactRulesChanged = service.contacts.loadPolicy;
     ctl.admin.onJoined = app.leftovers.keepChannel;
 
     // Rooms logged in on a radio are logged in again when the link to it returns (messaging plan r2, 4.7 rule 3).
@@ -154,6 +155,7 @@ class ChatWiring {
     _app?.privateChannelKeys = null;
     _app
       ?..onTxPing = null
+      ..onContactRulesChanged = null
       ..onDriveChannelAdded = null
       ..onDriveChannelRemoved = null;
     _app = null;

@@ -591,6 +591,14 @@ void main() {
       expect(cm.policyPromptAnswer, 'keep');
     });
 
+    test('the offer goes when Radio settings switched it on the radio itself', () async {
+      await attachAndSync();
+      expect(cm.shouldOfferAskFirst, isTrue);
+      port.policy = port.policy.copyWith(askBeforeAdding: true);
+      await cm.loadPolicy();
+      expect(cm.shouldOfferAskFirst, isFalse);
+    });
+
     test('no offer when the radio already asks, or does not say', () async {
       port.policy = const ContactPolicy(askBeforeAdding: true);
       await attachAndSync();
