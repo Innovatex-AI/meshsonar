@@ -120,6 +120,29 @@ void main() {
     await drain(tester);
   });
 
+  testWidgets('a spot added while the page is open becomes its spot, and "the other spot" is never the same one', (tester) async {
+    phone(tester);
+    final h = Harness();
+    h.client.planVerifyResult = _verify();
+    final st = await openPlanner(tester, h);
+    final c = st.controller!;
+    final a = c.addNode(name: 'Hilltop', lat: _a.lat, lon: _a.lon);
+    await _coverage(tester, st);
+    await _estimate(tester);
+    await settle(tester);
+    final b = offsetM(_a, 0, 3000);
+    final barn = c.addNode(name: 'Barn', lat: b.lat, lon: b.lon);
+    st.selectNodeForTest(barn.id);
+    await settle(tester);
+    expect(find.byKey(Key('coverage-node-${barn.id}')), findsOneWidget);
+    expect(find.text('Estimate coverage'), findsOneWidget);
+    expect(find.byKey(const Key('coverage-run-all')), findsNothing, reason: 'only this spot is left: the button above does it');
+    c.updateNode(a.id, (n) => n.copyWith(heightM: 30));
+    await settle(tester);
+    expect(find.text('Estimate every spot'), findsOneWidget);
+    await drain(tester);
+  });
+
   testWidgets('Estimate every node, colour by sites, the union card and "how many repeaters see this spot"', (tester) async {
     phone(tester);
     final h = Harness();

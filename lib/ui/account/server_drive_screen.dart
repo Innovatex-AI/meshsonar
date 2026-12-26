@@ -173,7 +173,7 @@ class _ServerDriveScreenState extends State<ServerDriveScreen> {
             final dim = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
             const tap = Size(48, 48);
             return ListView(key: const Key('server-drive-screen'), padding: const EdgeInsets.all(Gap.l), children: [
-              if (pings.isNotEmpty) SizedBox(height: 240, child: ClipRRect(borderRadius: BorderRadius.circular(Corners.card), child: DriveDetailMap(pings: pings, showZones: false))),
+              if (pings.isNotEmpty) DriveDetailMap(pings: pings, height: 240, showZones: false),
               const SizedBox(height: Gap.m),
               Text(
                 _span(x.startedAt, x.endedAt),

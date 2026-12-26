@@ -28,9 +28,16 @@ String driveCountsLine(AppState s) {
 
 String packetsHeard(int n) => '$n ${n == 1 ? 'packet' : 'packets'} heard';
 
-/// What the Ping log holds: "3 pings, 2 packets heard". The same pings as [driveCountsLine], and what was only overheard.
-String pingLogLine(AppState s) {
-  final sent = s.txPingCount, other = s.pingCount - sent;
-  if (s.pingCount == 0) return 'No pings yet';
-  return [if (sent > 0) '$sent ${sent == 1 ? 'ping' : 'pings'}', if (other > 0) packetsHeard(other)].join(', ');
+/// What a list of a drive's records holds: "3 pings, 2 packets heard". The same pings as [driveCountsLine], and what was only
+/// overheard.
+String pingsAndPackets(int sent, int overheard) {
+  if (sent + overheard == 0) return 'No pings yet';
+  return [if (sent > 0) '$sent ${sent == 1 ? 'ping' : 'pings'}', if (overheard > 0) packetsHeard(overheard)].join(', ');
 }
+
+String pingsAndPacketsOf(Iterable<DrivePing> all) {
+  final sent = all.where((p) => p.kind == PingKind.tx).length;
+  return pingsAndPackets(sent, all.length - sent);
+}
+
+String pingLogLine(AppState s) => pingsAndPackets(s.txPingCount, s.pingCount - s.txPingCount);

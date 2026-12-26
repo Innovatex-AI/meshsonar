@@ -4,8 +4,10 @@
 import 'package:flutter/material.dart';
 
 import '../app/app_state.dart';
+import '../core/heard.dart' show RepeaterLookup;
 import '../core/api.dart';
 import '../core/model.dart';
+import 'drive/drive_counts.dart' show pingsAndPacketsOf;
 import '../core/time_format.dart' as tf;
 import 'app.dart';
 import 'drive/drive_timing_card.dart';
@@ -132,28 +134,23 @@ class _DriveDetailScreenState extends State<DriveDetailScreen> {
                     SliverToBoxAdapter(
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(Corners.card),
-                          child: SizedBox(
-                            height: 300,
-                            child: DriveDetailMap(key: const Key('detail-map'), pings: pings),
-                          ),
-                        ),
+                        child: DriveDetailMap(key: const Key('detail-map'), pings: pings, height: 300),
                       ),
                     ),
                     SliverToBoxAdapter(child: _Header(summary: summary, label: label, stats: st)),
                     SliverToBoxAdapter(child: _UploadLine(summary: summary)),
                     SliverToBoxAdapter(child: _Actions(summary: summary)),
                     SliverToBoxAdapter(child: _StatsGrid(stats: st)),
-                    SliverToBoxAdapter(child: DriveTimingCard(state: s, sessionId: ses.id)),
+                    SliverToBoxAdapter(child: DriveTimingCard(state: s, sessionId: ses.id, noAnswer: summary.noAnswerCount)),
                     if (st.repeaters.isNotEmpty) SliverToBoxAdapter(child: _Repeaters(stats: st)),
                     SliverToBoxAdapter(
-                      child: _SectionTitle('Pings', trailing: '${pings.length}'),
+                      child: _SectionTitle('Ping log', trailing: pingsAndPacketsOf(pings)),
                     ),
                     SliverList.builder(
                       itemCount: shown.length,
                       itemBuilder: (context, i) => _PingRow(
                         ping: shown[i],
+                        lookup: s.lookup,
                         onTap: () => showPingDetail(context, ping: shown[i], lookup: s.lookup, onRepeaterTap: openRepeater),
                       ),
                     ),
@@ -166,7 +163,7 @@ class _DriveDetailScreenState extends State<DriveDetailScreen> {
                             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                             onPressed: () => openPingLog(context, sessionId: ses.id),
                             icon: const Icon(Icons.list_alt),
-                            label: Text('All ${pings.length} ping${pings.length == 1 ? '' : 's'}'),
+                            label: const Text('Show all'),
                           ),
                         ),
                       ),
@@ -390,12 +387,9 @@ class _SectionTitle extends StatelessWidget {
     final t = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
-      child: Row(children: [
-        Flexible(child: Text(text, style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
-        if (trailing != null) ...[
-          const SizedBox(width: 8),
-          Text(trailing!, style: t.textTheme.titleMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-        ],
+      child: Wrap(spacing: 8, children: [
+        Text(text, style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+        if (trailing != null) Text(trailing!, style: t.textTheme.titleMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
       ]),
     );
   }
@@ -444,23 +438,25 @@ class _Repeaters extends StatelessWidget {
   }
 }
 
-/// One line per ping (Round 5 D-12): dot, time, "1 repeater · Strong" (or "Heard nothing"), chevron. Tap opens the ping.
+/// One line per ping (Round 5 D-12): dot, time, "Scooter · Good", "3 repeaters · Good" (or "Heard nothing"), chevron. Tap opens the ping.
 class _PingRow extends StatelessWidget {
   final DrivePing ping;
+  final RepeaterLookup lookup;
   final VoidCallback onTap;
-  const _PingRow({required this.ping, required this.onTap});
+  const _PingRow({required this.ping, required this.lookup, required this.onTap});
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final nothing = ping.heardNothing;
     final rx = ping.kind == PingKind.rx;
     final snr = bestSnr(ping);
-    final n = repeatersHeard(ping).length;
+    final heard = repeatersHeard(ping);
+    final who = heard.length == 1 ? lookup.resolve(heard.first).label : '${heard.length} repeaters';
     final title = rx
         ? 'Heard a packet'
         : nothing
             ? 'Heard nothing'
-            : '$n repeater${n == 1 ? '' : 's'}${snr == null ? '' : ' · ${signalWord(snr)}'}';
+            : '$who${snr == null ? '' : ' · ${signalWord(snr)}'}';
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
       child: Material(

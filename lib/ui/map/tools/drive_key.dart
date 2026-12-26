@@ -29,7 +29,10 @@ class DriveKey extends StatelessWidget {
 
   /// The definition to read; null = the active one.
   final MapDefinition? definition;
-  const DriveKey({super.key, this.dots = true, this.hiddenPart = false, this.zones = 0, this.outlined = true, this.definition});
+
+  /// One line under a map, wrapping when it must. A card on a small map hid the pings behind it.
+  final bool below;
+  const DriveKey({super.key, this.below = false, this.dots = true, this.hiddenPart = false, this.zones = 0, this.outlined = true, this.definition});
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +68,7 @@ class DriveKey extends StatelessWidget {
         item(const Key('drive-key-zone'), ExcludeSemantics(child: _ZoneSwatch(tool.zone, dark)), zones == 1 ? tool.zone.label : '${tool.zone.label}s'),
     ];
     if (items.isEmpty) return const SizedBox.shrink();
+    if (below) return Wrap(key: const Key('drive-key'), spacing: Gap.m, runSpacing: 3, children: items);
     return Material(
       key: const Key('drive-key'),
       color: t.colorScheme.surface.withValues(alpha: 0.92),

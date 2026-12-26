@@ -56,6 +56,15 @@ void main() {
     expect(r.tempBands.fold<int>(0, (n, b) => n + b.pings), 3, reason: 'the ping 5 min from any sample is left out');
   });
 
+  test('a packet the radio only overheard is not counted as a ping', () {
+    final r = DriveContextReport.compute(samples: [radio(0, temp: 24)], pingContexts: const {}, pings: [
+      DrivePing(id: 'a', ts: t0, lat: 40, lon: -83, noiseFloorDbm: -110, echoes: const [Echo(repeater: 'a1', snrDb: 5)]),
+      DrivePing(id: 'b', ts: t0, lat: 40, lon: -83, kind: PingKind.rx, noiseFloorDbm: -90, echoes: const [Echo(repeater: 'a1', snrDb: -9)]),
+    ]);
+    expect(r.tempBands.single.pings, 1);
+    expect(r.tempBands.single.meanBestSnrDb, 5);
+  });
+
   test('empty context', () {
     final r = DriveContextReport.compute(samples: const [], pingContexts: const {}, pings: const []);
     expect(r.isEmpty, isTrue);

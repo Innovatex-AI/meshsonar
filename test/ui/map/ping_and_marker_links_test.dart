@@ -85,12 +85,14 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('map-ping-tap-p1')));
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.byKey(const Key('info-panel-header')), findsOneWidget);
-    expect(find.text('Heard 1 repeater  ·  best +4.5 dB'), findsOneWidget);
+    expect(find.text('Heard Alpha Tower  ·  +4.5 dB'), findsOneWidget);
     expect(find.byKey(const Key('link-lines')), findsOneWidget);
     expect(find.text('+4.5 dB'), findsOneWidget);
     await tester.tap(find.byKey(const Key('info-panel-header')));
     await tester.pumpAndSettle();
-    expect(find.text('Position'), findsOneWidget);
+    // The answer first: the repeater stands above the position and the speed.
+    expect(tester.getTopLeft(find.text('Repeaters that answered')).dy, lessThan(tester.getTopLeft(find.text('Position')).dy));
+    expect(find.text('Heard 1 repeater'), findsNothing);
   });
 
   testWidgets('tap a ping that heard nothing: says so, and draws no lines', (tester) async {

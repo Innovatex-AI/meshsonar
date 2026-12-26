@@ -1,6 +1,6 @@
 // The ONE path overlay for the small maps (MAP slice 5, app half; the website's components/map/path-layer.ts and path-key.tsx):
-// a numbered, named route. Hops are the person's repeater symbol with a number badge and an "N · Name" label under them; a certain link is solid and a
-// likely one dashed; the observer that heard it gets the observer symbol. A hop with no position is never drawn, the line stops
+// a numbered, named route, drawn by paths_layer.dart like one path of a packet; a certain link is solid and a
+// likely one dashed. A hop with no position is never drawn, the line stops
 // there, and the caller lists the unplaced hops ([PathSpec.unplaced]) with the style's unplaced note ([PathKey]). Everything is
 // read from the Map Definition's `symbols.path` ([MapPathStyle]); with none, callers keep what build 73 drew.
 import 'package:flutter/material.dart';
@@ -10,8 +10,11 @@ import 'package:latlong2/latlong.dart';
 import '../../../core/map_path_style.dart';
 import '../active_map_definition.dart';
 import '../../../core/map_prefs.dart';
+import '../../../core/path_model.dart';
+import '../../repeaters/map_parts.dart' show MapNameLabel, MapNameLabels;
 import '../look_marker.dart';
 import '../node_symbol.dart';
+import 'paths_layer.dart';
 
 export '../../../core/map_path_style.dart' show MapPathStyle, PathCertainty;
 
@@ -57,126 +60,59 @@ class PathSpec {
 
   /// Every point the map should frame.
   List<LatLng> get points => [for (final h in placed) h.point!, for (final o in observers) LatLng(o.lat, o.lon)];
-
-  /// The links between consecutive hops. A link needs BOTH ends placed (a hop with no position breaks the chain, so the line
-  /// stops there); it is certain only when both ends are certain.
-  List<PathLink> get links {
-    if (!chain) return const [];
-    final out = <PathLink>[];
-    for (var i = 1; i < hops.length; i++) {
-      final a = hops[i - 1], b = hops[i];
-      if (!a.placed || !b.placed) continue;
-      out.add(PathLink(a.point!, b.point!, a.certainty == PathCertainty.certain && b.certainty == PathCertainty.certain ? PathCertainty.certain : PathCertainty.likely));
-    }
-    return out;
-  }
 }
 
-class PathLink {
-  final LatLng a, b;
-  final PathCertainty certainty;
-  const PathLink(this.a, this.b, this.certainty);
-}
-
-/// The path layer: links (solid and dashed), then the observer, then the labels, then the hops on top. Every hop is the person's
-/// repeater symbol (their icon set at their Icon size, anchored like every marker) with its number as a badge at the upper right
-/// of the head; the observer is the set's observer symbol; the "N · Name" labels are in the map's name look (look_marker.dart).
+/// A route is drawn as one path of a packet is ([PathsLayer]): each repeater once with all its numbers ("2, 10"), also when the route comes
+/// back over it, and names that keep off each other. A set of repeaters ([PathSpec.chain] false) has no line: each is the person's
+/// repeater symbol with its number, named the same way; observers get the observer symbol.
 class PathLayer extends StatelessWidget {
   final PathSpec spec;
   final MapPathStyle style;
-
-  /// Test seam: null = the theme's brightness.
-  final bool? dark;
-  const PathLayer({super.key, required this.spec, required this.style, this.dark});
+  const PathLayer({super.key, required this.spec, required this.style});
 
   /// Each hop's marker box (a 44 pt target; the symbol is drawn unclipped around its point).
   static const double hopBox = 44;
 
+  /// [spec] as the one path of the shared model.
+  static PathItem itemOf(PathSpec spec) => PathItem(
+        n: 1,
+        id: 'route',
+        hops: [for (final h in spec.hops) PathStop(n: h.n, name: h.name, lat: h.lat, lon: h.lon, sure: h.certainty == PathCertainty.certain)],
+        heardBy: [for (final o in spec.observers) PathHearer(name: o.name ?? '', lat: o.lat, lon: o.lon)],
+      );
+
   @override
   Widget build(BuildContext context) {
-    final isDark = dark ?? Theme.of(context).brightness == Brightness.dark;
-    final c = style.colours(dark: isDark);
-    final line = Color(c.line);
-    final links = spec.links;
-    final solid = [for (final l in links) if (!style.isDashed(l.certainty)) l];
-    final dashed = [for (final l in links) if (style.isDashed(l.certainty)) l];
-    final w = style.widthPx;
+    if (spec.chain) return PathsLayer(paths: PathsController([itemOf(spec)], spots: true), taps: false);
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return IgnorePointer(
       child: ListenableBuilder(
         listenable: MapPrefs.shared,
-        builder: (context, _) {
-          final look = lookNow();
-          // The name sits under the symbol: under the tip of a pin, under the head of a disc.
-          final below = lookSymbolBelow(look.set, 'repeater', look.k) + 3;
-          const labelBox = 44.0;
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              if (solid.isNotEmpty)
-                PolylineLayer(
-                  key: const Key('path-lines-solid'),
-                  polylines: [for (final l in solid) Polyline(points: [l.a, l.b], strokeWidth: w, color: line, strokeCap: StrokeCap.round, strokeJoin: StrokeJoin.round)],
+        builder: (context, _) => Stack(fit: StackFit.expand, children: [
+          if (spec.observers.isNotEmpty)
+            MarkerLayer(
+              key: const Key('path-observers'),
+              markers: [
+                for (final o in spec.observers)
+                  Marker(point: LatLng(o.lat, o.lon), width: hopBox, height: hopBox, child: Center(child: LookMarker(role: style.observerSymbol, dark: dark))),
+              ],
+            ),
+          MarkerLayer(
+            key: const Key('path-discs'),
+            markers: [
+              for (final h in spec.placed)
+                Marker(
+                  point: h.point!,
+                  width: hopBox,
+                  height: hopBox,
+                  child: Center(child: LookMarker(key: Key('path-disc-${h.n}'), role: 'repeater', badge: spec.numbered ? h.n : null, dark: dark)),
                 ),
-              if (dashed.isNotEmpty)
-                PolylineLayer(
-                  key: const Key('path-lines-dashed'),
-                  polylines: [
-                    for (final l in dashed)
-                      Polyline(
-                        points: [l.a, l.b],
-                        strokeWidth: w,
-                        color: line,
-                        pattern: StrokePattern.dashed(segments: [for (final d in style.dash) d * w]),
-                        strokeJoin: StrokeJoin.round,
-                      ),
-                  ],
-                ),
-              if (spec.observers.isNotEmpty)
-                MarkerLayer(
-                  key: const Key('path-observers'),
-                  markers: [
-                    for (final o in spec.observers)
-                      Marker(point: LatLng(o.lat, o.lon), width: hopBox, height: hopBox, child: Center(child: LookMarker(role: style.observerSymbol, dark: isDark))),
-                  ],
-                ),
-              MarkerLayer(
-                key: const Key('path-labels'),
-                markers: [
-                  for (final h in spec.placed)
-                    Marker(
-                      point: h.point!,
-                      width: 180,
-                      height: 2 * (below + labelBox),
-                      child: Align(
-                        alignment: Alignment.bottomCenter,
-                        child: SizedBox(
-                          height: labelBox,
-                          child: Align(
-                            alignment: Alignment.topCenter,
-                            child: LookLabel(spec.numbered ? style.labelFor(h.n, h.name) : h.name, key: Key('path-label-${h.n}'), dark: isDark),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              MarkerLayer(
-                key: const Key('path-discs'),
-                markers: [
-                  for (final h in spec.placed)
-                    Marker(
-                      point: h.point!,
-                      width: hopBox,
-                      height: hopBox,
-                      child: Center(
-                        child: LookMarker(key: Key('path-disc-${h.n}'), role: 'repeater', badge: spec.numbered ? h.n : null, dark: isDark),
-                      ),
-                    ),
-                ],
-              ),
             ],
-          );
-        },
+          ),
+          MapNameLabels(labels: [
+            for (final h in spec.placed) MapNameLabel(id: '${h.n}', name: spec.numbered ? style.labelFor(h.n, h.name) : h.name, point: h.point!, priority: 1),
+          ]),
+        ]),
       ),
     );
   }
@@ -197,8 +133,7 @@ class PathKey extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final isDark = dark ?? t.brightness == Brightness.dark;
-    final c = style.colours(dark: isDark);
-    final line = Color(c.line);
+    final ink = pathInk(0, dark: isDark), line = ink.fill;
     final muted = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
     Widget item(Widget mark, String text) => Row(mainAxisSize: MainAxisSize.min, children: [mark, const SizedBox(width: 6), Flexible(child: Text(text, style: muted))]);
     Widget swatch(bool dashed) => SizedBox(
@@ -217,8 +152,8 @@ class PathKey extends StatelessWidget {
         runSpacing: 6,
         children: [
           item(
-            HopBadge(1, radius: 9, dark: isDark),
-            'Hop, numbered in order, named N · Name',
+            HopBadge(1, radius: 9, dark: isDark, ink: ink, ring: true),
+            'Repeaters, numbered in order',
           ),
           item(swatch(false), 'Certain: a solid line'),
           item(swatch(true), 'Likely: a dashed line'),

@@ -74,7 +74,8 @@ void main() {
     final map = tester.widget<CoverageMap>(find.byType(CoverageMap));
     expect(map.baseStyle, BaseMapStyle.dark, reason: 'the reader\'s saved basemap');
     expect(map.layerState!.isOn('measured'), isFalse, reason: 'the drive-detail preset');
-    expect(map.legend, isNotNull);
+    expect(find.descendant(of: find.byType(CoverageMap), matching: find.byKey(const Key('drive-key'))), findsNothing, reason: 'the key never covers the drive');
+    expect(tester.getTopLeft(find.byKey(const Key('drive-key'))).dy, greaterThanOrEqualTo(tester.getBottomLeft(find.byType(CoverageMap)).dy));
   });
 
   testWidgets('bundled definition: the key names the ping colours, no zone, no hidden line, nothing from the tool style', (tester) async {
@@ -98,7 +99,7 @@ void main() {
       addTearDown(() => MapPrefs.shared.setLayerPrefs(kDriveDetailLayerPage, LayerPrefs.empty));
       await openDetail(tester, def ?? liveToolDefinition());
       expect(find.byKey(const Key('drive-map-layers')), findsOneWidget);
-      expect(find.byKey(const Key('drive-key')), findsOneWidget, reason: 'the key stays under the Layers button');
+      expect(find.byKey(const Key('drive-key')), findsOneWidget, reason: 'the key is on the page');
       await tester.tap(find.byKey(const Key('drive-map-layers')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('layers-sheet')), findsOneWidget);

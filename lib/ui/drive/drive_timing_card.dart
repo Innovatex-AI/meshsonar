@@ -9,7 +9,10 @@ import '../theme.dart';
 class DriveTimingCard extends StatelessWidget {
   final AppState state;
   final String sessionId;
-  const DriveTimingCard({super.key = const Key('drive-timing'), required this.state, required this.sessionId});
+
+  /// Checks of nearby repeaters that nothing answered ([SessionSummary.noAnswerCount]): sent, but not counted as pings.
+  final int noAnswer;
+  const DriveTimingCard({super.key = const Key('drive-timing'), required this.state, required this.sessionId, this.noAnswer = 0});
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +21,7 @@ class DriveTimingCard extends StatelessWidget {
       builder: (context, snap) {
         final t = snap.data;
         if (t == null || t.sent == 0) return const SizedBox.shrink();
-        return DriveTimingView(summary: t, over: state.units.shortLength(50));
+        return DriveTimingView(summary: t, over: state.units.shortLength(50), noAnswer: noAnswer);
       },
     );
   }
@@ -29,7 +32,8 @@ class DriveTimingView extends StatelessWidget {
 
   /// The 50 m flag distance in the person's units ("50 m" / "164 ft").
   final String over;
-  const DriveTimingView({super.key, required this.summary, required this.over});
+  final int noAnswer;
+  const DriveTimingView({super.key, required this.summary, required this.over, this.noAnswer = 0});
 
   static String _s(double? v) => v == null ? '-' : '${v.toStringAsFixed(v < 10 ? 1 : 0)} s';
 
@@ -51,6 +55,12 @@ class DriveTimingView extends StatelessWidget {
               Text('Ping timing', style: t.textTheme.titleSmall),
               const SizedBox(height: Gap.xs),
               Text(s.line, key: const Key('timing-line'), style: t.textTheme.bodyMedium),
+              if (noAnswer > 0)
+                Text(
+                  noAnswer == 1 ? '1 of them, a check no repeater answered, is not counted as a ping.' : '$noAnswer of them, checks no repeater answered, are not counted as pings.',
+                  key: const Key('timing-no-answer'),
+                  style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
+                ),
               // The percentiles are for whoever wants them: one tap away, not a paragraph on every drive (build 76).
               Theme(
                 data: t.copyWith(dividerColor: Colors.transparent),

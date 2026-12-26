@@ -536,7 +536,17 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
     }
   }
 
+  /// The body of the drawn packet's panel: measured, because one picked path makes it taller than all of them.
+  final _focusBody = GlobalKey();
+
+  /// Frames the drawn packet above its panel, once that panel has its new height.
   void _fitFocus() {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _fitFocusNow());
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  void _fitFocusNow() {
+    if (!mounted) return;
     final d = _c.focusDrawing;
     if (d == null || !_mapReady) return;
     final paths = _focusPaths.value;
@@ -545,16 +555,13 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
     if (pts.length == 1) {
       _map.move(pts.first, 12);
     } else {
+      final top = paths == null ? 40.0 : 90.0;
+      // The two panels under the map, and room for the name under a pin. A low screen keeps a strip of map.
+      final under = (_mainExtent ?? kMapPanelHeader) + kMapPanelHeader + (_focusBody.currentContext?.size?.height ?? 90) + 40;
       _map.fitCamera(
         CameraFit.coordinates(
           coordinates: pts,
-          padding: EdgeInsets.fromLTRB(
-            40,
-            paths == null ? 40 : 90,
-            40,
-            // The panel of the packet, taller with its paths.
-            (_mainExtent ?? kMapPanelHeader) + kMapPanelHeader + (paths == null ? 100 : 130),
-          ),
+          padding: EdgeInsets.fromLTRB(40, top, 40, math.max(0, math.min(under, _map.camera.nonRotatedSize.height - top - 80))),
           maxZoom: 13,
         ),
       );
@@ -1200,6 +1207,7 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
       onClose: _c.clearFocus,
       closeKey: const Key('live-focus-close'),
       child: Padding(
+        key: _focusBody,
         padding: const EdgeInsets.fromLTRB(Layout.screenMargin, 0, 4, 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         if (paths != null) ...[PathPicker(paths: paths), PathCaption(paths: paths), const SizedBox(height: 4)],

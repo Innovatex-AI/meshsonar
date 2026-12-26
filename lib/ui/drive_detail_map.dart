@@ -60,7 +60,10 @@ class DriveDetailMap extends StatefulWidget {
   /// Draw the phone's privacy zones and the part of the drive they hide (the drive on this phone). The server's copy of a drive
   /// holds none of the hidden part, so the server drive screen turns this off.
   final bool showZones;
-  const DriveDetailMap({super.key, required this.pings, this.showZones = true});
+
+  /// The map's own height. The key stands under it.
+  final double height;
+  const DriveDetailMap({super.key, required this.pings, required this.height, this.showZones = true});
 
   @override
   State<DriveDetailMap> createState() => _DriveDetailMapState();
@@ -128,7 +131,7 @@ class _DriveDetailMapState extends State<DriveDetailMap> {
           final tool = MapToolStyle.of(def);
           final zones = widget.showZones && tool != null ? s.privacyZones.zones : const <PrivacyZone>[];
           final List<List<LatLng>> runs = zones.isEmpty ? const [] : hiddenRuns(widget.pings, PrivacyZones(zones));
-          return CoverageMap(
+          final map = CoverageMap(
             pings: widget.pings,
             repeaters: s.repeaters,
             repeaterLastHeard: _lastHeardOf(s),
@@ -141,16 +144,18 @@ class _DriveDetailMapState extends State<DriveDetailMap> {
             layerState: model.layerState,
             // The shared Layers sheet, as a non-modal app sheet: this map sits inside a page, too small to host a panel.
             onLayers: () => showGeneratedLayersSheet(context, model),
-            legend: Align(
-              alignment: Alignment.centerLeft,
-              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 300), child: DriveKey(hiddenPart: runs.isNotEmpty, zones: zones.length, definition: def)),
-            ),
+            legend: const SizedBox.shrink(), // the key stands under the map; the map's status pill keeps this place
             extraLayers: [
               if (zones.isNotEmpty) ZoneLayer(zones: zones, definition: def),
               if (runs.isNotEmpty) HiddenTrackLayer(runs: runs, definition: def),
             ],
             coverageV2: s.coverageV2 ? CoverageV2Inputs(tiles: s.coverageTiles, meta: s.coverageMeta, drawTiles: false, fetchCell: s.coverageCell) : null,
           );
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+            SizedBox(height: widget.height, child: ClipRRect(borderRadius: BorderRadius.circular(Corners.card), child: map)),
+            const SizedBox(height: Gap.s),
+            DriveKey(below: true, hiddenPart: runs.isNotEmpty, zones: zones.length, definition: def),
+          ]);
         },
       ),
     );

@@ -5,6 +5,7 @@
 // Keys: 'map-filters' (+ 'cov-since-*', 'cov-source-*', 'filter-heard-*', 'filter-repeater', 'filter-own', 'filter-reset', 'filter-counts').
 import 'package:flutter/material.dart';
 
+import '../../core/model.dart' show DrivePing, PingKind;
 import '../../core/analyze_model.dart' show formatInt;
 import '../../core/map_filter.dart';
 import '../app.dart';
@@ -30,7 +31,9 @@ class MapFilters extends StatelessWidget {
           for (final h in model.heard) h.id: h.label,
           if (f.repeater != null) f.repeater!: model.labelFor(f.repeater!),
         };
-        final total = model.pings.length, shown = model.visiblePings.length;
+        // Pings only: the drive's list also holds the packets it overheard.
+        int sent(List<DrivePing> l) => l.where((p) => p.kind == PingKind.tx).length;
+        final total = sent(model.pings), shown = sent(model.visiblePings);
         final cellsTotal = model.networkCells.length, cellsShown = model.visibleNetworkCells.length;
         final active = model.activeFilterCount;
         final counts = [
