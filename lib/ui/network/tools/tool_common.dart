@@ -95,11 +95,14 @@ class ToolNodeRow extends StatelessWidget {
   final String leading;
   final ToolNode? node;
 
+  /// The words for the row when they say more than [node]'s name ("Likely Scooter").
+  final String? title;
+
   /// Shown instead of a name when [node] is null.
   final String missing;
   final String? detail;
   final Widget? trailing;
-  const ToolNodeRow({super.key, required this.baseUrl, required this.regionSlug, required this.leading, required this.node, this.missing = 'Unknown node', this.detail, this.trailing});
+  const ToolNodeRow({super.key, required this.baseUrl, required this.regionSlug, required this.leading, required this.node, this.title, this.missing = 'Unknown node', this.detail, this.trailing});
 
   @override
   Widget build(BuildContext context) {
@@ -117,7 +120,7 @@ class ToolNodeRow extends StatelessWidget {
           const SizedBox(width: Gap.s),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(n?.label ?? missing, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.textTheme.bodyLarge?.copyWith(color: n == null ? t.colorScheme.onSurfaceVariant : null)),
+              Text(n == null ? missing : title ?? n.label, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.textTheme.bodyLarge?.copyWith(color: n == null ? t.colorScheme.onSurfaceVariant : null)),
               if (detail != null) Text(detail!, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
             ]),
           ),
@@ -129,7 +132,7 @@ class ToolNodeRow extends StatelessWidget {
     if (n == null) return Semantics(container: true, child: row);
     return Semantics(
       button: true,
-      label: 'Hop $leading, ${n.label}${detail == null ? '' : ', $detail'}. Opens the node.',
+      label: 'Hop $leading, ${title ?? n.label}${detail == null ? '' : ', $detail'}. Opens the node.',
       excludeSemantics: true,
       child: InkWell(onTap: () => openNetworkNode(context, baseUrl: baseUrl, regionSlug: regionSlug ?? '', nodeKey: n.key), child: row),
     );

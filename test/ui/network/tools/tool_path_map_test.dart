@@ -198,6 +198,31 @@ void main() {
       expect(find.textContaining('Not drawn: 3 · Unknown repeater'), findsOneWidget);
     });
 
+    testWidgets('the list and the map call a hop the same: one repeater of the region that fits is "Likely", several are named', (tester) async {
+      _useLive();
+      final body = jsonDecode(fixture('tools-trace')) as Map;
+      final hop = ((body['data'] as Map)['hops'] as List)[1] as Map;
+      Map<String, Object?> fits(String d, String name) => {'node': {'key': '3f${d * 62}', 'name': name, 'role': 'repeater'}};
+      hop['candidates'] = [fits('1', 'Three-F')];
+      hop['candidatesTotal'] = 1;
+      toolsApiFactory = (_) => ToolsApi(base, client: MockClient((r) async => json(jsonEncode(body))));
+      await _pump(tester, TraceViewerScreen(baseUrl: base, regionSlug: 'cmh', initialHash: traceHash, nodes: nodes));
+      await tester.pump();
+      await tester.pump();
+      expect(find.descendant(of: find.byKey(const Key('trace-hop-1')), matching: find.text('Likely Three-F')), findsOneWidget);
+      expect(find.text('The only one here that fits'), findsOneWidget);
+      expect(find.text('Unclear which repeater'), findsNothing);
+      expect(find.byKey(const Key('path-lines-dashed')), findsOneWidget);
+
+      hop['candidates'] = [fits('1', 'Three-F'), fits('2', 'Three-F two')];
+      hop['candidatesTotal'] = 5;
+      await _pump(tester, TraceViewerScreen(key: const Key('b'), baseUrl: base, regionSlug: 'cmh', initialHash: traceHash, nodes: nodes));
+      await tester.pump();
+      await tester.pump();
+      expect(find.descendant(of: find.byKey(const Key('trace-hop-1')), matching: find.text('Three-F, Three-F two or 3 more')), findsOneWidget);
+      expect(find.text('Several repeaters fit'), findsOneWidget);
+    });
+
     testWidgets('without symbols.path, or without a loaded list, there is no map (build 74)', (tester) async {
       ActiveMapDefinition.notifier.value = definitionV1;
       addTearDown(() => ActiveMapDefinition.notifier.value = MapDefinition.bundled);
