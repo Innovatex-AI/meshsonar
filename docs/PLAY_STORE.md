@@ -22,7 +22,7 @@ listing (`docs/APP_STORE.md` section 2): when one changes, change the other in t
 
 ## 2. Create app
 
-- App name: **MeshSonar**
+- App name: **MeshSonar: MeshCore Wardriving**
 - Default language: English (United States) - en-US
 - App or game: **App**
 - Free or paid: **Free** (cannot be changed to paid later)
@@ -30,13 +30,13 @@ listing (`docs/APP_STORE.md` section 2): when one changes, change the other in t
 
 ## 3. Main store listing
 
-- **App name (30):** MeshSonar
-- **Short description (80):** See which MeshCore repeaters hear you, chat over the mesh, plan new sites. (74)
-- **Full description (4000):** the App Store description (`/mnt/project-files/store-listing/ios-description.txt`, App Store Connect) word for word, minus its ON THE ROAD section (CarPlay and Siri are iPhone-only). 1784 characters:
+- **App name (30):** MeshSonar: MeshCore Wardriving
+- **Short description (80):** MeshCore wardriving and chat. See which repeaters hear you, and plan new sites. (79)
+- **Full description (4000):** the App Store description (`docs/APP_STORE.md` section 2) without CarPlay and Siri, which are iPhone-only, plus one Android Auto line. 1944 characters:
 
-  MeshSonar shows where the MeshCore mesh can hear you, and it is a full companion app for your radio.
+  MeshSonar is a free, open-source MeshCore wardriving and companion app. Pair your radio, drive, and see where the mesh can hear you.
 
-  Pair a MeshCore companion radio over Bluetooth or Wi-Fi and start a drive. MeshSonar sends short pings on the #wardriving channel, records which repeaters answer and how strongly, and puts each result on your region's coverage map. Pings are saved on the phone first and upload when you have signal again.
+  It works with any MeshCore companion radio, over Bluetooth or Wi-Fi. On a drive, MeshSonar sends short pings on the #wardriving channel, records which repeaters answer and how strongly, and puts each result on your region's coverage map. Pings are saved on the phone first and upload when you have signal again.
 
   COVERAGE
   • Live coverage map for your region, in hexagons about 160 ft across, shaded by signal
@@ -48,22 +48,23 @@ listing (`docs/APP_STORE.md` section 2): when one changes, change the other in t
   • Channels, direct messages and rooms, with delivery status and Try again
   • Contacts, adverts, trace path and nearby discovery
   • Repeater admin: log in, read status and change settings
-  • My repeaters: health and neighbours for the repeaters you own, and an alert when one goes quiet
+  • My repeaters: health and neighbors for the repeaters you own, and an alert when one goes quiet
 
   TOOLS
   • Planner: check a link between two points, see a radio's likely coverage, and find sites for a new repeater
   • Propagation outlook for where you are
   • Noise floor, RX log, telemetry and regions
+  • Android Auto reads new messages aloud and sends the reply you speak
 
   PRIVACY
   • Nothing to sign up for: the app makes a random driver key the first time it opens
   • On the air, a ping carries only "MS:" and a random tag
-  • The start and end of every drive are left off public maps, and you can draw privacy zones
-  • Each kind of shared data has its own switch, and Settings > Sharing & privacy lets you delete your data and account
+  • By default the start and end of every drive are left off public maps, and you can draw privacy zones
+  • Each kind of shared data has its own switch in Settings > Sharing & privacy, and Settings > Account lets you delete your data and account
 
   Drives and chat need a MeshCore companion radio. Without one you can still browse the coverage map, the planner and the propagation outlook.
 
-  Free and open source.
+  The app's source code is on GitHub (GPL).
 
 - **App icon:** 512 x 512 PNG, `store/play/icon-512.png` (from `assets/icon/icon.png`).
 - **Feature graphic:** 1024 x 500, `store/play/feature-graphic.png`.
