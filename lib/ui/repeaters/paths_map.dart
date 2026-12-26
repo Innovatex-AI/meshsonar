@@ -74,7 +74,7 @@ List<PathItem> pathItemsThrough(List<NodePathRow> rows, String nodeKey, {double?
 String? pathsWindow(DateTime? from, DateTime? to) {
   if (from == null || to == null || !to.isAfter(from)) return null;
   final h = (to.difference(from).inMinutes / 60).round();
-  return h <= 1 ? 'Last hour' : h < 20 ? 'Last $h hours' : h < 36 ? 'About the last day' : 'Last ${(h / 24).round()} days';
+  return h <= 1 ? 'Last hour' : h < 25 ? 'Last $h hours' : h < 36 ? 'About the last day' : 'Last ${(h / 24).round()} days';
 }
 
 class PathsThroughSection extends StatefulWidget {
