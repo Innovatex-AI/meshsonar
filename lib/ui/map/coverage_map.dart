@@ -1530,7 +1530,17 @@ class _CoverageMapState extends State<CoverageMap> {
     });
   }
 
+  // No server answers while the phone says it is online: the map says so, and asks for one tile now and then until one does.
+  Timer? _probeTimer;
+  void _onUnreachable() {
+    _probeTimer?.cancel();
+    _probeTimer = null;
+    if (!mounted) return;
+    if (_tiles().gate.unreachable.value) _probeTimer = Timer.periodic(const Duration(seconds: 20), (_) => unawaited(_tiles().probe()));
+  }
+
   void _watchNetwork() {
+    _tiles().gate.unreachable.addListener(_onUnreachable);
     TileFetchGate.debugForceOffline.addListener(_onForcedOffline);
     _tiles().gate.recoveries.addListener(_onTilesRecovered);
     final net = CoverageMap.debugNetwork ?? CoverageMap._phoneNetwork;
@@ -1861,6 +1871,8 @@ class _CoverageMapState extends State<CoverageMap> {
     TileFetchGate.debugForceOffline.removeListener(_onForcedOffline);
     _reaskTimer?.cancel();
     _tileProvider?.gate.recoveries.removeListener(_onTilesRecovered);
+    _tileProvider?.gate.unreachable.removeListener(_onUnreachable);
+    _probeTimer?.cancel();
     unawaited(_tileReset.close());
     _tileProvider?.close(); // the map owns the provider; a tile layer's own dispose() does not close it
     _pingScroll.dispose();
@@ -2738,9 +2750,9 @@ class _CoverageMapState extends State<CoverageMap> {
       ?widget.bottom,
       // The map comes from the network: with no connection say so, honestly, instead of leaving a blank or half-drawn map.
       if (tiles)
-        ValueListenableBuilder<bool>(
-          valueListenable: _offline,
-          builder: (context, off, _) => !off
+        ListenableBuilder(
+          listenable: Listenable.merge([_offline, _tiles().gate.unreachable]),
+          builder: (context, _) => !_offline.value && !_tiles().gate.unreachable.value
               ? const SizedBox.shrink()
               : Padding(
                   padding: const EdgeInsets.only(bottom: Gap.xs),
