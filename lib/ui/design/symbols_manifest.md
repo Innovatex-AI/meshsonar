@@ -88,3 +88,15 @@ redistributed.
 | `repeatArrows` | `arrow.2.squarepath` | Chat: heard-by-repeaters chip, retry icon on a failed bubble |
 | `clockAdjusted` | `clock.badge.exclamationmark` | Chat: time adjusted (the sender's clock was wrong) |
 | `door` | `door.left.hand.open` | Chats: room avatar |
+| `eye` | `eye` | Password fields: show |
+| `eyeSlash` | `eye.slash` | Password fields: hide |
+| `key` | `key` | Repeater admin: public key, identity key |
+| `terminal` | `chevron.left.forwardslash.chevron.right` | Repeater admin: Command line tab |
+| `shield` | `shield` | Repeater admin: Access control |
+| `mappin` | `mappin.and.ellipse` | Repeater admin: Position |
+| `questionCircle` | `questionmark.circle` | Repeater admin: clock help, Command help |
+| `listBullet` | `list.bullet` | Repeater admin: presets, Neighbors list |
+| `square` | `square` | Remember password: off |
+| `checkmarkSquare` | `checkmark.square.fill` | Remember password: on |
+| `sliders` | `slider.horizontal.3` | Repeater admin: More settings |
+| `arrowTurnDownRight` | `arrow.turn.down.right` | Repeater admin: Manage regions |
