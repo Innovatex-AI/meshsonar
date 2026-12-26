@@ -737,6 +737,19 @@ void main() {
       expect(open(), isFalse, reason: 'so does a pull');
     });
 
+    adminTest('a pull closes the keyboard before the first command too', (tester) async {
+      final rig = await openAdmin(tester);
+      rig.controller.clearCommandLog(); // it is kept between tests
+      await tapTab(tester, 'console');
+      await tester.tap(find.byKey(const Key('console-input')));
+      await tester.pump();
+      bool open() => tester.widget<CupertinoTextField>(find.byKey(const Key('console-input'))).focusNode!.hasFocus;
+      expect(open(), isTrue);
+      await tester.dragFrom(tester.getRect(find.byKey(const Key('console-away'))).topCenter + const Offset(0, 40), const Offset(0, 60));
+      await tester.pump();
+      expect(open(), isFalse);
+    });
+
     adminTest('the line empties when the command goes out; what is typed meanwhile stays', (tester) async {
       final rig = await openAdmin(tester);
       rig.controller.clearCommandLog(); // it is kept between tests
