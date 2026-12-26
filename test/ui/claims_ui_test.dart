@@ -284,7 +284,7 @@ void main() {
       expect(find.text('Verified by an observer hearing the code'), findsOneWidget);
       expect(find.text('Verified by the radio\'s signature'), findsOneWidget);
       expect(find.text('Position hidden'), findsOneWidget);
-      expect(find.text('Position public'), findsOneWidget);
+      expect(find.text('Position shown'), findsOneWidget);
       await tester.tap(find.byKey(const Key('my-radios-website')));
       await tester.pump();
       expect(h.openedUrls.single.path, '/me/radios');
@@ -314,13 +314,22 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('edit-radio-name')), 'North ridge');
       await tester.enterText(find.byKey(const Key('edit-radio-notes')), '');
-      await tester.tap(find.text('Hidden'));
+      await tester.tap(find.byKey(const Key('edit-radio-position')));
       await tester.pump();
       await tester.tap(find.byKey(const Key('edit-radio-save')));
       await tester.pumpAndSettle();
       expect(h.claims.patches.single, {'displayName': 'North ridge', 'notes': null, 'positionPublic': false});
       expect(find.text('North ridge'), findsOneWidget);
       expect(find.text('Position hidden'), findsOneWidget);
+      // On again sends true: the server refuses an empty answer, which the old third choice "Default" sent.
+      await tester.tap(find.byKey(ValueKey('edit-${k('b')}')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('edit-radio-position')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('edit-radio-save')));
+      await tester.pumpAndSettle();
+      expect(h.claims.patches.last, {'positionPublic': true});
+      expect(find.text('Position shown'), findsOneWidget);
     });
 
     testWidgets('Remove from maps: asks first, says nothing is deleted, sends onMap false, then offers Put back on maps', (tester) async {

@@ -3,7 +3,7 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [1.0.26+155] — 2026-12-26 — Repeater page after a dropped radio
+## [1.0.26+155] — 2026-12-26 — Repeater page after a dropped radio, planner words, small fixes
 
 - **A repeater's page works again after your radio drops and comes back.** It kept saying "Your radio is not connected." until the page was left
   and opened again, because it held on to the old link (`RepeaterAdminSession.radio`, `lib/ui/radios/admin_launcher.dart`).
@@ -15,6 +15,14 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - The reboot question no longer says that you need to log in again: a repeater keeps its admins through a reboot.
 - The map of the repeaters that relayed a sent message no longer explains numbers and lines it does not draw.
 - Export backup: "Copy as text" says "Copied" on the button; a message at the bottom would have been hidden by the page.
+- A path you set by hand said "Learned just now". The path page says "Updated" now, which is true for both.
+- The switches on the backup sheets line up with the rows above them.
+- The bundled map definition is the website's newest one (c79142f0): weak spots are red, not pink. The app does not draw that mark today.
+- Planner: when the server can't work something out, the reason is said in plain words, and a failed coverage estimate shows it right above the button.
+- Planner: changing the job on top starts at its question again, not halfway down.
+- Region report: a failed load says one reason, not two.
+- My radios: whether a radio's position shows is one switch, as on the website. "Default" was refused by the server.
+- Planner: "On the network" is no longer cut off when you edit a spot.
 
 ## [1.0.26+154] — 2026-12-25 — Backups in MeshCore's file layout
 

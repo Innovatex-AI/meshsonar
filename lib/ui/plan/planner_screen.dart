@@ -621,6 +621,8 @@ class PlannerScreenState extends State<PlannerScreen> {
   void _startMode(PlanModeId id, PlanModeIntent? intent) {
     _hooks.clear();
     unawaited(_modeMemory.write(id.name));
+    // Another job starts at its question, not where the last one was scrolled to.
+    if (id != _mode && _sheetScroll.hasClients) _sheetScroll.jumpTo(0);
     setState(() {
       _mode = id;
       _intent = intent;

@@ -418,6 +418,7 @@ class _ExportSheetState extends State<_ExportSheet> {
               value: withKey,
               onChanged: (v) => setState(() => withKey = v),
               switchKey: const Key('backup-key-switch'),
+              inset: 0,
             ),
           const SizedBox(height: Gap.m),
           if (locked) ...[
@@ -610,6 +611,7 @@ class _ImportSheetState extends State<_ImportSheet> {
               value: settings,
               onChanged: (v) => setState(() => settings = v),
               switchKey: const Key('import-settings-switch'),
+              inset: 0,
             ),
           if (d.hasIdentity)
             AppSwitchTile(
@@ -619,6 +621,7 @@ class _ImportSheetState extends State<_ImportSheet> {
               value: replace,
               onChanged: (v) => setState(() => replace = v),
               switchKey: const Key('import-replace-switch'),
+              inset: 0,
             ),
           if (replace) ...[
             const SizedBox(height: Gap.m),

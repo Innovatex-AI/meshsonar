@@ -131,7 +131,7 @@ class _RegionReportExportSheetState extends State<RegionReportExportSheet> {
                     Expanded(
                       child: Text(r?.notFound == true
                           ? 'There is no report for ${widget.regionSlug.toUpperCase()} yet.'
-                          : 'The report did not load. Check your connection and try again.${r?.error == null ? '' : ' (${r!.error})'}'),
+                          : 'The report did not load. ${r?.error ?? 'Check your connection and try again.'}'),
                     ),
                   ]),
                   if (r?.notFound != true) ...[

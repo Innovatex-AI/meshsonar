@@ -219,6 +219,22 @@ void main() {
       await drain(tester);
     });
 
+    testWidgets('another job starts at its question, not where the last one was scrolled to', (tester) async {
+      phone(tester);
+      final h = Harness();
+      final st = await openPlanner(tester, h);
+      final list = find.descendant(of: find.byKey(const Key('planner-sheet')), matching: find.byType(Scrollable)).hitTestable().last;
+      final where = tester.state<ScrollableState>(list).position;
+      where.jumpTo(60);
+      await tester.pump();
+      expect(where.pixels, 60);
+      await tester.tap(find.byKey(const Key('planner-mode-coverage')));
+      await settle(tester);
+      expect(st.mode, PlanModeId.coverage);
+      expect(where.pixels, 0);
+      await drain(tester);
+    });
+
     testWidgets('the question line is in the normal text colour; the mode labels are one line', (tester) async {
       phone(tester);
       final h = Harness();

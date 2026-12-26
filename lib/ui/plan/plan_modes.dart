@@ -33,6 +33,7 @@ import '../map/coverage_bands.dart' show CoverageBandColors;
 import '../map/layers/plan_overlay.dart' show PlanLinkVerdict, PlanOverlayLink;
 import '../map/layers/registry.dart' show kPlanLayerId;
 import '../map/main_map_focus.dart';
+import '../settings/settings_kit.dart' show segmentLabel;
 import '../shell/drive_next_card.dart';
 import 'modes/coverage_mode.dart';
 import 'modes/find_sites_mode.dart';
@@ -440,7 +441,7 @@ class PlanChoice<T extends Object> extends StatelessWidget {
     return SegmentedButton<T>(
       showSelectedIcon: false,
       style: const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: Gap.xs))),
-      segments: [for (final (v, words) in choices) ButtonSegment(value: v, label: Text(words, maxLines: 1, softWrap: false))],
+      segments: [for (final (v, words) in choices) ButtonSegment(value: v, label: segmentLabel(words))],
       selected: {selected},
       onSelectionChanged: (s) => onChanged(s.first),
     );
