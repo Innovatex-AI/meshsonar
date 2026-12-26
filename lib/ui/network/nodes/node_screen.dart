@@ -23,6 +23,7 @@ import '../../charts/time_line_chart.dart';
 import '../../map/map_preview.dart' show MapPreview;
 import '../../map/still/place_map.dart';
 import '../../map/still/still_nodes.dart' show stillRepeatersOf;
+import '../../my_repeaters/my_repeaters_common.dart' show hubUrlOf;
 import '../../my_repeaters/owner_card.dart';
 import '../../nodes/node_actions.dart' show NodeActionBar;
 import '../../nodes/node_ref.dart';
@@ -58,7 +59,10 @@ class NetworkNodeScreen extends StatefulWidget {
 
   /// Draw map tiles in the drive sections (off under `flutter test`).
   final bool mapTiles;
-  const NetworkNodeScreen({super.key, required this.baseUrl, required this.regionSlug, required this.nodeKey, this.mapTiles = true});
+
+  /// What the page it was opened from calls the node: the title while it loads, and when the server does not know it.
+  final String? name;
+  const NetworkNodeScreen({super.key, required this.baseUrl, required this.regionSlug, required this.nodeKey, this.mapTiles = true, this.name});
   @override
   State<NetworkNodeScreen> createState() => _NetworkNodeScreenState();
 }
@@ -80,7 +84,7 @@ class _NetworkNodeScreenState extends State<NetworkNodeScreen> with KeepLoaded<N
         future: page,
         builder: (context, snap) {
           final p = snap.data;
-          final name = p?.detail.label ?? 'Node ${widget.nodeKey.substring(0, 2)}';
+          final name = p?.detail.label ?? widget.name ?? AppScope.maybeOf(context)?.repeaterName(widget.nodeKey) ?? 'Node ${widget.nodeKey.substring(0, 2)}';
           return Scaffold(
             key: const Key('network-node-screen'),
             appBar: AppBar(
@@ -106,7 +110,10 @@ class _NetworkNodeScreenState extends State<NetworkNodeScreen> with KeepLoaded<N
       child: Padding(
         padding: const EdgeInsets.all(Gap.xl),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(notFound ? 'This node is not in this region. It may belong to another region or has not been heard here.' : (e is V1Error ? e.message : 'The node did not load.'),
+          Text(
+              notFound
+                  ? (widget.baseUrl == hubUrlOf(context) ? 'No observer has heard this node yet.' : 'This node is not in this region. It may belong to another region or has not been heard here.')
+                  : (e is V1Error ? e.message : 'The node did not load.'),
               key: const Key('node-error'), textAlign: TextAlign.center),
           const SizedBox(height: Gap.m),
           if (!notFound) FilledButton(key: const Key('node-retry'), onPressed: reload, child: const Text('Try again')),
@@ -196,8 +203,13 @@ class NodePageBody extends StatelessWidget {
         if (d.batteryMv != null || !(page.battery?.isEmpty ?? true))
           _battery(context, d, page.battery)
         else if (page.battery != null && (d.role == 'repeater' || d.role == 'room'))
-          const NodeSection(id: 'battery', title: 'Battery', collapsible: true, summary: 'No reading yet', children: [
-            Text('Its owner can read it in My repeaters, with Check all.', key: Key('node-battery-none')),
+          NodeSection(id: 'battery', title: 'Battery', collapsible: true, summary: 'No reading yet', children: [
+            Text(
+              AppScope.maybeOf(context)?.claims.active.any((c) => c.pubkey.toLowerCase() == d.key.toLowerCase()) ?? false
+                  ? 'Read it in My repeaters, with Check all.'
+                  : 'Its owner can read it in My repeaters, with Check all.',
+              key: const Key('node-battery-none'),
+            ),
           ]),
         if (page.clock != null || (d.clockSeverity != null && d.clockSeverity != 'no_clock')) _clock(context, d, page.clock),
         if (d.radio != null) _radio(context, d.radio!),

@@ -3,6 +3,12 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.26+165] — 2026-12-26 — Your quiet repeaters keep their name
+
+- My repeaters: a repeater of yours that the network has not heard yet opens with its name and "No observer has heard this node yet." It opened as "Node f5" with "not in this region".
+- A repeater's page, Battery without a reading: the owner reads "Read it in My repeaters, with Check all."; "Its owner can read it" stays for everybody else.
+- Radios: "Radio settings" is as high as "Advert" beside it.
+
 ## [1.0.26+164] — 2026-12-26 — First start without internet
 
 - The region list loads by itself once the phone is online: every 30 seconds while the app has none, and at once when "Choose a region" is opened. It was asked for only at
