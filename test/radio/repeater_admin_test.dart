@@ -803,7 +803,11 @@ void main() {
       final r = await rig();
       await expectLater(r.session.setAclRole(other.substring(0, 12), AclRole.readOnly, confirmation: Confirmation.yes), throwsA(isA<AdminException>()));
       await expectLater(r.session.setAclRole(other, AclRole.admin, confirmation: Confirmation.yes), throwsA(isA<AdminException>()));
-      final done = await r.session.setAclRole(other, AclRole.admin, confirmation: const Confirmation(acknowledged: true, typed: 'GRANT ADMIN'));
+      final known = await r.session.readAcl();
+      int reads() => r.radio.sentFrames.where((f) => f[0] == Cmd.sendBinaryReq).length;
+      final before = reads();
+      final done = await r.session.setAclRole(other, AclRole.admin, known: known, confirmation: const Confirmation(acknowledged: true, typed: 'GRANT ADMIN'));
+      expect(reads() - before, 1, reason: 'only the list after the change is read');
       expect(done.outcome, ApplyOutcome.verified);
       await r.close();
     });

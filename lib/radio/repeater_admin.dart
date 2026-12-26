@@ -502,7 +502,6 @@ class RepeaterAdminSession {
     final late = <LateAnswer>[];
 
     Future<T> run() async {
-      AdminException? last;
       for (var i = 0; i < tries; i++) {
         if (i > 0 && forgetRoute != null) {
           i == 1 && _password != null && _loggedIn ? await _findPath(tries) : await _flood();
@@ -515,7 +514,7 @@ class RepeaterAdminSession {
           _tookFor(_sentAt);
           return v;
         } on ClaimRadioException catch (e) {
-          last = _fromRadio(e);
+          final last = _fromRadio(e);
           _note(AdminLogKind.error, 'try ${i + 1}: ${last.kind.name}');
           if (last.kind != AdminErrorKind.silent) throw last;
           if (e is SilentRadioException && i + 1 < tries) {
@@ -530,7 +529,7 @@ class RepeaterAdminSession {
           }
         }
       }
-      throw AdminException(AdminErrorKind.silent, tries == 1 ? last!.message : 'No answer after $tries tries. It may be off, busy or out of reach.');
+      throw AdminException(AdminErrorKind.silent, tries == 1 ? 'No answer. It may still have worked.' : 'No answer after $tries tries. It may be off, busy or out of reach.');
     }
 
     try {
@@ -950,12 +949,14 @@ class RepeaterAdminSession {
   /// [onNodes] gets the regions as soon as they are known: on a slow link the default region can take another minute.
   Future<RepeaterRegions> readRegions({void Function(RepeaterRegions r)? onNodes}) async {
     _requireAdmin();
-    final (nodes, truncated) = await _regionNodes();
+    final (nodes, truncated) = await readRegionNodes();
     onNodes?.call(RepeaterRegions(nodes, null, truncated: truncated));
     return RepeaterRegions(nodes, _regionValue(await _cli('region default', idempotent: true), 'default scope is '), truncated: truncated);
   }
 
-  Future<(List<RepeaterRegionNode>, bool truncated)> _regionNodes() async {
+  /// The regions alone, without the default one.
+  Future<(List<RepeaterRegionNode>, bool truncated)> readRegionNodes() async {
+    _requireAdmin();
     final tree = await _cli('region', idempotent: true);
     if (_lacks(tree)) throw _noRegions;
     if (tree.length < 150) return (parseRegionTree(tree), false); // replies are cut near 160 characters, tag included
@@ -1326,7 +1327,14 @@ class RepeaterAdminSession {
   Future<ActionResult> setIdentity(String privateKeyHex) async {
     _requireAdmin();
     if (!RegExp(r'^[0-9a-fA-F]{128}$').hasMatch(privateKeyHex)) throw const AdminException(AdminErrorKind.refused, 'That is not a private key.');
-    final r = parseReply(await _cli('set prv.key $privateKeyHex'));
+    final String reply;
+    try {
+      reply = await _cli('set prv.key $privateKeyHex');
+    } on AdminException catch (e) {
+      if (e.kind != AdminErrorKind.silent) rethrow;
+      return const ActionResult(false, 'No answer. It may have the new key now. Keep the keys and save again to be sure.');
+    }
+    final r = parseReply(reply);
     final ok = r.isOk;
     if (ok) _pendingReboot.add('prv.key');
     return ActionResult(ok, ok ? 'Reboot to use the new key.' : 'It did not accept that key.');
@@ -1342,15 +1350,16 @@ class RepeaterAdminSession {
 
   // ------------------------------------------------------------------ access list edits
 
-  /// Removes an entry (`setperm <key> 0`). A prefix is enough to remove. Never the key this radio logged in with.
-  Future<AppliedChange> removeAclEntry(String keyOrPrefixHex, {required Confirmation confirmation}) =>
-      _setPerm(keyOrPrefixHex, AclRole.guest, confirmation);
+  /// Removes an entry (`setperm <key> 0`). A prefix is enough to remove. Never the key this radio logged in with. [known] is the list as read
+  /// in this visit: it is used instead of asking for it again before the change.
+  Future<AppliedChange> removeAclEntry(String keyOrPrefixHex, {required Confirmation confirmation, List<AclEntry>? known}) =>
+      _setPerm(keyOrPrefixHex, AclRole.guest, confirmation, known);
 
   /// Sets a role. Anything but removal needs the FULL 64-hex key (a partial key works only for removal).
-  Future<AppliedChange> setAclRole(String fullKeyHex, AclRole role, {required Confirmation confirmation}) =>
-      _setPerm(fullKeyHex, role, confirmation);
+  Future<AppliedChange> setAclRole(String fullKeyHex, AclRole role, {required Confirmation confirmation, List<AclEntry>? known}) =>
+      _setPerm(fullKeyHex, role, confirmation, known);
 
-  Future<AppliedChange> _setPerm(String hex, AclRole role, Confirmation c) async {
+  Future<AppliedChange> _setPerm(String hex, AclRole role, Confirmation c, List<AclEntry>? known) async {
     _requireAdmin();
     final k = hex.toLowerCase();
     if (!RegExp(r'^[0-9a-f]+$').hasMatch(k) || k.length < 12 || k.length > 64 || k.length.isOdd) {
@@ -1367,7 +1376,7 @@ class RepeaterAdminSession {
     if (!c.acknowledged || (phrase != null && c.typed.trim() != phrase)) {
       throw AdminException(AdminErrorKind.refused, phrase == null ? 'Confirm first.' : 'Type $phrase exactly to go on.');
     }
-    final before = await readAcl();
+    final before = known ?? await readAcl();
     final prefix = k.substring(0, 12);
     final had = before.where((e) => e.prefixHex == prefix).map((e) => e.role).cast<AclRole?>().firstWhere((_) => true, orElse: () => null);
     String? reply;

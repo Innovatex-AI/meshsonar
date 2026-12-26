@@ -9,9 +9,13 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
   already sent. The page takes the first answer now, whichever try it belongs to (`_tries` in `lib/radio/repeater_admin.dart`).
 - A repeater that was slow once gets more time at the next request, so it is not sent a login to find a new path each time (`_slowest`).
 - Manage regions shows the regions after the first answer. It asked for three, one of them never shown, and lost the regions when the last one failed.
+- Adding, changing or removing a user no longer loads the list again first.
 - Saving a position or the TX power takes half the time or less: it no longer reads values it does not need first (six and seven requests, now four and three).
 - A password save whose answer got lost says to save again. It said to refresh, and a password cannot be read.
 - A wait of more than five seconds shows under the title with its seconds and the try. A save on a slow link was a bare spinner for up to a minute.
+- A region change whose answer got lost reads the list again and shows what the repeater has. The page kept the old state, although the change had worked.
+- The same when a neighbor is removed. Remove all neighbors also stopped at the first lost answer; it goes on now.
+- A new identity key whose answer got lost: the page keeps the keys and says to save again. The message left after five seconds, and with it the only hint to keep them.
 - Version keeps the answer on its row. The message left after five seconds.
 - Shorter sentences on Owner info, Position, Access control, More settings, the login and the reboot question.
 - Manage regions and Default region scope say so when a repeater's firmware is too old for them. A region named "Unknown command" stood in the list.

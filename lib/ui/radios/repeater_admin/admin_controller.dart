@@ -625,12 +625,23 @@ class RepeaterAdminController extends ChangeNotifier {
 
   /// The Neighbors card. Newest / Strongest only sorts what is already on the phone.
   Future<void> loadNeighbours() => _pull('neighbours', () => session.readNeighbours(order: 0), (l) => neighbours = l);
+
   /// Takes one repeater off its neighbor list; it comes back when it is heard again.
   Future<ConsoleResult> removeNeighbour(RepeaterNeighbour n) async {
     final r = await session.console('neighbor.remove ${n.prefixHex}', confirmed: true);
     if (r is ConsoleReply && parseReply(r.text).kind != ReplyKind.error && parseReply(r.text).kind != ReplyKind.unsupported) {
       neighbours = [for (final x in neighbours ?? const <RepeaterNeighbour>[]) if (x.prefixHex != n.prefixHex) x];
       _changed();
+    } else if (r is ConsoleRefused && r.sent) {
+      // Only the answer may be lost: the list must show what the repeater has now.
+      try {
+        final now = await session.readNeighbours(order: 0);
+        neighbours = now;
+        _changed();
+        return now.any((x) => x.prefixHex == n.prefixHex) ? const ConsoleRefused('No answer, and it is still on the list. Try again.', sent: true) : const ConsoleReply('OK');
+      } on AdminException {
+        return r;
+      }
     }
     return r;
   }
@@ -691,20 +702,45 @@ class RepeaterAdminController extends ChangeNotifier {
   /// Regions were changed and the repeater forgets that at a reboot until they are saved.
   bool regionsUnsaved = false;
 
-  Future<ActionResult> editRegion(RegionEdit edit, [String name = '']) async {
-    final r = await session.editRegion(edit, name);
-    if (!r.ok) return r;
+  Future<ActionResult> editRegion(RegionEdit edit, [String name = '']) => _keepReason('regions', () => _editRegionNow(edit, name));
+
+  Future<ActionResult> _editRegionNow(RegionEdit edit, String name) async {
     final had = regions, nodes = had?.nodes ?? const <RepeaterRegionNode>[];
-    final now = switch (edit) {
-      RegionEdit.put => [for (final n in nodes) if (n.name != name) n, RepeaterRegionNode(name, 1, true)],
-      RegionEdit.remove => [for (final n in nodes) if (n.name != name) n],
-      RegionEdit.allowFlood || RegionEdit.denyFlood => [for (final n in nodes) n.name == name ? RepeaterRegionNode(n.name, n.depth, edit == RegionEdit.allowFlood) : n],
-      RegionEdit.save => nodes,
-    };
-    if (had != null) regions = RepeaterRegions(now, had.defaultScope, truncated: had.truncated);
-    regionsUnsaved = edit != RegionEdit.save;
-    _changed();
-    return r;
+    void show(List<RepeaterRegionNode> now, bool truncated) {
+      regions = RepeaterRegions(now, had?.defaultScope, truncated: truncated);
+      regionsUnsaved = edit != RegionEdit.save;
+      _changed();
+    }
+
+    try {
+      final r = await session.editRegion(edit, name);
+      if (r.ok) {
+        show(
+            switch (edit) {
+              RegionEdit.put => [for (final n in nodes) if (n.name != name) n, RepeaterRegionNode(name, 1, true)],
+              RegionEdit.remove => [for (final n in nodes) if (n.name != name) n],
+              RegionEdit.allowFlood || RegionEdit.denyFlood => [for (final n in nodes) n.name == name ? RepeaterRegionNode(n.name, n.depth, edit == RegionEdit.allowFlood) : n],
+              RegionEdit.save => nodes,
+            },
+            had?.truncated ?? false);
+      }
+      return r;
+    } on AdminException catch (e) {
+      if (e.kind != AdminErrorKind.silent) rethrow;
+      if (edit == RegionEdit.save) return const ActionResult(false, 'No answer. Save again to be sure.');
+      // Only the answer may be lost: the list must show what the repeater has now.
+      final (now, truncated) = await session.readRegionNodes();
+      final node = now.where((n) => n.name == name).firstOrNull;
+      final done = switch (edit) {
+        RegionEdit.put => node != null,
+        RegionEdit.remove => node == null,
+        RegionEdit.allowFlood => node?.floodAllowed == true,
+        _ => node?.floodAllowed == false,
+      };
+      if (!done) return const ActionResult(false, 'No answer, and nothing changed. Try again.');
+      show(now, truncated);
+      return const ActionResult(true, 'OK');
+    }
   }
 
   /// The region its own adverts carry, once read or set; '' = none.
@@ -941,6 +977,9 @@ class RepeaterAdminController extends ChangeNotifier {
 
   Future<ActionResult> discoverNeighbours() => session.discoverNeighbours(Confirmation.yes);
 
+  Future<ActionResult> setIdentity(String privateKeyHex) =>
+      _keepReason('identity', () => session.setIdentity(privateKeyHex), check: 'It may have the new key now. Keep the keys and save again to be sure.');
+
   Future<ActionResult> reboot(String typed) async {
     final r = await session.reboot(Confirmation(acknowledged: true, typed: typed));
     _changed();
@@ -951,8 +990,8 @@ class RepeaterAdminController extends ChangeNotifier {
 
   Future<AppliedChange> setAclRole(String keyOrPrefix, AclRole role) async {
     final r = role == AclRole.guest
-        ? await session.removeAclEntry(keyOrPrefix, confirmation: Confirmation.yes)
-        : await session.setAclRole(keyOrPrefix, role, confirmation: const Confirmation(acknowledged: true, typed: 'GRANT ADMIN'));
+        ? await session.removeAclEntry(keyOrPrefix, known: acl, confirmation: Confirmation.yes)
+        : await session.setAclRole(keyOrPrefix, role, known: acl, confirmation: const Confirmation(acknowledged: true, typed: 'GRANT ADMIN'));
     if (r.outcome == ApplyOutcome.verified) {
       final p = keyOrPrefix.toLowerCase().substring(0, 12), l = acl ?? const <AclEntry>[];
       final entry = role == AclRole.guest ? null : AclEntry(p, role);

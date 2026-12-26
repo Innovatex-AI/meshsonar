@@ -497,6 +497,22 @@ void main() {
   });
 
   group('identity key', () {
+    adminTest('a new key whose answer is lost: the page keeps the keys and says to save again', (tester) async {
+      final rig = await openAdmin(tester, setup: (r) => r.dropOncePrefix = 'set prv.key');
+      await tapTab(tester, 'settings');
+      await openTool(tester, rig, 'identity');
+      await tapKey(tester, 'identity-random');
+      await pumpUntil(tester, () => fieldText(tester, 'identity-public').isNotEmpty);
+      final pub = fieldText(tester, 'identity-public');
+      await tapKey(tester, 'page-save');
+      await frames(tester);
+      await tester.tap(find.byKey(const Key('identity-confirm')));
+      await pumpUntil(tester, () => rig.controller.notices['identity'] != null, rounds: 400);
+      await tester.pump(const Duration(seconds: 10));
+      expect(find.text('No answer. It may have the new key now. Keep the keys and save again to be sure.'), findsOneWidget);
+      expect(fieldText(tester, 'identity-public'), pub);
+    });
+
     test('a seed gives the key pair of RFC 8032, the private key expanded as MeshCore keeps it', () async {
       // RFC 8032, 7.1, test 1.
       final id = await NewIdentity.fromSeed([
@@ -603,6 +619,31 @@ void main() {
       expect(rig.rep.neighbours, isEmpty);
     });
 
+    adminTest('a remove whose answer is lost still shows, and remove all goes on after one', (tester) async {
+      final rig = await openAdmin(tester);
+      await openTool(tester, rig, 'neighbours');
+      await tapTab(tester, 'list');
+      expect(rig.rep.neighbours.length, greaterThan(2));
+      rig.rep.dropOncePrefix = 'neighbor.remove';
+      await tapKey(tester, 'neighbour-menu-$north');
+      await tester.tap(find.byKey(const Key('neighbour-remove-$north')));
+      await pumpUntil(tester, () => !rig.controller.neighbours!.any((n) => n.prefixHex == north), rounds: 600);
+      await frames(tester);
+      expect(find.byKey(const Key('neighbour-$north')), findsNothing);
+      expect(rig.rep.received, ['neighbor.remove $north']);
+
+      final left = rig.rep.neighbours.length;
+      rig.rep.dropOncePrefix = 'neighbor.remove';
+      await tester.pump(const Duration(seconds: 5));
+      await tapKey(tester, 'admin-menu');
+      await tester.tap(find.byKey(const Key('neighbours-remove-all')));
+      await frames(tester);
+      await tester.tap(find.byKey(const Key('remove-all-confirm')));
+      await pumpUntil(tester, () => rig.controller.neighbours!.isEmpty, rounds: 900);
+      expect(rig.rep.neighbours, isEmpty);
+      expect(rig.rep.received.length, 1 + left);
+    });
+
     adminTest('none: says why', (tester) async {
       final rig = await openAdmin(tester, setup: (r) => r.neighbours.clear());
       await openTool(tester, rig, 'neighbours');
@@ -629,6 +670,21 @@ void main() {
       await pumpUntilFound(tester, find.byKey(const Key('regions-problem')), rounds: 600);
       expect(find.byKey(const Key('region-cmh')), findsOneWidget);
       expect(find.textContaining('No answer after 3 tries'), findsOneWidget);
+    });
+
+    adminTest('a change whose answer is lost still shows: the list is read again, the command is not', (tester) async {
+      final rig = await openAdmin(tester);
+      await tapTab(tester, 'settings');
+      await openTool(tester, rig, 'regions');
+      await pumpUntilFound(tester, find.byKey(const Key('region-menu-cmh')));
+      await pumpUntil(tester, () => !rig.controller.loadingRegions);
+      rig.rep.dropOncePrefix = 'region denyf';
+      await tapKey(tester, 'region-menu-cmh');
+      await tester.tap(find.byKey(const Key('flood-cmh')));
+      await pumpUntilFound(tester, find.textContaining('Flood denied • Default'), rounds: 600);
+      expect(find.textContaining('Flood denied • Default'), findsOneWidget);
+      expect(find.byKey(const Key('regions-unsaved')), findsOneWidget);
+      expect(rig.rep.received.where((c) => c == 'region denyf cmh').length, 1);
     });
 
     adminTest('deny, add, delete, default, and the check mark that keeps it all', (tester) async {
