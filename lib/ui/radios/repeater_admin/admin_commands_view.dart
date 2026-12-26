@@ -111,7 +111,14 @@ class AdminCommandsViewState extends State<AdminCommandsView> {
                       key: const Key('console-away'),
                       behavior: HitTestBehavior.opaque,
                       onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-                      child: ColoredBox(color: Colors.black, child: _log()),
+                      child: NotificationListener<ScrollStartNotification>(
+                        // Android sends no scroll update when there is nothing to scroll, so the start of the pull counts.
+                        onNotification: (n) {
+                          if (n.dragDetails != null) FocusManager.instance.primaryFocus?.unfocus();
+                          return false;
+                        },
+                        child: ColoredBox(color: Colors.black, child: _log()),
+                      ),
                     ),
                   ),
                   if (c.commandRunning)
