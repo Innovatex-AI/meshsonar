@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // Every page and button of the repeater section against the fake repeater: status, command line, settings with a refresh and a check mark for
 // each, the extra tools, the guest pages; large text, dark, phone and tablet sizes. The order and the behaviour are the official MeshCore app's.
 
@@ -608,6 +610,17 @@ void main() {
       await pumpUntilFound(tester, find.text('910.5250244,62.5,7,5'));
       expect(rig.rep.received, isNotEmpty);
       expect(tester.widget<CupertinoTextField>(find.byKey(const Key('console-input'))).focusNode!.hasFocus, isTrue);
+    });
+
+    adminTest('leaving before the answer says so; only Cancel says Canceled', (tester) async {
+      final rig = await openAdmin(tester);
+      final c = rig.controller;
+      unawaited(c.runCommand('get radio'));
+      await tester.pump();
+      unawaited(c.logout());
+      await pumpUntil(tester, () => !c.commandRunning);
+      expect(c.commandLog.map((l) => l.text), contains('No answer yet when you left the page.'));
+      expect(c.commandLog.map((l) => l.text), isNot(contains('Canceled.')));
     });
 
     adminTest('an answer shows, a risky one asks first; the history can be deleted', (tester) async {
