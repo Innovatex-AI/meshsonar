@@ -361,11 +361,11 @@ Free, for the owner of the repeater. Files: `lib/ui/radios/` (`repeaters_screen.
 repeater's profile; "Administer this repeater" on a repeater's sheet (map and Network); a room contact in Chat opens its conversation with a join bar.
 Needs a connected radio that can do it (the built-in Simulator cannot: it has no repeaters, and the screen says so).
 
-**Login.** A tap on a repeater in Contacts opens its login, as in the official MeshCore app: a password, Remember password, and a button that names the
+**Login.** Administer on a repeater's contact page opens its login: a password, Remember password, and a button that names the
 path ("Log in • Direct"). No password logs in as a guest where the owner allows it. A long press on the button sends it along the current path, direct or
 by flood. The password goes from the phone to your own radio and over the air to the repeater; it is never sent to MeshSonar. It is remembered only when
 you tick the box, in the phone's secure store. A wrong password and a repeater out of reach both get no answer; the page says so. **Neighbors and paths
-maps** on the same page, and in the menu of the row, need no login. That menu has Details, Share, Set path, Reset path, Ping, Trace path, Favorite, Remove.
+maps** on the same page need no login.
 
 **The page** has the official app's tabs, and the same tools in the same order:
 
