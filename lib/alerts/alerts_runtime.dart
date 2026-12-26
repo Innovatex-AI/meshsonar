@@ -16,6 +16,7 @@ import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../core/model.dart' show PingKind;
 import '../app/app_state.dart';
 import '../chat/chat_service.dart';
 import '../platform/background_limits.dart';
@@ -194,15 +195,14 @@ class AlertsRuntime with WidgetsBindingObserver {
           'connected': app.connected,
           'radio': app.selfInfo?.name,
           'driving': app.driving,
-          'pings': app.pingCount,
+          'pings': app.txPingCount, // sent, not what was only overheard
           'heard': app.heardCount,
           // CarPlay Drive tab (build 102): how long, the heard share and the last ping in words.
           'heardPercent': app.heardPercent,
           'startedAtMs': app.driving ? app.currentSession?.startedAt.millisecondsSinceEpoch : null,
           ...() {
-            final pings = app.drivePings;
-            if (!app.driving || pings.isEmpty) return const <String, Object?>{};
-            final last = pings.last;
+            final last = app.driving ? app.drivePings.where((p) => p.kind == PingKind.tx).lastOrNull : null;
+            if (last == null) return const <String, Object?>{};
             double? best;
             for (final e in last.echoes) {
               final snr = e.snrDb;

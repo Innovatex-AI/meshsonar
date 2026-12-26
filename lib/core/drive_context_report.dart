@@ -162,6 +162,7 @@ class DriveContextReport {
     final bands = <double, List<DrivePing>>{};
     if (temps.isNotEmpty) {
       for (final p in pings) {
+        if (p.kind != PingKind.tx) continue; // a heard packet is not a ping, and has no reply
         TimeValue? best;
         Duration? gap;
         for (final t in temps) {

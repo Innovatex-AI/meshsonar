@@ -83,7 +83,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(find.byKey(const Key('show-all-pings')), 200, scrollable: scroll);
-    expect(find.text('All 3 pings'), findsOneWidget);
+    expect(find.text('3 pings'), findsWidgets, reason: 'the ping list says how many');
     await tester.tap(find.byKey(const Key('show-all-pings')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('ping-log')), findsOneWidget);

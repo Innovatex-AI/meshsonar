@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../app/app_state.dart';
 import '../core/api.dart';
 import '../core/model.dart';
+import 'drive/drive_counts.dart' show pingsAndPacketsOf;
 import '../core/time_format.dart' as tf;
 import 'app.dart';
 import 'drive/drive_timing_card.dart';
@@ -142,7 +143,7 @@ class _DriveDetailScreenState extends State<DriveDetailScreen> {
                     SliverToBoxAdapter(child: DriveTimingCard(state: s, sessionId: ses.id)),
                     if (st.repeaters.isNotEmpty) SliverToBoxAdapter(child: _Repeaters(stats: st)),
                     SliverToBoxAdapter(
-                      child: _SectionTitle('Pings', trailing: '${pings.length}'),
+                      child: _SectionTitle('Ping log', trailing: pingsAndPacketsOf(pings)),
                     ),
                     SliverList.builder(
                       itemCount: shown.length,
@@ -160,7 +161,7 @@ class _DriveDetailScreenState extends State<DriveDetailScreen> {
                             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                             onPressed: () => openPingLog(context, sessionId: ses.id),
                             icon: const Icon(Icons.list_alt),
-                            label: Text('All ${pings.length} ping${pings.length == 1 ? '' : 's'}'),
+                            label: const Text('Show all'),
                           ),
                         ),
                       ),
@@ -388,7 +389,7 @@ class _SectionTitle extends StatelessWidget {
         Flexible(child: Text(text, style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
         if (trailing != null) ...[
           const SizedBox(width: 8),
-          Text(trailing!, style: t.textTheme.titleMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+          Flexible(child: Text(trailing!, style: t.textTheme.titleMedium?.copyWith(color: t.colorScheme.onSurfaceVariant))),
         ],
       ]),
     );
