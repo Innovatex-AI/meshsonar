@@ -131,7 +131,7 @@ class _RepeaterLoginViewState extends State<RepeaterLoginView> {
                     child: CupertinoTextField(
                       key: const Key('login-password'),
                       controller: _pw,
-                      enabled: !busy,
+                      readOnly: busy, // not disabled: that paints a box of its own
                       placeholder: 'Password',
                       obscureText: !_show,
                       autocorrect: false,

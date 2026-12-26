@@ -599,6 +599,17 @@ void main() {
       expect(tester.widget<CupertinoTextField>(find.byKey(const Key('console-input'))).controller!.text.trim(), 'neighbors');
     });
 
+    adminTest('the keyboard stays open after a command is sent with its Send key', (tester) async {
+      final rig = await openAdmin(tester);
+      await tapTab(tester, 'console');
+      await tester.tap(find.byKey(const Key('console-input')));
+      await type(tester, 'get radio');
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await pumpUntilFound(tester, find.text('910.5250244,62.5,7,5'));
+      expect(rig.rep.received, isNotEmpty);
+      expect(tester.widget<CupertinoTextField>(find.byKey(const Key('console-input'))).focusNode!.hasFocus, isTrue);
+    });
+
     adminTest('an answer shows, a risky one asks first; the history can be deleted', (tester) async {
       final rig = await openAdmin(tester);
       await tapTab(tester, 'console');
