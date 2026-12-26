@@ -9,6 +9,9 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
   colored ring. The path numbers also come with the website's map definition, so 156 and 157 show them once the site has it; the ring numbers need this build.
 - Contacts no longer says your radio saves everyone it hears after you switched that off in Radio settings. The offer stayed until the next connect.
 - Contacts > Nodes says when a repeater's last advert came, as its own page does. It said "Not heard yet" for one your radio had heard while the phone was away.
+- **Node list check** (Analytics > Findings) shows today's result. It always said "Out of date": the app took the oldest day for the newest, and drew the
+  days backward.
+- "Hops per packet" says "16+ hops" for its last bar, as the website does.
 - The button of the picked path stands clear of the row's faded edge, and the key no longer speaks of lines on a map that has none.
 
 ## [1.0.26+157] — 2026-12-26 — One count of pings, planner, drive page
