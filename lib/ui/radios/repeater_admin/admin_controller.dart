@@ -157,6 +157,9 @@ class RepeaterAdminController extends ChangeNotifier {
   }
   bool _disposed = false;
 
+  /// [waitingLine] once the wait is longer than usual, for the pages where a spinner alone could look stuck.
+  String? get slowLine => _askedAt != null && now().difference(_askedAt!).inSeconds >= 5 ? waitingLine : null;
+
   /// "Using airtime": a request is on the air or waiting for its answer.
   bool get usingAirtime => _airtime;
 
@@ -670,9 +673,15 @@ class RepeaterAdminController extends ChangeNotifier {
   bool get loadingAcl => isPending('access');
 
   Future<void> loadRegions() => _pull('regions', () async {
-        if (session.isAdmin) return session.readRegions();
+        if (session.isAdmin) {
+          return session.readRegions(onNodes: (r) {
+            if (_disposed || regions != null) return;
+            regions = r;
+            _changed();
+          });
+        }
         final names = await session.readRegionsAnon();
-        return RepeaterRegions([for (final n in names) RepeaterRegionNode(n, 0, true)], null, null, truncated: true);
+        return RepeaterRegions([for (final n in names) RepeaterRegionNode(n, 0, true)], null, truncated: true);
       }, (r) {
         regions = r;
         regionsUnsaved = false;
@@ -692,7 +701,7 @@ class RepeaterAdminController extends ChangeNotifier {
       RegionEdit.allowFlood || RegionEdit.denyFlood => [for (final n in nodes) n.name == name ? RepeaterRegionNode(n.name, n.depth, edit == RegionEdit.allowFlood) : n],
       RegionEdit.save => nodes,
     };
-    if (had != null) regions = RepeaterRegions(now, had.home, had.defaultScope, truncated: had.truncated);
+    if (had != null) regions = RepeaterRegions(now, had.defaultScope, truncated: had.truncated);
     regionsUnsaved = edit != RegionEdit.save;
     _changed();
     return r;
@@ -713,7 +722,7 @@ class RepeaterAdminController extends ChangeNotifier {
       if (had != null) {
         // It makes the region when it has none by that name.
         final nodes = [...had.nodes, if (name.isNotEmpty && !had.nodes.any((n) => n.name == name)) RepeaterRegionNode(name, 1, true)];
-        regions = RepeaterRegions(nodes, had.home, name.isEmpty ? null : name, truncated: had.truncated);
+        regions = RepeaterRegions(nodes, name.isEmpty ? null : name, truncated: had.truncated);
       }
       _changed();
     }
@@ -852,6 +861,8 @@ class RepeaterAdminController extends ChangeNotifier {
     final r = await apply(p, Confirmation(acknowledged: true, typed: p.typedPhrase ?? ''));
     return switch (r.outcome) {
       ApplyOutcome.verified => ActionResult(true, session.pendingReboot.contains(def.key) ? 'Saved. Reboot it to use the change.' : 'Saved.'),
+      // A password cannot be read, and the same one twice does no harm.
+      ApplyOutcome.unverified when def.secret => const ActionResult(false, 'No answer. It has the old password or the new one. Save again to be sure.'),
       ApplyOutcome.unverified => const ActionResult(false, 'It did not confirm the change. Refresh to see what it has.'),
       ApplyOutcome.notApplied => const ActionResult(false, 'No answer, and nothing changed. Try again.'),
       ApplyOutcome.rejected => ActionResult(false, 'The $kind refused it: ${r.replyText ?? 'error'}'),
@@ -879,7 +890,7 @@ class RepeaterAdminController extends ChangeNotifier {
 
   Future<String?> _setPositionNow(double lat, double lon) async {
     for (final (key, v) in [('lat', lat), ('lon', lon)]) {
-      final p = await plan(settingFor(key)!, v.toStringAsFixed(5));
+      final p = await plan(settingFor(key)!, v.toStringAsFixed(5), read: false);
       if (p.noChange) continue;
       final r = await apply(p, Confirmation.yes);
       if (r.outcome != ApplyOutcome.verified) {

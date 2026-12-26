@@ -219,6 +219,8 @@ void main() {
       await tapKey(tester, 'tool-version');
       await answered(tester, rig);
       expect(find.textContaining('Firmware version: v'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('tool-version')), matching: find.textContaining(RegExp(r'^v\d'))), findsOneWidget,
+          reason: 'the message is gone after five seconds, the version stays on its row');
     });
 
     adminTest('Reboot asks first', (tester) async {
@@ -295,6 +297,38 @@ void main() {
       await save(tester, rig, 'page');
       expect(rig.rep.adminPassword, 'secret');
       expect(find.byKey(const Key('new-password')), findsOneWidget);
+    });
+
+    adminTest('a wait of more than five seconds shows under the title, not only as a spinner', (tester) async {
+      final start = DateTime.now();
+      var later = Duration.zero;
+      final rig = await openAdmin(tester, clock: () => start.add(later));
+      await tapTab(tester, 'settings');
+      await openTool(tester, rig, 'repeat');
+      String under() => tester.widget<Text>(find.byKey(const Key('admin-name')).last).data!;
+      rig.rep.dropAllReplies = true;
+      await tester.tap(find.byKey(const Key('refresh-setting:repeat')));
+      await replyArrives(tester);
+      expect(under(), 'INNO-OB-2');
+      later = const Duration(seconds: 9);
+      await tester.pump(const Duration(seconds: 1));
+      expect(under(), matches(r'^(Waiting for an answer|Try 2 of 3.*)… \d+ s$'));
+      rig.rep.dropAllReplies = false;
+    });
+
+    adminTest('a password whose answer is lost says what to do: it cannot be read', (tester) async {
+      final rig = await openAdmin(tester, setup: (r) => r.dropOncePrefix = 'password ');
+      await tapTab(tester, 'settings');
+      await openTool(tester, rig, 'admin-password');
+      await tester.enterText(find.byType(EditableText).first, 'fixture-two');
+      await tapKey(tester, 'page-save');
+      await pumpUntilFound(tester, find.textContaining('Save again to be sure.'), rounds: 400);
+      expect(find.text('No answer. It has the old password or the new one. Save again to be sure.'), findsWidgets);
+      await tapKey(tester, 'page-save');
+      await answered(tester, rig);
+      await pumpUntilFound(tester, find.text('Password saved.'));
+      expect(rig.rep.received.where((c) => c == 'password fixture-two').length, 2);
+      expect(rig.controller.session.toString(), contains('admin: true'));
     });
 
     adminTest('network settings: path hash size and default region', (tester) async {
@@ -588,6 +622,15 @@ void main() {
   });
 
   group('regions', () {
+    adminTest('the regions stay when the default region does not answer, and the page says so', (tester) async {
+      final rig = await openAdmin(tester, setup: (r) => r.dropPrefix = 'region default');
+      await tapTab(tester, 'settings');
+      await openTool(tester, rig, 'regions');
+      await pumpUntilFound(tester, find.byKey(const Key('regions-problem')), rounds: 600);
+      expect(find.byKey(const Key('region-cmh')), findsOneWidget);
+      expect(find.textContaining('No answer after 3 tries'), findsOneWidget);
+    });
+
     adminTest('deny, add, delete, default, and the check mark that keeps it all', (tester) async {
       final rig = await openAdmin(tester);
       bool? flood(String n) => rig.rep.regions.where((r) => r.name == n).firstOrNull?.floodAllowed;

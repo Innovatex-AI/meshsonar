@@ -126,7 +126,8 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> {
             backgroundColor: colors.bg,
             appBar: AppBar(
               toolbarHeight: 60,
-              title: AdminTitle(admin ? (c.isRoom ? 'Room admin' : 'Repeater admin') : (c.isRoom ? 'Room status' : 'Repeater status'), c.name),
+              title: AdminTitle(admin ? (c.isRoom ? 'Room admin' : 'Repeater admin') : (c.isRoom ? 'Room status' : 'Repeater status'), c.name,
+                  controller: tab == 0 && c.snapshot?.stats == null || admin && tab == 1 ? null : c),
               actions: admin && tab == 1 ? _commandMenu() : _menu(login: false),
             ),
             // All stay built, so what a tab shows (and the line typed under Command line) is there on the way back.

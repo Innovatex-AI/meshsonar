@@ -250,12 +250,11 @@ class RepeaterRegionNode {
 
 class RepeaterRegions {
   final List<RepeaterRegionNode> nodes;
-  final String? home;
   final String? defaultScope;
 
   /// The tree answer was cut at 160 characters; [nodes] came from the allowed / denied lists instead (no hierarchy).
   final bool truncated;
-  const RepeaterRegions(this.nodes, this.home, this.defaultScope, {this.truncated = false});
+  const RepeaterRegions(this.nodes, this.defaultScope, {this.truncated = false});
   bool has(String name) => nodes.any((n) => n.name == name);
 }
 
@@ -509,18 +508,22 @@ class RepeaterAdminSession {
           i == 1 && _password != null && _loggedIn ? await _findPath(tries) : await _flood();
         }
         if (answered.isCompleted) return answered.future;
-        _setTry(AdminTry(i + 1, tries, _clock()));
+        _setTry(AdminTry(i + 1, tries, _sentAt = _clock()));
+        _patience = i == 0 ? _slowest : null;
         try {
-          return await _orStop(send);
+          final v = await _orStop(send);
+          _tookFor(_sentAt);
+          return v;
         } on ClaimRadioException catch (e) {
           last = _fromRadio(e);
           _note(AdminLogKind.error, 'try ${i + 1}: ${last.kind.name}');
           if (last.kind != AdminErrorKind.silent) throw last;
           if (e is SilentRadioException && i + 1 < tries) {
-            final l = e.listen();
+            final l = e.listen(), sent = _sentAt;
             late.add(l);
             l.value.then((v) {
               if (answered.isCompleted) return;
+              _tookFor(sent);
               _note(AdminLogKind.reply, 'answer to try ${i + 1}, late');
               answered.complete(v as T);
             }, onError: (_) {});
@@ -537,6 +540,16 @@ class RepeaterAdminSession {
         l.cancel();
       }
     }
+  }
+
+  /// How long the first try waits when the last answer was slow, so a repeater that needs 15 seconds is not sent a login each time.
+  Duration? _slowest;
+  Duration? _patience;
+  DateTime _sentAt = DateTime(0);
+
+  void _tookFor(DateTime sent) {
+    final s = _clock().difference(sent).inSeconds * 2;
+    _slowest = s > 10 ? Duration(seconds: s.clamp(20, 40)) : null;
   }
 
   Future<void> _flood() async {
@@ -580,7 +593,7 @@ class RepeaterAdminSession {
       await _delay(wait);
       wait = _budget(_cliTimes, limits.cliMax, limits.cliWindow);
     }
-    _cliTimes.add(_clock());
+    _cliTimes.add(_sentAt = _clock());
   }
 
   void _takeAnon() {
@@ -704,7 +717,7 @@ class RepeaterAdminSession {
         await _takeCli();
         _commandsSent++;
         _note(AdminLogKind.sent, redactCommand(command));
-        final reply = await radio.runTaggedCli(keyHex, _nextTag(), command, timeout: timeout);
+        final reply = await radio.runTaggedCli(keyHex, _nextTag(), command, timeout: timeout ?? _patience);
         _note(AdminLogKind.reply, redactReply(command, reply));
         return reply;
       }),
@@ -734,7 +747,7 @@ class RepeaterAdminSession {
   /// (it is dropped, never queued).
   Future<RepeaterStats> readStatus({Duration? timeout, bool background = false}) async {
     if (!_loggedIn) throw const AdminException(AdminErrorKind.notLoggedIn, 'Log in first.');
-    final b = await _binary(() => radio.statusBytes(keyHex, timeout: timeout), 'status',
+    final b = await _binary(() => radio.statusBytes(keyHex, timeout: timeout ?? _patience), 'status',
         kind: RemoteKind.status, priority: background ? CommandPriority.background : CommandPriority.admin);
     final s = RepeaterStats.parse(b);
     if (s == null) throw const AdminException(AdminErrorKind.radio, 'The repeater sent a status block this version does not understand.');
@@ -743,7 +756,7 @@ class RepeaterAdminSession {
 
   Future<RepeaterTelemetry> readTelemetry({Duration? timeout, bool background = false}) async {
     if (!_loggedIn) throw const AdminException(AdminErrorKind.notLoggedIn, 'Log in first.');
-    final b = await _binary(() => radio.telemetryRequest(keyHex, timeout: timeout), 'telemetry',
+    final b = await _binary(() => radio.telemetryRequest(keyHex, timeout: timeout ?? _patience), 'telemetry',
         kind: RemoteKind.telemetry, priority: background ? CommandPriority.background : CommandPriority.admin);
     return RepeaterTelemetry.parse(b);
   }
@@ -752,7 +765,7 @@ class RepeaterAdminSession {
   Future<AnonClock> readClockAnon({Duration? timeout}) async {
     await _ensureContact();
     _takeAnon();
-    final b = await _binary(() => radio.anonRequest(keyHex, anonBasicRequest, timeout: timeout), 'anonymous clock');
+    final b = await _binary(() => radio.anonRequest(keyHex, anonBasicRequest, timeout: timeout ?? _patience), 'anonymous clock');
     final c = AnonClock.parse(b);
     if (c == null) throw const AdminException(AdminErrorKind.radio, 'The repeater sent a clock this version does not understand.');
     return c;
@@ -761,13 +774,13 @@ class RepeaterAdminSession {
   Future<List<String>> readRegionsAnon({Duration? timeout}) async {
     await _ensureContact();
     _takeAnon();
-    final b = await _binary(() => radio.anonRequest(keyHex, anonRegionsRequest, timeout: timeout), 'anonymous regions');
+    final b = await _binary(() => radio.anonRequest(keyHex, anonRegionsRequest, timeout: timeout ?? _patience), 'anonymous regions');
     return parseAnonRegions(b);
   }
 
   Future<OwnerInfo> readOwner() async {
     if (!_loggedIn) throw const AdminException(AdminErrorKind.notLoggedIn, 'Log in first.');
-    final b = await _binary(() => radio.binaryRequest(keyHex, ownerRequest), 'owner info', kind: RemoteKind.ownerInfo);
+    final b = await _binary(() => radio.binaryRequest(keyHex, ownerRequest, timeout: _patience), 'owner info', kind: RemoteKind.ownerInfo);
     return OwnerInfo.parse(b);
   }
 
@@ -796,39 +809,34 @@ class RepeaterAdminSession {
   /// The firmware version (`ver`), read once per session: one CLI request, no retry.
   Future<String?> readFirmware() async {
     _requireAdmin();
-    if (_firmwareText != null) return _firmwareText;
+    return _firmwareText ??= await _readText('ver');
+  }
+
+  /// The answer to one read command, or null when the firmware lacks it or nothing came.
+  Future<String?> _readText(String command) async {
     try {
-      final r = parseReply(await _cli('ver', idempotent: true));
-      if (r.kind == ReplyKind.unsupported || r.kind == ReplyKind.error) return null;
-      return _firmwareText = r.text;
+      final r = parseReply(await _cli(command, idempotent: true));
+      return r.kind == ReplyKind.unsupported || r.kind == ReplyKind.error ? null : r.text;
     } on AdminException catch (e) {
       if (e.kind == AdminErrorKind.silent) return null;
       rethrow;
     }
   }
 
-  Future<RepeaterIdentity> readIdentity() async {
-    _requireAdmin();
-    Future<String?> one(String c) async {
-      try {
-        final r = parseReply(await _cli(c, idempotent: true));
-        if (r.kind == ReplyKind.unsupported || r.kind == ReplyKind.error) return null;
-        return r.text;
-      } on AdminException catch (e) {
-        if (e.kind == AdminErrorKind.silent) return null;
-        rethrow;
-      }
-    }
-
-    final ver = _firmwareText ?? await one('ver');
-    if (ver != null) _firmwareText = ver;
-    final board = await one('board');
-    final name = await one('get name');
-    final role = await one('get role');
+  /// The board decides how much TX power can be set.
+  Future<String?> _readBoard() async {
+    final board = await _readText('board');
     if (board != null) {
       _boardName = board;
       _board = BoardLimits.forBoard(board);
     }
+    return board;
+  }
+
+  Future<RepeaterIdentity> readIdentity() async {
+    _requireAdmin();
+    final ver = await readFirmware(), board = await _readBoard();
+    final name = await _readText('get name'), role = await _readText('get role');
     return RepeaterIdentity(name: name, role: role, firmware: ver, board: board);
   }
 
@@ -876,7 +884,7 @@ class RepeaterAdminSession {
     var total = 0;
     for (var page = 0; page < 4; page++) {
       final req = neighboursRequest(count: 8, offset: out.length, order: order, random: [page + 1, 7, 7, 7]);
-      final b = await _binary(() => radio.binaryRequest(keyHex, req), 'neighbours', kind: RemoteKind.neighbours);
+      final b = await _binary(() => radio.binaryRequest(keyHex, req, timeout: _patience), 'neighbours', kind: RemoteKind.neighbours);
       final p = NeighbourPage.parse(b);
       if (p == null) throw const AdminException(AdminErrorKind.radio, 'The neighbor list could not be read.');
       total = p.total;
@@ -889,7 +897,7 @@ class RepeaterAdminSession {
   /// The access list (admin only; a guest gets silence from the repeater, so this refuses first).
   Future<List<AclEntry>> readAcl() async {
     _requireAdmin();
-    final b = await _binary(() => radio.binaryRequest(keyHex, accessListRequest), 'access list', kind: RemoteKind.acl);
+    final b = await _binary(() => radio.binaryRequest(keyHex, accessListRequest, timeout: _patience), 'access list', kind: RemoteKind.acl);
     return parseAclList(b);
   }
 
@@ -938,25 +946,31 @@ class RepeaterAdminSession {
     return v?.isNotEmpty;
   }
 
-  /// The region tree. The tree answer is cut at 160 characters; when it is, the allowed and denied lists are used.
-  Future<RepeaterRegions> readRegions() async {
+  /// The region tree, then the default region. The tree answer is cut at 160 characters; when it is, the allowed and denied lists are used.
+  /// [onNodes] gets the regions as soon as they are known: on a slow link the default region can take another minute.
+  Future<RepeaterRegions> readRegions({void Function(RepeaterRegions r)? onNodes}) async {
     _requireAdmin();
+    final (nodes, truncated) = await _regionNodes();
+    onNodes?.call(RepeaterRegions(nodes, null, truncated: truncated));
+    return RepeaterRegions(nodes, _regionValue(await _cli('region default', idempotent: true), 'default scope is '), truncated: truncated);
+  }
+
+  Future<(List<RepeaterRegionNode>, bool truncated)> _regionNodes() async {
     final tree = await _cli('region', idempotent: true);
     if (_lacks(tree)) throw _noRegions;
-    final home = _regionValue(await _cli('region home', idempotent: true), 'home is ');
-    final def = _regionValue(await _cli('region default', idempotent: true), 'default scope is ');
-    final cut = tree.length >= 150; // replies are cut near 160 characters, tag included
-    if (!cut) return RepeaterRegions(parseRegionTree(tree), home, def);
+    if (tree.length < 150) return (parseRegionTree(tree), false); // replies are cut near 160 characters, tag included
     final list = await _cli('region list allowed', idempotent: true);
     // No list on this firmware: the regions that came whole.
-    if (_lacks(list)) return RepeaterRegions(parseRegionTree(tree.substring(0, math.max(0, tree.lastIndexOf('\n')))), home, def, truncated: true);
+    if (_lacks(list)) return (parseRegionTree(tree.substring(0, math.max(0, tree.lastIndexOf('\n')))), true);
     final allowed = parseReply(list).text;
     final denied = parseReply(await _cli('region list denied', idempotent: true)).text;
-    final nodes = <RepeaterRegionNode>[
-      for (final n in _names(allowed)) RepeaterRegionNode(n, 0, true),
-      for (final n in _names(denied)) RepeaterRegionNode(n, 0, false),
-    ];
-    return RepeaterRegions(nodes, home, def, truncated: true);
+    return (
+      [
+        for (final n in _names(allowed)) RepeaterRegionNode(n, 0, true),
+        for (final n in _names(denied)) RepeaterRegionNode(n, 0, false),
+      ],
+      true
+    );
   }
 
   static List<String> _names(String list) => list == '-none-' ? const [] : [for (final n in list.split(',')) if (n.trim().isNotEmpty) n.trim()];
@@ -981,7 +995,7 @@ class RepeaterAdminSession {
     _requireAdmin();
     if (_boardName == null && def.key == 'tx') {
       try {
-        await readIdentity();
+        await _readBoard();
       } on AdminException catch (_) {}
     }
     final bad = def.validate(rawValue, _board);

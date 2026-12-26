@@ -89,7 +89,7 @@ class _RepeaterLoginViewState extends State<RepeaterLoginView> {
 
   String _failed(LoginOutcome o, bool blank) => switch (o.kind) {
         LoginKind.noReply || LoginKind.wrongPassword => blank
-            ? 'Failed to log in. You did not enter a password. It may not let guests in, or it is out of reach.'
+            ? 'Failed to log in without a password. It may not let guests in, or it is out of reach.'
             : 'Failed to log in. The password may be wrong, or the ${c.kind} is out of reach.',
         LoginKind.notConnected => 'Your radio disconnected. Reconnect it, then log in again.',
         _ => c.loginError ?? 'Failed to log in.',

@@ -7,6 +7,13 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 - **An answer that comes late still counts.** A repeater that needed more than about 10 seconds was asked up to three times for what it had
   already sent. The page takes the first answer now, whichever try it belongs to (`_tries` in `lib/radio/repeater_admin.dart`).
+- A repeater that was slow once gets more time at the next request, so it is not sent a login to find a new path each time (`_slowest`).
+- Manage regions shows the regions after the first answer. It asked for three, one of them never shown, and lost the regions when the last one failed.
+- Saving a position or the TX power takes half the time or less: it no longer reads values it does not need first (six and seven requests, now four and three).
+- A password save whose answer got lost says to save again. It said to refresh, and a password cannot be read.
+- A wait of more than five seconds shows under the title with its seconds and the try. A save on a slow link was a bare spinner for up to a minute.
+- Version keeps the answer on its row. The message left after five seconds.
+- Shorter sentences on Owner info, Position, Access control, More settings, the login and the reboot question.
 - Manage regions and Default region scope say so when a repeater's firmware is too old for them. A region named "Unknown command" stood in the list.
 - The pages of a room server call it a room, not a repeater, also when a login or a save fails.
 - A list to pick from has the name of its setting, not "Setting", and a screen reader says it too.

@@ -34,6 +34,7 @@ Future<AdminRig> makeRig(
     RemoteStatsHistoryRepository? history,
     RepeaterReadings? readings,
     bool gateByFirmware = false,
+    DateTime Function()? clock,
     KnownPlace Function(String)? placeForPrefix,
     Duration reply = const Duration(milliseconds: 250),
     Future<void> Function(String, String)? addContact}) async {
@@ -56,6 +57,7 @@ Future<AdminRig> makeRig(
     historyRepo: history,
     readings: readings,
     gateByFirmware: gateByFirmware,
+    clock: clock,
     placeForPrefix: placeForPrefix,
     people: [(key: 'a9b1acd3a408${'11' * 26}', name: 'Andy'), (key: 'c0ffee00${'22' * 28}', name: 'Greg')],
     addContact: addContact,
@@ -131,11 +133,12 @@ Future<AdminRig> openAdmin(WidgetTester tester,
     double h = 3000,
     bool dark = false,
     bool gateByFirmware = false,
+    DateTime Function()? clock,
     double textScale = 1.0,
     KnownPlace Function(String)? places,
     void Function(FakeAdminRepeater)? setup}) async {
   sizeScreen(tester, w: w, h: h);
-  final rig = (await tester.runAsync(() => makeRig(room: room, setup: setup, placeForPrefix: places, gateByFirmware: gateByFirmware, reply: const Duration(milliseconds: 1500))))!;
+  final rig = (await tester.runAsync(() => makeRig(room: room, setup: setup, placeForPrefix: places, gateByFirmware: gateByFirmware, clock: clock, reply: const Duration(milliseconds: 1500))))!;
   _lastRig = rig;
   addTearDown(() async {
     await tester.runAsync(() => rig.link.close());
