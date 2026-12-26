@@ -8,6 +8,7 @@ import 'package:meshsonar/chat/models.dart';
 import 'package:meshsonar/ui/contacts/contact_widgets.dart' show ContactAvatar;
 import 'package:meshsonar/ui/contacts/contacts_view.dart';
 import 'package:meshsonar/ui/contacts/radio_list_sheet.dart';
+import 'package:meshsonar/ui/design/tokens.dart';
 
 import '../../chat/contact_support.dart';
 import '../../chat/support.dart';
@@ -49,6 +50,16 @@ void main() {
   testWidgetsT('a name that begins with a flag shows the whole flag, not a boxed letter', (tester) async {
     await tester.pumpWidget(hostApp(ContactAvatar(Contact(radioId: radioA, type: ContactType.companion, publicKey: keyN(1), name: '🇺🇸 511'))));
     expect(find.text('🇺🇸'), findsOneWidget);
+  });
+
+  testWidgetsT('the letter bars take the new colours when the theme changes', (tester) async {
+    final rig = await pumpView(tester, contacts: 6);
+    final bar = find.byWidgetPredicate((w) => w is Container && w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('title-letter-'));
+    for (final b in [Brightness.dark, Brightness.light]) {
+      await tester.pumpWidget(hostApp(ContactsView(controller: rig.controller, onConnect: (_) {}), brightness: b));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Container>(bar.first).color, AppColors.of(tester.element(bar.first)).bg, reason: '$b');
+    }
   });
 
   group('states', () {
