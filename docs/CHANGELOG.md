@@ -15,6 +15,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
   and some were left out with room beside them. It uses the same names as the other repeater maps now.
 - **Message details names the repeaters** of a channel message, and offers Path on map, also when the radio gave only the number of hops but a
   copy with that path was heard. It said "2 repeaters" above the list that named them.
+- The Android main-function run no longer calls a running drive ended when the first reading of the screen after waking comes back empty
+  (`scripts/core_flows/android.py`).
 
 ## [1.0.26+153] — 2026-12-25 — The same buttons on every map, repeater temperature near freezing
 
