@@ -88,7 +88,7 @@ void main() {
     c.onSuggest = () => const CmatException('bounds must be inside the region', status: 400);
     final bad = await api.suggest(s);
     expect(bad.ok, isFalse);
-    expect(bad.error, 'bounds must be inside the region');
+    expect(bad.error, 'The map shows a place outside this region. Move it back over the region and try again.');
     expect(bad.unavailable, isFalse);
     c.onSuggest = () => const CmatException('slow down', status: 429, retryAfterSec: 20);
     expect((await api.suggest(s)).error, 'Too many requests from this connection. Try again in 20 s.');
@@ -165,7 +165,7 @@ void main() {
     final c = _Client(onLink: () => const CmatException('points more than 60 km apart', status: 400));
     final r = await PlanApi(c, store, scoreLink: _score(store)).link(req);
     expect(r.ok, isFalse);
-    expect(r.error, 'points more than 60 km apart');
+    expect(r.error, 'The two places are too far apart for one link (37 miles or 60 km at most). Add a repeater between them.');
   });
 
   test('profile(): score-link first, else plan-link\'s own profile', () async {
@@ -235,7 +235,7 @@ void main() {
       expect(none.ok, isFalse);
       expect(none.unavailable, isTrue);
       final bad = await PlanApi(_Client(onReach: () => const CmatException('heightM must be 0.5-100 metres above ground', status: 400)), store).reach(q);
-      expect(bad.error, 'heightM must be 0.5-100 metres above ground');
+      expect(bad.error, "That place or height can't be used. Pick another and try again.");
       expect(bad.unavailable, isFalse);
     });
 

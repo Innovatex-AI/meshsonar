@@ -576,12 +576,16 @@ class CoverageBodyState extends State<CoverageBody> {
       // Plain words: the height people can picture; power and gain are under the result's numbers (round 4 P-U4).
       if (node != null) PlanFact('Antenna', '${units.height(node.antennaM)} above ground', key: const Key('coverage-antenna')),
       const SizedBox(height: Gap.s),
-      _button(
-        key: const Key('coverage-run'),
-        label: busy ? 'Estimating coverage…' : current ? 'Estimate again' : 'Estimate coverage',
-        busy: busy,
-        onPressed: node == null ? null : () => unawaited(estimate(node.id)),
-      ),
+      // A failed estimate takes the button's place: the reason is in view and there is one button to try again.
+      if (run != null && !run.result.ok && current && !busy)
+        AppErrorView(key: const Key('coverage-error'), title: 'Could not estimate coverage', message: run.result.error, onRetry: () => unawaited(estimate(node.id)))
+      else
+        _button(
+          key: const Key('coverage-run'),
+          label: busy ? 'Estimating coverage…' : current ? 'Estimate again' : 'Estimate coverage',
+          busy: busy,
+          onPressed: node == null ? null : () => unawaited(estimate(node.id)),
+        ),
       if (nodes.length > 1 && missing.isNotEmpty) ...[
         const SizedBox(height: Gap.xs),
         OutlinedButton.icon(
@@ -596,8 +600,6 @@ class CoverageBodyState extends State<CoverageBody> {
       ],
       if (busy) const PlanLine(AppSymbols.clock, 'Working it out from the hills around it. The first time can take up to a minute.'),
       const SizedBox(height: Gap.s),
-      if (run != null && !run.result.ok && current)
-        AppErrorView(key: const Key('coverage-error'), title: 'Could not estimate coverage', message: run.result.error, onRetry: () => unawaited(estimate(node.id))),
       if (run != null && run.result.ok && node != null) _siteCard(context, node, run, current, units, t),
       if (node != null)
         ExpansionTile(

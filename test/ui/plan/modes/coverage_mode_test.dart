@@ -270,13 +270,14 @@ void main() {
   testWidgets('a planned node says how the verify loop starts; the server refusing shows the error with a retry', (tester) async {
     phone(tester);
     final h = Harness();
-    h.client.planVerifyError = const CmatException('the site must be in or near this region', status: 400);
+    h.client.planVerifyError = const CmatException("the site must be in or near this region; ask the region's own site", status: 400);
     final st = await openPlanner(tester, h);
     st.controller!.addNode(name: 'Hilltop', lat: _a.lat, lon: _a.lon);
     await _coverage(tester, st);
     await _estimate(tester);
     expect(find.byKey(const Key('coverage-error')), findsOneWidget);
-    expect(find.textContaining('in or near this region'), findsOneWidget);
+    expect(find.textContaining('That spot is outside this region.'), findsOneWidget);
+    expect(find.textContaining('in or near this region'), findsNothing);
     expect(find.byKey(const Key('plan-footprint-layer')), findsNothing);
     h.client.planVerifyError = null;
     h.client.planVerifyResult = _verify();
