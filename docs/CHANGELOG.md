@@ -8,6 +8,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **Coverage comes back after a dead spot.** After three failed reads every map drew only the saved cells and asked for nothing more, so the colors stayed
   away until the app was restarted, and "Retry" beside "Couldn't load coverage" did nothing. Now the map asks as soon as the phone is back online, tries
   one small read every 20 seconds until then, and Retry works on every map. Offline it no longer repeats the same failing reads.
+- **A packet with no repeater on its path** says so in one line, without an empty map note, "0 hops" and a button to a path that is not there. A direct
+  packet drops each repeater as it passes, so its empty path says "no repeater left ahead", no longer "straight from the sender".
 - Packet lists and the packet page round a signal as the website does: 11.8 dB on both. The app said 11.75 dB for the same packet.
 
 ## [1.0.26+159] — 2026-12-26 — Channels by name, kept messages, trace maps

@@ -170,6 +170,9 @@ List<PathItem> filterPaths(List<PathItem> items, PathFilter f) {
   return out;
 }
 
+/// A path with no repeater in it. A direct packet drops each repeater as it passes, so an empty one does not say it came straight from its sender.
+String noHopsText({required bool ahead}) => ahead ? 'Direct packet: no repeater left ahead' : 'Straight from the sender: no repeater carried it';
+
 /// "Direct", "1 hop", "3 hops".
 String hopsText(int n) => n == 0 ? 'Direct' : '$n ${n == 1 ? 'hop' : 'hops'}';
 
