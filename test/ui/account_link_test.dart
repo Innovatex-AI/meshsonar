@@ -95,9 +95,9 @@ void main() {
     expect(h.openedUrls.last.path, '/me/devices');
     expect(h.openedUrls.last.queryParameters['code'], startsWith('bbbbbbbb-1111-4111-8111-000000000001.'));
     expect(find.byKey(const Key('link-waiting')), findsOneWidget);
-    // Signed in on the website: Check now says Linked.
+    // Signed in on the website, here or in another device's browser: the open page says Linked by itself.
     h.lc.linked = true;
-    await tester.tap(find.byKey(const Key('link-check')));
+    await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('link-done')), findsOneWidget);
     expect(find.text('Your radios, stars and drives are now the same here and on meshsonar.com.'), findsOneWidget);

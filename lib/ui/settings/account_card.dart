@@ -327,14 +327,26 @@ class _LinkAccountScreenState extends State<LinkAccountScreen> with WidgetsBindi
   bool _linked = false;
   String? _error;
 
+  /// Asks every few seconds while this page is open: the link may be finished on another device's browser. Stops with the code's 10 minutes.
+  Timer? _poll;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
   }
 
+  void _watch() {
+    _poll?.cancel();
+    _poll = Timer.periodic(const Duration(seconds: 5), (t) {
+      if (_linked || t.tick > 120) return t.cancel();
+      unawaited(_recheck());
+    });
+  }
+
   @override
   void dispose() {
+    _poll?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -347,8 +359,8 @@ class _LinkAccountScreenState extends State<LinkAccountScreen> with WidgetsBindi
   Future<void> _recheck() async {
     final s = AppScope.read(context);
     final r = await readAccountLink(s);
-    if (!mounted || r == null) return;
-    if (r.linked && !_linked) unawaited(s.accountLinked());
+    if (!mounted || r == null || _linked) return;
+    if (r.linked) unawaited(s.accountLinked());
     setState(() => _linked = r.linked);
     if (r.linked) showAppToast(context, 'Linked to your account', kind: AppToastKind.success);
   }
@@ -368,6 +380,7 @@ class _LinkAccountScreenState extends State<LinkAccountScreen> with WidgetsBindi
       _error = problem;
       if (problem == null) _sent = true;
     });
+    if (problem == null) _watch();
   }
 
   @override
