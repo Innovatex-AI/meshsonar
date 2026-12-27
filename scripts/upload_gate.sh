@@ -38,6 +38,16 @@ for P in $PLATFORMS; do
 done
 git diff --quiet HEAD -- lib ios android assets pubspec.yaml pubspec.lock || refuse "there are changes that are not committed"
 echo "   core flows passed on $PLATFORMS, new install and update"
+
+# The App Store refuses a build with a font that fails Apple's own check (technote TN3214); TestFlight takes the same build without a word.
+if [[ " $PLATFORMS " == *" ios "* ]]; then
+  FV=/System/Library/Frameworks/ApplicationServices.framework/Frameworks/ATS.framework/Support/FontValidator
+  APP=$(ls -d build/ios/archive/Runner.xcarchive/Products/Applications/*.app 2>/dev/null | head -1)
+  [ -x "$FV" ] || refuse "Apple's FontValidator is not on this Mac ($FV)"
+  "$FV" -platform iOS -level strict -reportType detailed -onlyFailures -appleFonts assets ${APP:+"$APP"} > /tmp/font-check.json 2> /dev/null \
+    || refuse "a font fails Apple's check, the App Store would refuse this build: $(grep -E '"(path|messages)"' /tmp/font-check.json | head -6 | tr -s ' ' | tr '\n' ' ') (/tmp/font-check.json)"
+  echo "   Apple's font check passed (strict) on assets${APP:+ and the archived app}"
+fi
 [ -d "$DIR" ] || refuse "no screenshot folder for build $VER ($DIR does not exist)"
 SHOTS=(); MAPS=()
 while IFS= read -r -d '' f; do
