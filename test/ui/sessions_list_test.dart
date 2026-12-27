@@ -5,6 +5,7 @@ import 'package:meshsonar/core/model.dart';
 import 'package:meshsonar/ui/drive_stats.dart';
 
 import 'fakes.dart';
+import '../support/real_io.dart';
 
 DrivePing at(String id, double lat, double lon, int sec, List<Echo> echoes) => DrivePing(
     id: id, ts: DateTime.utc(2026, 10, 16, 18, 0, sec), lat: lat, lon: lon, echoes: echoes);
@@ -179,16 +180,19 @@ void main() {
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 
-    // D-6: one Share sheet with four rows; the drive file is the old Export.
+    // D-6: one Share sheet: picture, PDF, spreadsheet, and the drive file, which is the old Export.
     await tester.tap(find.byKey(const ValueKey('menu-d1')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('menu-share-d1')));
     await tester.pumpAndSettle();
-    expect(find.text('Report (PDF)'), findsOneWidget);
-    expect(find.text('Summary (text)'), findsOneWidget);
-    expect(find.text('Spreadsheet (CSV)'), findsOneWidget);
-    expect(find.text('Drive file (for re-upload)'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('share-drive-file')));
+    final file = find.byKey(const Key('share-drive-file'));
+    await waitForRealIo(tester, () => file.evaluate().isNotEmpty);
+    for (final k in ['report-send-picture', 'report-send-pdf', 'report-send-sheet']) {
+      expect(find.byKey(Key(k)), findsOneWidget, reason: k);
+    }
+    await tester.ensureVisible(file);
+    await tester.pumpAndSettle();
+    await tester.tap(file);
     await tester.pumpAndSettle();
     expect(h.shared.single.path, endsWith('.json'));
     await tester.pump(const Duration(seconds: 10));

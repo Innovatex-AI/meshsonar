@@ -14,7 +14,9 @@ import 'package:meshsonar/ui/map/legend_sheet.dart';
 import 'package:meshsonar/ui/report/drive_report_screen.dart';
 
 import '../support/page_count.dart';
-import 'drive_weather_test.dart' show WeatherHarness, ready, t0;
+import 'fakes.dart';
+
+final t0 = DateTime.utc(2026, 10, 16, 18);
 
 void _phone(WidgetTester t) {
   t.view.physicalSize = const Size(390, 844);
@@ -22,9 +24,9 @@ void _phone(WidgetTester t) {
   addTearDown(t.view.reset);
 }
 
-/// A drive with radio readings, phone and radio context, and weather: the fullest report.
-WeatherHarness _fullDrive() {
-  final h = WeatherHarness()..approveKey();
+/// A drive with radio, phone and radio context readings.
+Harness _fullDrive() {
+  final h = Harness()..approveKey();
   h.cache.items = const [RepeaterRef(key: 'a1b2c3d4', name: 'Westerville North', lat: 40.1, lon: -82.93), RepeaterRef(key: 'c3d4e5f6', name: 'Alum Creek', lat: 40.12, lon: -82.95)];
   h.store.seed(DriveSession(id: 'd1', startedAt: t0, endedAt: t0.add(const Duration(minutes: 90))), [
     for (var i = 0; i < 6; i++)
@@ -58,9 +60,6 @@ Future<void> _openReport(WidgetTester t) async {
   _phone(t);
   final h = _fullDrive();
   await h.state.init();
-  h.weather.script = (_, _) async => ready();
-  h.weather.siteConfigResult = const SiteConfig(region: RegionInfo(slug: 'cmh', url: 'https://cmh.meshsonar.com'), capabilities: {'driveEnv'});
-  await h.state.refreshSiteConfig();
   await t.pumpWidget(MeshSonarApp(state: h.state));
   await t.pump();
   openDriveReport(t.element(find.byType(Scaffold).first), 'd1');
@@ -73,9 +72,9 @@ void main() {
 
   testWidgets('Layers sheet: few rows per tab, and every folded switch is one tap away', (t) async {
     _phone(t);
-    final h = WeatherHarness();
+    final h = Harness();
     await h.state.init();
-    h.weather.siteConfigResult = const SiteConfig(region: RegionInfo(slug: 'cmh', url: 'https://cmh.meshsonar.com'), capabilities: {'coverageV2', 'coverageHeard'});
+    h.client.siteConfigResult = const SiteConfig(region: RegionInfo(slug: 'cmh', url: 'https://cmh.meshsonar.com'), capabilities: {'coverageV2', 'coverageHeard'});
     await h.state.refreshSiteConfig();
     final model = DriveMapModel(h.state, prefs: MapPrefs());
     addTearDown(model.dispose);

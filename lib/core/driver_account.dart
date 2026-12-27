@@ -52,7 +52,10 @@ class AccountDevice {
 
   /// The server holds a sealed copy, so the key can be shown again.
   final bool revealable;
-  const AccountDevice({required this.id, required this.display, required this.status, this.createdAt, this.lastSeenAt, this.keyHint, this.revealable = false});
+
+  /// "iPhone 16 Pro · iOS 26.1", from the phone's newest drive; null when it has none. Tells phones with the same name apart.
+  final String? model;
+  const AccountDevice({required this.id, required this.display, required this.status, this.createdAt, this.lastSeenAt, this.keyHint, this.revealable = false, this.model});
 
   static AccountDevice? tryParse(Object? j) {
     if (j is! Map) return null;
@@ -66,8 +69,29 @@ class AccountDevice {
       lastSeenAt: _time(j['lastSeenAt']),
       keyHint: _str(j['keyHint'], 8),
       revealable: j['revealable'] == true,
+      model: deviceModelLine(j['device']),
     );
   }
+}
+
+/// Apple's model codes in the names people know (the same list as the website's My phones).
+const Map<String, String> _appleModels = {
+  'iPhone14,7': 'iPhone 14', 'iPhone14,8': 'iPhone 14 Plus', 'iPhone15,2': 'iPhone 14 Pro', 'iPhone15,3': 'iPhone 14 Pro Max',
+  'iPhone15,4': 'iPhone 15', 'iPhone15,5': 'iPhone 15 Plus', 'iPhone16,1': 'iPhone 15 Pro', 'iPhone16,2': 'iPhone 15 Pro Max',
+  'iPhone17,1': 'iPhone 16 Pro', 'iPhone17,2': 'iPhone 16 Pro Max', 'iPhone17,3': 'iPhone 16', 'iPhone17,4': 'iPhone 16 Plus',
+  'iPhone17,5': 'iPhone 16e', 'iPhone18,1': 'iPhone 17 Pro', 'iPhone18,2': 'iPhone 17 Pro Max', 'iPhone18,3': 'iPhone 17', 'iPhone18,4': 'iPhone Air',
+  'iPad14,3': 'iPad Pro 11-inch (4th gen)', 'iPad14,4': 'iPad Pro 11-inch (4th gen)',
+};
+const Map<String, String> _osNames = {'ios': 'iOS', 'ipados': 'iPadOS', 'android': 'Android', 'macos': 'macOS'};
+
+/// The `device` of a phone in driver-devices ({model, os, osVersion, appBuild}) as one line, or null when it says nothing.
+String? deviceModelLine(Object? j) {
+  if (j is! Map) return null;
+  final model = _str(j['model'], 40), rawOs = _str(j['os'], 40), version = _str(j['osVersion'], 40);
+  final known = rawOs == null ? null : _osNames[rawOs.toLowerCase()] ?? rawOs;
+  final os = known == 'iOS' && (model?.startsWith('iPad') ?? false) ? 'iPadOS' : known;
+  final parts = [if (model != null) _appleModels[model] ?? model, if (os != null) version == null ? os : '$os $version'];
+  return parts.isEmpty ? null : parts.join(' · ');
 }
 
 /// A MeshMapper forward key of the account (from MeshMapper's Custom API Endpoint into MeshSonar). Never carries the key.
@@ -151,7 +175,32 @@ class ServerEcho {
   final String repeaterId;
   final String? name;
   final double? snr, rssi;
-  const ServerEcho({required this.repeaterId, this.name, this.snr, this.rssi});
+
+  /// The full key of the one known repeater this id fits, and the names of both when it fits two.
+  final String? key;
+  final List<String>? either;
+
+  /// Several repeaters share the id.
+  final bool ambiguous;
+  final int? delayMs, hops;
+  const ServerEcho({required this.repeaterId, this.name, this.snr, this.rssi, this.key, this.either, this.ambiguous = false, this.delayMs, this.hops});
+
+  static ServerEcho? tryParse(Object? e) {
+    final id = e is Map ? _str(e['repeaterId'], 80) : null;
+    if (e is! Map || id == null) return null;
+    final either = e['either'];
+    return ServerEcho(
+      repeaterId: id,
+      name: _str(e['name'], 80),
+      snr: _dbl(e['snr']),
+      rssi: _dbl(e['rssi']),
+      key: _str(e['key'], 80),
+      either: either is List && either.length == 2 && either.every((x) => x is String) ? either.cast<String>() : null,
+      ambiguous: e['ambiguous'] == true,
+      delayMs: _int(e['delayMs']),
+      hops: _int(e['hops']),
+    );
+  }
 }
 
 /// One ping of a drive as the server holds it (the owner's untrimmed view).
@@ -162,12 +211,37 @@ class ServerPing {
   final double? accuracyM;
   final bool heard;
   final List<ServerEcho> echoes;
-  const ServerPing({required this.id, required this.at, required this.lat, required this.lon, required this.heard, this.accuracyM, this.echoes = const []});
+
+  /// "tx" a ping, "rx" a packet that was only overheard, "noans" a nearby check nobody answered. Null from an older server.
+  final String? kind;
+
+  /// Sent on the channel, for repeaters to pass on.
+  final bool flood;
+  final double? speedMps, noiseDbm, altM;
+
+  /// A nearby check that measured both ends.
+  final ({String repeaterId, double? localSnr, double? remoteSnr})? bothWays;
+  const ServerPing({
+    required this.id,
+    required this.at,
+    required this.lat,
+    required this.lon,
+    required this.heard,
+    this.accuracyM,
+    this.echoes = const [],
+    this.kind,
+    this.flood = false,
+    this.speedMps,
+    this.noiseDbm,
+    this.altM,
+    this.bothWays,
+  });
 
   static ServerPing? tryParse(Object? j) {
     if (j is! Map) return null;
     final id = _str(j['id'], 64), at = _time(j['at']), lat = _dbl(j['lat']), lon = _dbl(j['lon']);
     if (id == null || at == null || lat == null || lon == null || lat.abs() > 90 || lon.abs() > 180) return null;
+    final b = j['bothWays'];
     return ServerPing(
       id: id,
       at: at,
@@ -177,10 +251,14 @@ class ServerPing {
       heard: j['heard'] == true,
       echoes: [
         if (j['echoes'] is List)
-          for (final e in (j['echoes'] as List).take(40))
-            if (e is Map && _str(e['repeaterId'], 80) != null)
-              ServerEcho(repeaterId: _str(e['repeaterId'], 80)!, name: _str(e['name'], 80), snr: _dbl(e['snr']), rssi: _dbl(e['rssi'])),
+          for (final e in (j['echoes'] as List).take(40)) ?ServerEcho.tryParse(e),
       ],
+      kind: _str(j['kind'], 8),
+      flood: j['flood'] == true,
+      speedMps: _dbl(j['speedMps']),
+      noiseDbm: _dbl(j['noiseDbm']),
+      altM: _dbl(j['altM']),
+      bothWays: b is Map && _str(b['repeaterId'], 80) != null ? (repeaterId: _str(b['repeaterId'], 80)!, localSnr: _dbl(b['localSnr']), remoteSnr: _dbl(b['remoteSnr'])) : null,
     );
   }
 }
@@ -191,7 +269,11 @@ class ServerDriveDetail {
 
   /// Rows the parser could not read.
   final int skipped;
-  const ServerDriveDetail({required this.drive, required this.pings, this.skipped = 0});
+
+  /// The answer's `details` as it came: radio, phone, weather, earlier drives and repeater positions (read by
+  /// lib/core/report/report_source.dart). Null from an older server.
+  final Map<String, dynamic>? details;
+  const ServerDriveDetail({required this.drive, required this.pings, this.skipped = 0, this.details});
 
   /// Pings heard by at least one repeater.
   int get heardCount => pings.where((p) => p.heard).length;
@@ -227,7 +309,7 @@ class ServerDriveDetail {
       }
     }
     pings.sort((a, b) => a.at.compareTo(b.at));
-    return ServerDriveDetail(drive: d, pings: pings, skipped: skipped);
+    return ServerDriveDetail(drive: d, pings: pings, skipped: skipped, details: j['details'] is Map ? (j['details'] as Map).cast<String, dynamic>() : null);
   }
 }
 

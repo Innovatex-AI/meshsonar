@@ -42,6 +42,20 @@ void main() {
     expect(find.byKey(const Key('onboarding')), findsNothing);
   });
 
+  testWidgets('a second device: Already use MeshSonar opens Link to my account', (tester) async {
+    useTallScreen(tester);
+    final h = Harness();
+    final prefs = UiPrefs();
+    attachUiPrefs(h.state, prefs);
+    await h.pumpApp(tester);
+    await tester.tap(find.byKey(const Key('onboarding-next')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('onboarding-link')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('link-go')), findsOneWidget);
+    expect(prefs.onboardingSeen, isTrue);
+  });
+
   testWidgets('every page fits an iPhone SE (375x667) without overflow', (tester) async {
     tester.view.physicalSize = const Size(375, 667);
     tester.view.devicePixelRatio = 1;

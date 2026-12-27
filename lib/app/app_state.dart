@@ -31,7 +31,6 @@ import '../core/drive_context_session.dart';
 import '../core/drive_health_sink.dart';
 import '../core/drive_timing.dart';
 import '../core/gps_health.dart';
-import '../core/drive_env_cache.dart';
 import '../core/power_profile.dart';
 import '../core/plan/plan_store.dart';
 import '../core/driver_account.dart';
@@ -117,6 +116,7 @@ import 'chat_controller.dart' show ChatController;
 import 'meshtrack_wiring.dart' show FileMtLastKnownStore, MeshTrackGroupOps, MeshTrackService, MeshTrackWiring, MtChatBinding, MtLastKnownStore;
 import 'drive_auto_end_notice.dart';
 import 'drive_power_governor.dart' show DriveAutoEnd;
+import '../core/report/report_model.dart' show DriveRoutes;
 
 part 'observer_wiring.dart';
 
@@ -133,9 +133,6 @@ class ProblemReportOutcome {
   final String message;
   const ProblemReportOutcome({required this.sent, required this.message, this.rejected = false});
 }
-
-/// Whether a drive report can ask the server for weather (see [AppState.driveWeatherGate]).
-enum DriveWeatherGate { ok, switchedOff, noApprovedKey, serverDoesNot }
 
 class AppState extends ChangeNotifier with _ObserverWiring {
   final AppServices services;
@@ -192,42 +189,13 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   bool get hasKey => (_settings.driverKey ?? '').isNotEmpty;
   bool get keyApproved => hasKey && _settings.keyStatus == DriverKeyStatus.approved;
 
-  // ---------- drive weather (stream 7 WP6: lib/core/drive_env_cache.dart, lib/ui/report/drive_weather_section.dart) ----------
-  DriveEnvCache? _driveEnvCache;
-
-  DriveEnvCache _envCache() {
-    final rc = services.regionCache?.dir;
-    return _driveEnvCache ??= DriveEnvCache(
-        dir: rc == null ? null : Directory('${rc.parent.path}${Platform.pathSeparator}drive_env'), clock: services.clock);
-  }
-
-  /// Forgets every stored weather answer (the server erased its weather, or the Weather switch went off). Never throws.
+  /// Deletes the weather answers that builds before 1.0.30 kept on the phone. Never throws.
   Future<void> clearDriveWeatherCache() async {
+    final rc = services.regionCache?.dir;
+    if (rc == null) return;
     try {
-      await _envCache().clear();
+      await Directory('${rc.parent.path}${Platform.pathSeparator}drive_env').delete(recursive: true);
     } catch (_) {}
-  }
-
-  /// The server looks up weather for uploaded drives, this driver key is approved and the weather category is on.
-  bool get driveWeatherEnabled => driveWeatherGate == DriveWeatherGate.ok;
-
-  /// Why the drive report can or cannot show weather, so it can say so instead of staying silent. The server check
-  /// reads the upload server's capabilities first (that is the server the drive goes to), then the viewed region's;
-  /// when neither is known the ask is made and its own answer or error is shown.
-  DriveWeatherGate get driveWeatherGate {
-    if (!collectionOn('weather')) return DriveWeatherGate.switchedOff;
-    if (!keyApproved) return DriveWeatherGate.noApprovedKey;
-    final caps = uploadSiteConfig ?? siteConfig;
-    if (caps != null && !caps.driveEnv) return DriveWeatherGate.serverDoesNot;
-    return DriveWeatherGate.ok;
-  }
-
-  /// Server weather for the uploaded drive [sessionId], from the on-disk cache while fresh. Throws [CmatException].
-  Future<DriveEnvResult> driveWeather(String sessionId) {
-    final key = _settings.driverKey;
-    if (key == null || key.isEmpty) return Future.error(const CmatException('no driver key', status: 401));
-    final cache = _envCache();
-    return cache.get(sessionId, () => client.driveEnv(key, sessionId));
   }
 
   // ---------- Plan tools (lib/core/plan, lib/ui/plan): the last good answer of each tool, kept on disk for offline ----------
@@ -488,6 +456,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   Future<RevealedKey> revealKeyOnServer(String kind, String id) async => client.revealKey(_requireKey(), kind: kind, id: id);
 
   Future<ServerDriveDetail> loadServerDrive(String sessionId) async => client.driverDrive(_requireKey(), sessionId);
+
+  /// Where the floods of a drive went; null when the server has not been taught to say.
+  Future<DriveRoutes?> loadServerDriveRoutes(String sessionId) async => client.driverDriveRoutes(_requireKey(), sessionId);
 
   Future<void> updateServerDrive(String sessionId, {String? label, bool clearLabel = false, bool? hidden}) async {
     // Hidden: a confirmation still waiting keeps nothing; the server drops the drive's positions by drive_ref (section 8.7).
@@ -781,6 +752,17 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   /// My repeaters and a pull.
   Future<void> refreshAccount() async {
     await Future.wait([if (nodeClaimsEnabled) claims.refresh(), accountSync.sync()]);
+  }
+
+  DateTime? _nameReadAt;
+
+  /// The callsign and name are the account's, so one set on another device shows here too: read at the start and on coming back, at most every
+  /// 10 minutes (the server allows 60 an hour).
+  Future<void> _refreshAccountName() async {
+    final now = services.clock(), last = _nameReadAt;
+    if (!hasKey || (last != null && now.difference(last).abs() < const Duration(minutes: 10))) return;
+    _nameReadAt = now;
+    await driverSettings.sync();
   }
 
   /// This phone was just linked to an account: also its name on drives and its privacy zones are the account's now.
@@ -1971,6 +1953,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     unawaited(flushDriveEnds());
     _claims?.appResumed();
     unawaited(refreshAccount()); // something may have been claimed, removed or starred on another device
+    unawaited(_refreshAccountName());
     unawaited(refreshLocationAccess());
     unawaited(ensureKey());
     unawaited(syncPrivacyZonesIfPending());
@@ -2690,6 +2673,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       unawaited(_afterUploadCaps(server));
       unawaited(syncPrivacyZonesIfPending());
       unawaited(refreshAccount());
+      unawaited(_refreshAccountName());
       if (radioProofOffered) {
         unawaited(_reconcileKeyVault());
         if (radioProofEnabled) radioProof.radioChanged(); // a radio that connected before the site-config arrived

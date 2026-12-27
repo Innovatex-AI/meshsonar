@@ -10,7 +10,7 @@ Flutter. Read [ARCHITECTURE.md](ARCHITECTURE.md) first for the layers and [PROTO
 |---|---|---|
 | `lib/core/*` | `dart:io`, `package:http`, `package:path` | Any Dart VM target: mobile, desktop, CLI, server. `dart:io` (`File`, `SocketException`) rules out the web for `drive_store.dart`, `settings_store.dart`, `repeater_directory.dart` and the `SocketException`/`HandshakeException` catches in `cmat_client.dart`. |
 | `lib/radio/*` except `ble_transport.dart` | `package:uuid`, `dart:typed_data` | Any Dart target, web included: protocol codec, packet parser, crypto, link, engine, simulator. |
-| `lib/ui/drive_stats.dart`, `lib/ui/report/drive_report.dart` | `core/model.dart`, `core/heard.dart` | Pure Dart despite living in `ui/`; good candidates to move into `core`. |
+| `lib/ui/drive_stats.dart` | `core/model.dart`, `core/heard.dart` | Pure Dart despite living in `ui/`; a good candidate to move into `core`. |
 | `lib/ui/map/map_layers.dart` (`heardSnapshot`, `HeardView`) | `flutter/foundation` for `@immutable` only | Trivially made pure. |
 
 All of `lib/radio` runs against the simulator, so a new UI or platform can be built and tested end to end without a

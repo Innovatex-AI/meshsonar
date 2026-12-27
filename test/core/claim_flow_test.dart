@@ -1,5 +1,6 @@
 // The claim flows, every branch, end to end over the real companion link and frame layouts with a fake radio, a fake
 // repeater and a fake server (test/support/claim_fakes.dart). Time is faked: a 15-minute window runs instantly.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -7,8 +8,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/core/api.dart';
 import 'package:meshsonar/core/claim_flow.dart';
 import 'package:meshsonar/core/node_claim.dart';
+import 'package:meshsonar/radio/claim_radio.dart';
 import 'package:meshsonar/radio/companion_link.dart';
+import 'package:meshsonar/radio/has_connection.dart';
 import 'package:meshsonar/radio/protocol.dart';
+import 'package:meshsonar/radio/remote_request_queue.dart';
 
 import '../support/claim_fakes.dart';
 
@@ -201,6 +205,90 @@ void main() {
       final res = await r.claim(password: 'wrong');
       expect(res.outcome, ClaimOutcome.loginSilent);
       expect(r.server.claims, isEmpty);
+    });
+
+    test('nothing along the saved path: tried once more by flood, and that claims it', () async {
+      final r = await _Rig.make();
+      addTearDown(r.close);
+      r.rep.inRange = false;
+      final forgot = <String>[];
+      final f = RepeaterClaimFlow(
+          radio: r.link, client: r.server, driverKey: 'DRIVERKEY', store: r.store, now: r.clock.now, wait: r.clock.wait,
+          forgetRoute: (k) async {
+            forgot.add(k);
+            r.rep.inRange = true;
+          });
+      final res = await r.claim(f: f);
+      expect(forgot, [r.rep.keyHex]);
+      expect(res.outcome, ClaimOutcome.verified);
+    });
+
+    test('Try again after silence keeps the same challenge (the server gives five an hour), and a used one is not taken twice', () async {
+      final r = await _Rig.make();
+      addTearDown(r.close);
+      final unused = <String, ClaimChallenge>{};
+      RepeaterClaimFlow f() => RepeaterClaimFlow(
+          radio: r.link, client: r.server, driverKey: 'DRIVERKEY', store: r.store, now: r.clock.now, wait: r.clock.wait, unused: unused);
+      r.rep.inRange = false;
+      for (var i = 0; i < 3; i++) {
+        expect((await r.claim(f: f())).outcome, ClaimOutcome.loginSilent);
+      }
+      expect(r.server.startedKinds, hasLength(1));
+      r.rep.inRange = true;
+      expect((await r.claim(f: f())).outcome, ClaimOutcome.verified);
+      expect(r.server.startedKinds, hasLength(1));
+      expect(unused, isEmpty);
+    });
+
+    test('a login the admin page made a moment ago is the proof: no second login, even when the repeater went silent', () async {
+      AdminSessions.clear();
+      addTearDown(AdminSessions.clear);
+      final r = await _Rig.make();
+      addTearDown(r.close);
+      final at = r.clock.now(), radioKey = r.link.selfPublicKey!;
+      AdminSessions.set(r.rep.keyHex, const RemoteLogin(isAdmin: true), password: _password, at: at, radioKey: radioKey);
+      r.rep.inRange = false;
+      RepeaterClaimFlow f() => RepeaterClaimFlow(
+          radio: r.link, client: r.server, driverKey: 'DRIVERKEY', store: r.store, now: r.clock.now, wait: r.clock.wait,
+          openLogin: (k, pw, radio) => AdminSessions.freshAdmin(k, password: pw, radioKey: radio, now: r.clock.now()));
+      expect((await r.claim(f: f())).outcome, ClaimOutcome.verified);
+      expect(r.frames(Cmd.sendLogin), isEmpty);
+      expect(r.frames(Cmd.logout), isEmpty, reason: 'the admin page keeps its login');
+    });
+
+    test('an open login counts only for the same password and radio, as admin, for an hour', () {
+      addTearDown(AdminSessions.clear);
+      final at = DateTime.utc(2026, 12, 27, 5);
+      bool ok({String pw = 'a', String radio = 'r1', Duration after = Duration.zero}) =>
+          AdminSessions.freshAdmin('k', password: pw, radioKey: radio, now: at.add(after)) != null;
+      AdminSessions.set('k', const RemoteLogin(isAdmin: true), password: 'a', at: at, radioKey: 'r1');
+      expect(ok(), isTrue);
+      expect(ok(pw: 'b'), isFalse);
+      expect(ok(radio: 'r2'), isFalse);
+      expect(ok(after: const Duration(minutes: 61)), isFalse);
+      AdminSessions.set('k', const RemoteLogin(isAdmin: false), password: 'a', at: at, radioKey: 'r1');
+      expect(ok(), isFalse);
+      AdminSessions.drop('k');
+      expect(ok(), isFalse);
+    });
+
+    test('the login waits for a request that is already out: the radio has one place for both', () async {
+      final r = await _Rig.make();
+      addTearDown(r.close);
+      final q = RemoteRequestQueue();
+      addTearDown(q.close);
+      final other = Completer<void>();
+      final first = q.submit<void>(kind: RemoteKind.status, target: r.rep.keyHex, run: (_) => other.future);
+      final f = RepeaterClaimFlow(
+          radio: r.link, client: r.server, driverKey: 'DRIVERKEY', store: r.store, now: r.clock.now, wait: r.clock.wait,
+          oneAtATime: (k, job) => q.submit(kind: RemoteKind.login, target: k, run: (_) => job()));
+      final claim = r.claim(f: f);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(r.frames(Cmd.sendLogin), isEmpty);
+      other.complete();
+      await first;
+      expect((await claim).outcome, ClaimOutcome.verified);
+      expect(r.frames(Cmd.sendLogin), hasLength(1));
     });
 
     test('repeater out of range: the same "no answer"', () async {

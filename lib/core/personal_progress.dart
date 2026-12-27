@@ -13,7 +13,7 @@
 //  - Distance, heard and SNR per drive are DriveStats (the drives list's own numbers).
 //  - Noise floor and TX power come only from what the radio reported per ping (null = not reported, never guessed).
 // Pure Dart (no Flutter imports).
-import 'drive_report.dart' show cellIndexOf;
+import 'map_cells.dart';
 import 'time_format.dart' as tf;
 import 'drive_stats.dart';
 import 'heard.dart' show RepeaterLookup, canonicalHeardIds, heardIdsOf;

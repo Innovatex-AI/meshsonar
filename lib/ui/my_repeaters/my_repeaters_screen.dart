@@ -19,7 +19,8 @@ import '../../core/repeater_watch_api.dart';
 import '../../core/time_format.dart';
 import '../../core/units.dart' show Units;
 import '../../core/v1/insights_api.dart';
-import '../../core/v1/nodes_api.dart' show RepeaterFacts, nodesApiFactory;
+import '../../core/v1/repeater_cards.dart';
+import '../../core/v1/nodes_api.dart' show FactsRead, NodesApi, RepeaterFacts, nodesApiFactory;
 import '../app.dart';
 import '../claims/claim_repeater_screen.dart';
 import '../claims/my_radios_screen.dart' show removeRadio;
@@ -34,7 +35,9 @@ import '../region/region_common.dart' show groupInt;
 import '../repeaters/own_map.dart';
 import '../settings/account_card.dart' show FollowAccount, LinkForMyRadios;
 import 'my_repeaters_common.dart';
-import '../network/nodes/repeater_facts_view.dart' show DayBars, neighbourWords, rankText, sharePercent;
+import '../network/nodes/repeater_facts_view.dart' show hoursHeardText, neighbourWords, rankText, sharePercent, shareShort;
+import '../network/packets/packet_ui.dart' show snrText;
+import 'repeater_graphs.dart';
 
 class MyRepeatersScreen extends StatefulWidget {
   /// Test seam for "heard 4 min ago".
@@ -56,6 +59,12 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
 
   /// Each repeater's facts (`GET /v1/nodes/{key}/checkup`), read after the rows, at most [_factsMax].
   Map<String, RepeaterFacts> _facts = const {};
+  List<FactsRead> _factReads = const [];
+
+  /// The same facts with their charts in one read; a server without it answers 404, then the facts come one by one.
+  RepeaterCardsRead? _cardsRead;
+  Map<String, RepeaterCardSeries> _series = const {};
+  NodesApi? _factsApi;
   static const _factsMax = 20;
   Set<String> _asked = const {};
   DateTime? _loadedAt;
@@ -87,6 +96,7 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
   void dispose() {
     _alerts?.removeListener(_changed);
     _checks?.removeListener(_changed);
+    _stopFacts();
     super.dispose();
   }
 
@@ -116,7 +126,7 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
         for (final r in _rows) (key: r.key, label: _labelOf(r)),
         if (app != null) for (final c in claimedRelays(app)) if (!listed.contains(c.key)) c, // claimed, not heard by the network yet
       ]));
-      unawaited(_loadFacts(g));
+      _loadFacts(g);
     } on V1NotLive {
       if (mounted && g == _gen) setState(() => _state = _Load.failed);
     } on V1Error catch (e) {
@@ -134,19 +144,46 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
     }
   }
 
-  /// The facts of the listed repeaters, in parallel; one that fails keeps what the list itself says.
-  Future<void> _loadFacts(int g) async {
-    final api = nodesApiFactory(hubUrlOf(context));
-    try {
-      final got = await Future.wait([
-        for (final r in _rows.take(_factsMax))
-          api.v1.get('nodes/${r.key}/checkup', RepeaterFacts.fromJson).then<MapEntry<String, RepeaterFacts>?>((e) => MapEntry(r.key, e.data)).catchError((_) => null),
-      ]);
-      if (!mounted || g != _gen) return;
-      setState(() => _facts = {..._facts, for (final e in got) if (e != null) e.key: e.value});
-    } finally {
-      api.close();
+  void _loadFacts(int g) {
+    _stopFacts();
+    if (_rows.isEmpty) return;
+    final api = _factsApi = nodesApiFactory(hubUrlOf(context));
+    _cardsRead = RepeaterCardsRead(
+      api,
+      [for (final r in _rows) r.key],
+      onCards: (cards) {
+        if (!mounted || g != _gen) return;
+        setState(() {
+          _facts = {..._facts, for (final c in cards.entries) c.key: c.value.facts};
+          _series = {..._series, for (final c in cards.entries) c.key: c.value.series};
+        });
+      },
+      onNone: () {
+        if (mounted && g == _gen) setState(() => _loadFactsOneByOne(g, api));
+      },
+      onOver: _changed,
+    );
+  }
+
+  /// In parallel; one that fails keeps what the list itself says.
+  void _loadFactsOneByOne(int g, NodesApi api) {
+    _factReads = [
+      for (final r in _rows.take(_factsMax))
+        FactsRead(api, r.key, closes: false, (f) {
+          if (mounted && g == _gen) setState(() => _facts = {..._facts, r.key: f});
+        }),
+    ];
+  }
+
+  void _stopFacts() {
+    _cardsRead?.cancel();
+    _cardsRead = null;
+    for (final r in _factReads) {
+      r.cancel();
     }
+    _factReads = const [];
+    _factsApi?.close();
+    _factsApi = null;
   }
 
   String _nameOf(String key) {
@@ -257,6 +294,8 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
                 alertsOn: a?.enabled ?? false,
                 clock: widget.clock,
                 facts: _facts[r.key],
+                series: _series[r.key],
+                loading: _cardsRead?.over == false,
                 check: _checks?.owned().contains(r.key) == true ? _checks!.lastOf(r.key) : null,
                 checkGaveUp: _checks?.gaveUp(r.key) ?? false,
                 onTap: () => openNetworkNode(context, baseUrl: hubUrlOf(context), regionSlug: favouriteRegionOf(context, r.key) ?? 'hub', nodeKey: r.key, name: _nameOf(r.key)),
@@ -387,7 +426,7 @@ class _Figure extends StatelessWidget {
   }
 }
 
-/// One repeater: its name and status word, six facts, then the last check over the person's own radio and its alert.
+/// One repeater: its name and status word, its figures with their charts, then the last check over the person's own radio and its alert.
 class MyRepeaterTile extends StatelessWidget {
   final RepeaterInsight row;
   final String name;
@@ -399,6 +438,12 @@ class MyRepeaterTile extends StatelessWidget {
 
   /// Null until they are read, or when they could not be.
   final RepeaterFacts? facts;
+
+  /// What its charts are drawn from; null on an older server.
+  final RepeaterCardSeries? series;
+
+  /// The facts are still being read.
+  final bool loading;
 
   /// The last status check over the person's own radio.
   final RepeaterCheck? check;
@@ -414,13 +459,15 @@ class MyRepeaterTile extends StatelessWidget {
     this.alertsOn = false,
     this.clock = DateTime.now,
     this.facts,
+    this.series,
+    this.loading = false,
     this.check,
     this.checkGaveUp = false,
   });
 
-  /// (label, value, line under it) of the five figures; an empty value is not known.
-  List<(String, String, String)> _figures(BuildContext context) {
-    final f = facts ?? const RepeaterFacts(), r = row, now = clock(), ck = check;
+  /// The five figures with their charts.
+  Widget _graphs(BuildContext context) {
+    final f = facts ?? const RepeaterFacts(), r = row, now = clock(), ck = check, units = AppScope.unitsOf(context);
     String ago(DateTime? at) => at == null ? '' : relativeTime(at, now: now);
     // The person's own radio wins when it is the newer reading.
     final own = ck?.volts != null && (f.batteryAt == null || !f.batteryAt!.isAfter(ck!.at.add(const Duration(minutes: 1))));
@@ -429,16 +476,37 @@ class MyRepeaterTile extends StatelessWidget {
     final heard = factsNewer ? f.lastHeardAt : r.lastHeardAt;
     final (count, countLine) = neighbourWords(f, heardAt: heard, now: now);
     final p24 = f.relayed24h ?? r.relays24h, p7 = f.relayed7d ?? r.relays7d;
-    return [
-      ('Battery', volts == null ? '' : '${volts.toStringAsFixed(2)} V', volts == null ? 'No reading' : ago(own ? ck!.at : f.batteryAt)),
-      ('Last heard', ago(heard), heard == null ? 'Not heard yet' : f.hoursHeard7d == null || (f.hoursKnown7d ?? 0) == 0 ? '' : '${groupInt(f.hoursHeard7d!)} of ${groupInt(f.hoursKnown7d!)} hours'),
-      ('Neighbors', count ?? '', count == null && facts == null ? 'Not known yet' : countLine),
-      if (f.trafficShared)
-        ('Passed on, 24 h', '', 'Not counted, its Short ID is shared')
-      else
-        ('Passed on, 24 h', p24 == null ? '' : groupInt(p24), p24 == null ? 'Not known' : p7 == null ? '' : '${groupInt(p7)} in 7 days'),
-      ('Share of region', f.regionShare24h == null ? '' : '${sharePercent(f.regionShare24h!)}%', f.regionShare24h == null ? 'Not known' : rankText(f)),
-    ];
+    final unknown = facts == null && loading ? 'Loading' : 'Not known';
+    final hours = hoursHeardText(f);
+    CardFigure fig(String label, String value, List<String?> lines) => (label: label, value: value, lines: [for (final l in lines) if (l != null && l.isNotEmpty) l]);
+    return RepeaterGraphs(
+      battery: volts == null
+          ? facts == null && loading ? fig('Battery', '', ['Loading']) : fig('Battery', 'No reading yet', ['The app reads it when you check the repeater.'])
+          : fig('Battery', '${volts.toStringAsFixed(2)} V', [['Read ${ago(own ? ck!.at : f.batteryAt)}', if (!own && f.batteryTempC != null) units.temperature(f.batteryTempC!)].join(', ')]),
+      passedOn: f.heardOutside && f.relayed24h == null
+          ? fig('Passed on, 24 hours', 'Not counted', ['None of our observers heard it in 7 days'])
+          : f.trafficShared
+              ? fig('Passed on, 24 hours', 'Not counted', ['Its Short ID is shared'])
+              : p24 == null
+                  ? fig('Passed on, 24 hours', '', [unknown])
+                  : fig('Passed on, 24 hours', '${groupInt(p24)} ${p24 == 1 ? 'packet' : 'packets'}', [if (p7 != null) '${groupInt(p7)} in 7 days']),
+      heard: fig('Last heard', ago(heard), [
+        if (heard == null) 'Not heard yet',
+        if (f.heardOutside) 'On outside maps',
+        if (factsNewer && f.lastHeardBy != null) 'by ${readableName(f.lastHeardBy!)}',
+        hours,
+      ]),
+      neighbors: fig('Neighbors', count ?? '', [
+        count == null && facts == null ? (loading ? 'Loading' : 'Not known yet') : countLine,
+        if (f.strongestName != null && (f.neighbours ?? 0) > 0 && count != null && count != 'None now') 'Strongest ${readableName(f.strongestName!)}${f.strongestSnrDb == null ? '' : ', ${snrText(f.strongestSnrDb)}'}',
+      ]),
+      share: fig('Share of region traffic', f.regionShare24h == null ? '' : '${sharePercent(f.regionShare24h!)}%', [
+        if (f.regionShare24h == null) unknown else if (rankText(f).isNotEmpty) '${rankText(f)} repeaters',
+        if (f.regionShare7d != null) '${shareShort(f.regionShare7d!)} over 7 days',
+      ]),
+      days: f.days,
+      series: series,
+    );
   }
 
   @override
@@ -446,7 +514,6 @@ class MyRepeaterTile extends StatelessWidget {
     final t = Theme.of(context);
     final mutedText = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
     final r = row, ck = check, large = largeAccessibilityText(context);
-    final days = [for (final d in facts?.days ?? const []) d.relayed as int];
     final alertLine = !alertsOn
         ? null
         : muted
@@ -454,32 +521,6 @@ class MyRepeaterTile extends StatelessWidget {
             : watch?.quietAfterMin != null
                 ? 'Alert after ${quietWords(watch!.quietAfterMin!)} of silence'
                 : null;
-    final cells = [
-      for (final (label, value, sub) in _figures(context))
-        MergeSemantics(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: mutedText),
-            if (value.isNotEmpty) Text(value, style: numberStyle(context, size: 17)),
-            if (sub.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub, maxLines: large ? null : 2, overflow: large ? null : TextOverflow.ellipsis, style: mutedText)),
-          ]),
-        ),
-      if (days.length > 1)
-        Semantics(
-          label: 'Passed on in the last ${days.length} days: ${days.map(groupInt).join(', ')}',
-          excludeSemantics: true,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Last ${days.length} days', style: mutedText),
-            const SizedBox(height: Gap.xs),
-            DayBars(days, height: 30),
-          ]),
-        ),
-    ];
-    Widget line(int from) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          for (var i = from; i < from + 3; i++) ...[
-            if (i > from) const SizedBox(width: Gap.s),
-            Expanded(child: i < cells.length ? cells[i] : const SizedBox.shrink()),
-          ],
-        ]);
     final pill = OwnerStatusPill(status: ownerStatusOf(r, clock()), key: Key('my-repeater-status-${r.key}'));
     final title = Text(readableName(name), maxLines: large ? 3 : 2, overflow: TextOverflow.ellipsis, style: t.textTheme.titleMedium);
     final tile = Material(
@@ -511,9 +552,7 @@ class MyRepeaterTile extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 if (large) Padding(padding: const EdgeInsets.only(bottom: Gap.s), child: pill),
                 if (r.role == 'room') Padding(padding: const EdgeInsets.only(bottom: Gap.xs), child: Text('Room server', style: mutedText)),
-                if (large)
-                  for (final c in cells) Padding(padding: const EdgeInsets.only(bottom: Gap.s), child: SizedBox(width: double.infinity, child: c))
-                else ...[line(0), const SizedBox(height: Gap.m), line(3)],
+                _graphs(context),
                 if (ck != null)
                   Padding(
                     padding: const EdgeInsets.only(top: Gap.s),

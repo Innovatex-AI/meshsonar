@@ -12,8 +12,6 @@
 // among the actions).
 // `/v1` not live: today's region-repeater fills identity, health, SNR trend, packet types, heard by and neighbours;
 // paths, reach, clock and battery do not exist there and stay hidden. Offline: the stored copy with "Offline - as of".
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../../../core/map_off.dart';
@@ -100,7 +98,7 @@ class _NetworkNodeScreenState extends State<NetworkNodeScreen> with KeepLoaded<N
             ),
             body: switch (snap.connectionState) {
               ConnectionState.done when snap.hasError => _error(context, snap.error),
-              ConnectionState.done => PageColumn(child: RefreshIndicator(onRefresh: reload, child: NodePageBody(page: p!, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, mapTiles: widget.mapTiles))),
+              ConnectionState.done => PageColumn(child: RefreshIndicator(onRefresh: reload, child: _FactsAgain(page: p!, baseUrl: widget.baseUrl, builder: (p) => NodePageBody(page: p, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, mapTiles: widget.mapTiles)))),
               _ => const _Loading('Loading this node…'),
             },
           );
@@ -126,6 +124,51 @@ class _NetworkNodeScreenState extends State<NetworkNodeScreen> with KeepLoaded<N
       ),
     );
   }
+}
+
+/// The page as it came, and again with its facts once the server has them all: a slow read leaves figures out of the first answer.
+class _FactsAgain extends StatefulWidget {
+  final NodePage page;
+  final String baseUrl;
+  final Widget Function(NodePage page) builder;
+  const _FactsAgain({required this.page, required this.baseUrl, required this.builder});
+  @override
+  State<_FactsAgain> createState() => _FactsAgainState();
+}
+
+class _FactsAgainState extends State<_FactsAgain> {
+  late NodePage _page = widget.page;
+  FactsRead? _read;
+
+  @override
+  void initState() {
+    super.initState();
+    _ask();
+  }
+
+  @override
+  void didUpdateWidget(_FactsAgain old) {
+    super.didUpdateWidget(old);
+    if (identical(old.page, widget.page)) return;
+    _read?.cancel();
+    _page = widget.page;
+    _ask();
+  }
+
+  void _ask() {
+    final p = widget.page;
+    if (p.factsWhole || p.offlineAsOf != null || !const {'repeater', 'room'}.contains(p.detail.role)) return;
+    _read = FactsRead(nodesApiFactory(widget.baseUrl), p.detail.key, (f) => setState(() => _page = _page.withFacts(f)), first: false);
+  }
+
+  @override
+  void dispose() {
+    _read?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_page);
 }
 
 class _Loading extends StatelessWidget {

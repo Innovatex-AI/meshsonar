@@ -6,6 +6,7 @@ import 'package:meshsonar/core/model.dart';
 import 'package:meshsonar/ui/about_screen.dart';
 
 
+import '../support/real_io.dart';
 import 'fakes.dart';
 import 'settings_test_kit.dart';
 
@@ -74,7 +75,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('menu-share-old')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('share-drive-file')));
+    final file = find.byKey(const Key('share-drive-file'));
+    await waitForRealIo(tester, () => file.evaluate().isNotEmpty);
+    await tester.ensureVisible(file);
+    await tester.pumpAndSettle();
+    await tester.tap(file);
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(10, 10)); // the Share sheet stays open
     await tester.pumpAndSettle();
     expect(h.store.exportCount, 1);
     expect(h.shared.single.path, endsWith('drive-old.json'));

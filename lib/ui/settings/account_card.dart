@@ -71,11 +71,13 @@ bool phoneKeyDead(AppState s) =>
     };
 
 /// Keeps an open page the same as the other devices: reads the account's radios and stars when the page opens and every 20 seconds
-/// while it is the page in front.
+/// while it is the page in front. [anywhere]: around the whole app, once a minute whichever page is open, so units, the clock and stars
+/// changed on another device arrive without going back to one of those pages.
 class FollowAccount extends StatefulWidget {
   final Widget child;
-  const FollowAccount({super.key, required this.child});
-  static const every = Duration(seconds: 20);
+  final bool anywhere;
+  const FollowAccount({super.key, required this.child, this.anywhere = false});
+  static const every = Duration(seconds: 20), everyAnywhere = Duration(seconds: 60);
   @override
   State<FollowAccount> createState() => _FollowAccountState();
 }
@@ -86,11 +88,11 @@ class _FollowAccountState extends State<FollowAccount> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _read());
-    _timer = Timer.periodic(FollowAccount.every, (_) {
+    if (!widget.anywhere) WidgetsBinding.instance.addPostFrameCallback((_) => _read()); // the app reads by itself when it starts
+    _timer = Timer.periodic(widget.anywhere ? FollowAccount.everyAnywhere : FollowAccount.every, (_) {
       final front = WidgetsBinding.instance.lifecycleState;
       if (front != null && front != AppLifecycleState.resumed) return;
-      if (mounted && (ModalRoute.of(context)?.isCurrent ?? true)) _read();
+      if (mounted && (widget.anywhere || (ModalRoute.of(context)?.isCurrent ?? true))) _read();
     });
   }
 
@@ -251,6 +253,46 @@ class _AccountCardState extends State<AccountCard> with WidgetsBindingObserver {
     unawaited(_check());
   }
 
+  bool _unlinking = false;
+
+  /// Takes this device off the account: it lets go of the account's key and gets a new one of its own. Offline changes nothing.
+  Future<void> _unlink() async {
+    final s = AppScope.read(context);
+    final key = s.settings.driverKey;
+    if (key == null || _unlinking) return;
+    final word = deviceWordOf(context);
+    final ok = await showConfirmSheet(
+      context,
+      sheetKey: const Key('account-unlink-sheet'),
+      title: 'Unlink this $word?',
+      body: 'Your radios and drives stay in your account and on your other devices. New drives from this $word no longer go to it. '
+          'You can link it again any time.',
+      confirmLabel: 'Unlink',
+      destructive: true,
+      confirmKey: const Key('account-unlink-confirm'),
+    );
+    if (!ok || !mounted) return;
+    setState(() => _unlinking = true);
+    var done = false;
+    try {
+      await s.client.status(key); // the server must be reachable, or this device would be left with no key
+      if (s.settings.driverKey == key) {
+        await s.forgetKey();
+        done = await s.requestKey(name: AppState.autoKeyName); // a failure shows as keySetupError with its button
+        if (done) unawaited(s.refreshAccount());
+      }
+    } catch (e) {
+      if (mounted) showAppToast(context, friendlyError(e, action: 'Unlinking'), kind: AppToastKind.error);
+    }
+    if (!mounted) return;
+    setState(() {
+      _unlinking = false;
+      if (s.settings.driverKey != key) _link = null;
+    });
+    if (done) showAppToast(context, 'Unlinked from your account', kind: AppToastKind.success);
+    unawaited(_check());
+  }
+
   Future<void> _check() async {
     final s = AppScope.read(context);
     if (!s.hasKey || _checking) return;
@@ -330,6 +372,12 @@ class _AccountCardState extends State<AccountCard> with WidgetsBindingObserver {
               onPressed: () => s.openWebPage('/me/devices'),
               icon: const Icon(Icons.open_in_new, size: 18),
               label: Text('My phones on ${websiteName(s)}'),
+            ),
+            TextButton(
+              key: const Key('account-unlink'),
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+              onPressed: _unlinking || s.keyBusy ? null : _unlink,
+              child: Text(_unlinking ? 'Unlinking…' : 'Unlink this ${deviceWordOf(context)}'),
             ),
           ] else ...[
             Text('Optional. Link this ${deviceWordOf(context)} to have the same radios, stars and drives on all your devices and on ${websiteName(s)}.', key: const Key('account-not-linked'), style: muted),
