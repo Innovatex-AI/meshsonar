@@ -250,7 +250,8 @@ class NetworkRequest {
 
   /// Reads a Network link: `https://meshsonar.com/<route>`, `https://<region>.meshsonar.com/<route>`, or
   /// `meshsonar://network/<route>`. Null for anything that is not one (another host, a plan link, an unknown route, an
-  /// identifier of the wrong shape).
+  /// identifier of the wrong shape). Also null for a page the app can't show as it was shared (a filtered list, a spot on
+  /// the map) and for `?web=1`, a link meant for the website: the app then shows the web page itself.
   static NetworkRequest? parse(Uri u) {
     String? region;
     List<String> segs;
@@ -273,6 +274,7 @@ class NetworkRequest {
       return null;
     }
     final q = u.queryParameters;
+    if (q['web'] == '1') return null;
     final qRegion = q['region']?.toLowerCase();
     if (qRegion != null && qRegion.isNotEmpty) {
       if (!_slug.hasMatch(qRegion)) return null;
@@ -353,18 +355,24 @@ class NetworkRequest {
         return _packetHash.hasMatch(h) ? make(NetworkSection.packets, hash: h) : null;
       case 'nodes':
       case 'repeaters':
-        if (id == null) return make(NetworkSection.nodes);
+        if (id == null) {
+          // `?sel=` is the node open beside the website's list: the link is about that node, not the list.
+          final picked = filter('sel', _nodeKey);
+          if (picked != null) return make(NetworkSection.nodes, node: picked);
+          return _has(q, const ['sel', 'q', 'role', 'status', 'heard']) ? null : make(NetworkSection.nodes);
+        }
         final k = id.toLowerCase();
         return _nodeKey.hasMatch(k) ? make(NetworkSection.nodes, node: k) : null;
       case 'observers':
-        if (id == null) return make(NetworkSection.observers);
-        if (id == 'compare') return make(NetworkSection.tools, tool: 'compare');
+        if (id == null) return _has(q, const ['q', 'kind', 'status']) ? null : make(NetworkSection.observers);
+        if (id == 'compare') return _has(q, const ['a', 'b']) ? null : make(NetworkSection.tools, tool: 'compare');
         if (id == 'setup' || id == 'join') return null; // the website's own set-up pages
         // Outside observer ids carry a colon; first-party ids are 64-hex keys (either case accepted, contract 13.5).
         final o = _nodeKey.hasMatch(id.toLowerCase()) ? id.toLowerCase() : id;
         return _observer.hasMatch(o) ? make(NetworkSection.observers, observer: o) : null;
       case 'channels':
-        if (id == null) return make(NetworkSection.channels);
+        // `?ch=` is the channel open beside the website's list.
+        if (id == null) return make(NetworkSection.channels, channel: filter('ch', _channel, lower: false));
         return _channel.hasMatch(id) ? make(NetworkSection.channels, channel: id) : null;
       case 'analytics':
         if (id == null) return make(NetworkSection.analytics);
@@ -402,12 +410,20 @@ class NetworkRequest {
         if (id != null) return null;
         final mt = DateTime.tryParse(q['t'] ?? q['at'] ?? '')?.toUtc();
         final ph = filter('packet', _packetHash);
+        // A repeater picked on the website's map is that repeater's page here. A shared spot, cell or drive has no twin in the app:
+        // the website shows it.
+        final panel = q['panel'] ?? '';
+        final rep = RegExp(r'^repeater:([0-9a-f]{64})$').firstMatch(panel.toLowerCase())?.group(1);
+        if (rep != null) return make(NetworkSection.nodes, node: rep);
+        if (ph == null && mt == null && ((panel.isNotEmpty && panel != 'live') || _has(q, const ['lat', 'lon', 'sel', 'group']))) return null;
         // One reception only makes sense with its packet.
         return make(NetworkSection.live, hash: ph, mapTime: mt, observation: ph == null ? null : filter('observation', _observation, lower: false));
       default:
         return null;
     }
   }
+
+  static bool _has(Map<String, String> q, List<String> keys) => keys.any((k) => (q[k] ?? '').isNotEmpty);
 
   /// This request with [f] as its [packetFilter] (null when empty).
   NetworkRequest withFilter(PacketFilter? f) => _copy(packetFilter: () => f == null || f.isEmpty ? null : f);
