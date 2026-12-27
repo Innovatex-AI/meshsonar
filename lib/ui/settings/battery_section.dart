@@ -9,7 +9,6 @@ import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatf
 import 'package:flutter/material.dart';
 
 import '../../app/app_state.dart';
-import '../../core/drive_report_battery.dart' show batteryModeLabel;
 import '../../core/observer_engine.dart' show ObserverFeedState;
 import '../../core/power_profile.dart';
 import '../app.dart';

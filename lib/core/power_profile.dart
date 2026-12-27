@@ -302,3 +302,11 @@ abstract final class PowerCounters {
   static const gpsHighSeconds = 'gps_high_s';
   static const gpsLowSeconds = 'gps_low_s';
 }
+
+/// The name a person sees for each battery mode.
+String batteryModeLabel(BatteryMode m) => switch (m) {
+      BatteryMode.maxData => 'Max data',
+      BatteryMode.balanced => 'Balanced',
+      BatteryMode.saver => 'Saver',
+      BatteryMode.custom => 'Custom',
+    };

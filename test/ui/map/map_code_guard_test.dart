@@ -30,7 +30,6 @@ const Map<String, String> kMarkerAllowlist = {
   'lib/ui/map/layers/plan_node_sheet.dart': 'a sheet row icon for a planned site, not a map marker',
   'lib/ui/map/sheets/repeater_sheet.dart': 'list leading icons of the repeater sheet (a list, not the map)',
   'lib/ui/plan/planner_screen.dart': 'menu and button icons of the planner (UI chrome, not map markers)',
-  'lib/ui/report/drive_report_screen.dart': 'the beacon stat row icon of the drive report (not a map marker)',
 };
 
 // Not colours of their own: the fully transparent `Color(0x00000000)`, an alpha-only layer paint `Color.fromRGBO(0, 0, 0, a)` and a

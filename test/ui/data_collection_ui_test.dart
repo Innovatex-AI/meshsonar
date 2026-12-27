@@ -1,7 +1,7 @@
 // Stream 7 WP4 UI: the version-2 disclosure (every category, its own switch, Continue / Turn all off, shown once to
 // people who only saw the packet-header sheet), the per-category switches in Settings > Privacy & data sharing (on asks
 // first; off stops at once and offers to delete what is saved on this phone, since nothing of it left the phone), the
-// honest unavailable states (no barometer, weather not available yet), and the context section of the drive report.
+// honest unavailable states (no barometer, weather not available yet).
 import 'toast_test_kit.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -15,10 +15,8 @@ import 'package:meshsonar/core/data_categories.dart' as core;
 import 'package:meshsonar/core/drive_context.dart';
 import 'package:meshsonar/core/model.dart';
 import 'package:meshsonar/core/phone_sensors.dart';
-import 'package:meshsonar/core/units.dart';
 import 'package:meshsonar/ui/app.dart';
 import 'package:meshsonar/ui/onboarding/ui_prefs.dart';
-import 'package:meshsonar/ui/report/drive_report_screen.dart';
 import 'package:meshsonar/ui/settings/data_sharing.dart';
 import 'package:meshsonar/ui/settings/privacy_section.dart' show driveDataLine;
 
@@ -250,111 +248,6 @@ void main() {
       await openSettingsTab(tester);
       await showSetting(tester, 'collect-barometer-toggle');
       expect(find.textContaining('This phone has no barometer'), findsOneWidget);
-    });
-  });
-
-  group('drive report context section', () {
-    Harness seeded({UnitsPreference units = UnitsPreference.metric}) {
-      final h = Harness();
-      h.settings.saved = h.settings.saved.copyWith(units: units);
-      final pings = [
-        for (var i = 0; i < 4; i++) DrivePing(id: 'p$i', ts: t0.add(Duration(minutes: i)), lat: 40.1, lon: -82.9),
-      ];
-      h.store.seed(DriveSession(id: 'd1', startedAt: t0, endedAt: t0.add(const Duration(minutes: 5))), pings);
-      for (var i = 0; i < 4; i++) {
-        h.store.ctx.appendPingContext('d1', 'p$i', PingContext(altM: 250.0 + i, altAccM: 4));
-      }
-      h.store.ctx.appendSamples('d1', [
-        for (var i = 0; i < 4; i++) ...[
-          DriveSample(ts: t0.add(Duration(minutes: i)), src: SampleSource.phone, pressureHpa: 990.0 + i, battPct: 70 - i),
-          DriveSample(
-            ts: t0.add(Duration(minutes: i)),
-            src: SampleSource.radio,
-            battMv: 4000 - i,
-            uptimeS: 1000 + 60 * i,
-            errFlags: i == 3 ? 2 : 0,
-            txAirS: 10 + i,
-            rxAirS: 20 + 2 * i,
-            pkts: PacketCounters(recv: 100 + 10 * i, sent: 5 + i, floodTx: 5 + i, directTx: 0, floodRx: 90 + 10 * i, directRx: 10),
-            storageUsedKb: 120,
-            storageTotalKb: 1984,
-            mcuTempC: 24.0 + 3 * i,
-          ),
-        ],
-      ]);
-      h.store.ctx.writeSessionContext('d1',
-          SessionContext(device: DeviceDetails(os: 'ios', osVersion: '18.6', model: 'iPhone15,2'), companionExt: CompanionDetails(model: 'Heltec V4', maxTxDbm: 22)));
-      return h;
-    }
-
-    Finder list() => find.descendant(of: find.byKey(const Key('report-list')), matching: find.byType(Scrollable)).first;
-
-    Future<void> openReport(WidgetTester tester, Harness h, String id) async {
-      useTallScreen(tester);
-      await h.pumpApp(tester);
-      openDriveReport(tester.element(find.byType(Scaffold).first), id);
-      await tester.pumpAndSettle();
-    }
-
-    /// Each reading is one line that opens its chart.
-    Future<void> openRow(WidgetTester tester, String id) async {
-      final row = find.byKey(Key('context-row-$id'));
-      await tester.scrollUntilVisible(row, 300, scrollable: list());
-      await tester.ensureVisible(row);
-      await tester.pumpAndSettle();
-      await tester.tap(row);
-      await tester.pumpAndSettle();
-    }
-
-    testWidgetsT('pressure, altitude, batteries and radio counters, through Units', (tester) async {
-      final h = seeded(units: UnitsPreference.imperial);
-      await openReport(tester, h, 'd1');
-      await tester.scrollUntilVisible(find.byKey(const Key('report-context')), 300, scrollable: list());
-      expect(find.byKey(const Key('chart-ctx-pressure')), findsNothing, reason: 'closed until asked for');
-      await openRow(tester, 'pressure');
-      await tester.scrollUntilVisible(find.byKey(const Key('chart-ctx-pressure')), 300, scrollable: list());
-      expect(find.text('Air pressure (inHg), phone barometer'), findsOneWidget);
-      expect(find.textContaining('cabin pressure'), findsOneWidget);
-      await openRow(tester, 'altitude');
-      await tester.scrollUntilVisible(find.byKey(const Key('chart-ctx-altitude')), 300, scrollable: list());
-      expect(find.text('GPS altitude (ft)'), findsOneWidget);
-      await openRow(tester, 'radio-battery');
-      await tester.scrollUntilVisible(find.byKey(const Key('chart-ctx-radio-battery')), 300, scrollable: list());
-      await openRow(tester, 'radio-temp');
-      expect(find.text('Radio chip temperature (°F)'), findsOneWidget);
-      await openRow(tester, 'temp-bands');
-      expect(find.byKey(const Key('chart-ctx-temp-bands')), findsOneWidget);
-      expect(find.text('Noise floor and SNR by radio temperature'), findsOneWidget);
-      expect(find.textContaining('the radio reported an error'), findsOneWidget, reason: 'an error is said on the closed line');
-      await openRow(tester, 'details');
-      await tester.scrollUntilVisible(find.byKey(const Key('ctx-err-flags')), 300, scrollable: list());
-      expect(tester.widget<Text>(find.byKey(const Key('ctx-err-flags'))).data, 'channel-activity check (CAD) timed out');
-      expect(tester.widget<Text>(find.byKey(const Key('ctx-packets'))).data, '3 sent, 30 heard');
-      expect(tester.widget<Text>(find.byKey(const Key('ctx-storage'))).data, '120 of 1984 KB');
-      expect(tester.widget<Text>(find.byKey(const Key('ctx-airtime'))).data, '5.0%');
-      expect(tester.widget<Text>(find.byKey(const Key('ctx-device'))).data, 'iPhone, iOS 18.6');
-      expect(find.textContaining('not how busy the channel was'), findsOneWidget);
-    });
-
-    testWidgetsT('a drive without context says so', (tester) async {
-      final h = Harness();
-      h.store.seed(DriveSession(id: 'old', startedAt: t0, endedAt: t0.add(const Duration(minutes: 1))),
-          [DrivePing(id: 'x', ts: t0, lat: 40.1, lon: -82.9)]);
-      await openReport(tester, h, 'old');
-      await tester.scrollUntilVisible(find.byKey(const Key('report-context-none')), 300, scrollable: list());
-      expect(find.byKey(const Key('report-context-none')), findsOneWidget);
-    });
-
-    testWidgetsT('a drive without context names the categories that are off', (tester) async {
-      final h = Harness();
-      h.settings.saved = h.settings.saved.withCollection('barometer', false).withCollection('motion', false);
-      h.store.seed(DriveSession(id: 'old', startedAt: t0, endedAt: t0.add(const Duration(minutes: 1))),
-          [DrivePing(id: 'x', ts: t0, lat: 40.1, lon: -82.9)]);
-      await openReport(tester, h, 'old');
-      await tester.scrollUntilVisible(find.byKey(const Key('report-context-none')), 300, scrollable: list());
-      final t = tester.widget<Text>(find.byKey(const Key('report-context-none'))).data!;
-      expect(t, contains('What is shared:'));
-      expect(t, contains('Motion and altitude'));
     });
   });
 }

@@ -22,6 +22,7 @@ import 'region_lookup.dart';
 import 'server_url.dart';
 import 'time_format.dart';
 import 'units.dart';
+import 'report/report_model.dart' show DriveRoutes;
 
 export 'mqtt_contract.dart';
 export 'plan_contract.dart';
@@ -85,6 +86,12 @@ class SessionSummary {
 }
 
 /// Local, crash-safe storage on the device. Every ping is written the moment it's captured.
+/// A store that also hands out the nearby checks nobody answered, which [DriveStore.pings] leaves out (the map and the
+/// lists show answered pings and floods; the drive report counts every ping).
+abstract interface class AllPings {
+  Future<List<DrivePing>> allPings(String sessionId);
+}
+
 abstract class DriveStore {
   Future<void> startSession(DriveSession session);
 
@@ -481,10 +488,6 @@ abstract class CmatClient {
   /// drive-context category (or `all`) for every drive of this driver. Idempotent. Throws [CmatException].
   Future<ContextEraseResult> deleteDriveContext(String driverKey, String category);
 
-  /// `GET /api/cmh/drive-env?session=<uuid>` (`capabilities.driveEnv`): server-side weather for the driver's own
-  /// drive. Throws [CmatException] (404 = the server does not know that drive).
-  Future<DriveEnv> driveEnv(String driverKey, String sessionId);
-
   /// `POST /api/cmh/drive-context` (`capabilities.driveFormats` lists v1.2): context for a drive this driver already
   /// uploaded (per-ping `ctx`, `samples`). Same rules as a v1.2 upload. Throws [CmatException] (404 = the server does
   /// not know that drive).
@@ -545,6 +548,10 @@ abstract class CmatClient {
 
   /// `GET driver-drive?id=`: a drive of this account with every ping the server holds (owner view, untrimmed).
   Future<ServerDriveDetail> driverDrive(String driverKey, String sessionId) => throw const CmatException('not supported by this client');
+
+  /// `GET driver-drive?id=&part=routes`: where the drive's floods went, by ping. Null from a server that does not know it.
+  /// Asked apart from the drive because it takes the server seconds.
+  Future<DriveRoutes?> driverDriveRoutes(String driverKey, String sessionId) => throw const CmatException('not supported by this client');
 
   /// `POST driver-drive-update`: rename ([label], empty clears it) and/or hide from the public maps ([hidden]).
   Future<void> updateServerDrive(String driverKey, String sessionId, {String? label, bool clearLabel = false, bool? hidden}) =>
@@ -687,8 +694,6 @@ class ContextEraseResult {
   const ContextEraseResult({required this.category, this.sessions = 0, this.pings = 0, this.samples = 0});
 }
 
-enum DriveEnvStatus { ready, pending, disabled, unavailable }
-
 /// One hour of server-side weather for a drive (Open-Meteo, ~5 km model value, not a measurement at the driver).
 /// Every value null = the source gave none.
 class WeatherSnapshot {
@@ -714,15 +719,6 @@ class WeatherSnapshot {
     this.windMs,
     this.windDirDeg,
   });
-}
-
-/// `GET drive-env`. [attribution] must be shown wherever the values are shown (CC BY 4.0).
-class DriveEnv {
-  final String session;
-  final DriveEnvStatus status;
-  final String attribution;
-  final List<WeatherSnapshot> snapshots;
-  const DriveEnv({required this.session, required this.status, required this.attribution, this.snapshots = const []});
 }
 
 /// The credit line Open-Meteo's licence requires wherever its data is shown (also in About).
