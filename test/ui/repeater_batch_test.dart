@@ -334,7 +334,7 @@ void main() {
       await top(tester);
       expect(find.text('3 claimed, 0 failed, 0 to do'), findsOneWidget);
       expect(h.server.started, [
-        for (final x in [k('b'), k('c'), k('c'), k('d')]) 'login:$x',
+        for (final x in [k('b'), k('c'), k('d')]) 'login:$x', // the retry keeps the challenge it was given
       ]);
       expect(h.server.claims.map((c) => c.pubkey), [k('b'), k('c'), k('d')]);
       expect(h.link!.log.where((l) => l.startsWith('login:')).toList(), ['login:hunter2', 'login:wrong', 'login:wrong', 'login:right', 'login:third']);
