@@ -294,6 +294,10 @@ before they build. Plain `scripts/release_ios.sh` (export, no upload) is not gat
 4. **The core flows passed for exactly this code** (below): on the iPhone simulator for an iPhone upload, on the Android
    emulator for an Android one, on both when the gate is run without a platform.
 
+5. **Every font passes Apple's own check** (iPhone uploads): `FontValidator -platform iOS -level strict` on `assets/` and on the
+   archived app (macOS 27.2 or newer, Apple's technote TN3214). TestFlight takes a build with a faulty font without a word, the
+   App Store refuses it (174, ITMS-90853). Cutting a font down with fontTools drops its names unless `--name-IDs='*'` is given.
+
 There is no bypass variable. Pillow is needed (`python3 -m pip install --user pillow`).
 
 ### Core flows (run before every upload)
