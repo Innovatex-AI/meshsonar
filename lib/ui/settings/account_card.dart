@@ -506,7 +506,7 @@ class _LinkAccountScreenState extends State<LinkAccountScreen> with WidgetsBindi
                       const SizedBox(height: 8),
                       _Step(n: 1, text: 'MeshSonar opens ${websiteName(s)}.'),
                       const _Step(n: 2, text: 'Sign in with your email, Apple, Google, Discord or GitHub. Have an account? Sign in the way you did before. New here? Signing in makes your account.'),
-                      _Step(n: 3, text: 'This ${deviceWordOf(context)} links by itself. Come back here and it says Linked.'),
+                      const _Step(n: 3, text: 'Press Add this phone. Come back here and it says Linked.'),
                       const SizedBox(height: 16),
                       if (_error != null) ErrorBanner(_error!, key: const Key('link-error')),
                       if (!s.hasKey) ...[
