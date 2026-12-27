@@ -30,6 +30,7 @@ import 'package:flutter/semantics.dart' show SemanticsService;
 
 import '../../app/chat_controller.dart';
 import '../../app/room_sessions.dart';
+import '../../core/network_request.dart' show NetworkRequest;
 import '../../chat/bubble_grouping.dart';
 import '../../chat/chat_copy.dart';
 import '../../chat/conversation_row.dart' show unreadCountLabel;
@@ -51,6 +52,8 @@ import '../design/app_type.dart';
 import '../design/avatar_style.dart';
 import '../design/tokens.dart';
 import '../device_feedback.dart';
+import '../network/analytics/site_links.dart' show isMeshSonarHost;
+import '../network/open_target.dart' show openLinkTarget;
 import '../radios/rooms/room_bar.dart';
 import '../state_widgets.dart';
 import 'channel_detail_screen.dart';
@@ -687,6 +690,14 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
   Future<void> _openUrl(String url) async {
     final uri = Uri.tryParse(url);
     if (uri == null) return;
+    // A link to our own site opens here, not in the browser (docs/LINKS.md): one node, packet or observer over the chat, anything else
+    // the way a link from outside does.
+    if (isMeshSonarHost(uri)) {
+      final r = NetworkRequest.parse(uri);
+      if (r != null && await openLinkTarget(context, r)) return;
+      if (!mounted) return;
+      if (AppScope.maybeOf(context)?.offerLink(uri) ?? false) return;
+    }
     final open = AppScope.maybeOf(context)?.services.openUrl;
     if (open == null) return;
     final ok = await open(uri);
