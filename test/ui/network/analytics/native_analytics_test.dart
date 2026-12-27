@@ -253,7 +253,7 @@ void main() {
       expect(t.widget<Text>(find.byKey(const Key('my-repeaters-figure-relays'))).data, '1,843');
       expect(find.text('Not heard lately'), findsWidgets, reason: 'plain status words');
       expect(find.textContaining('of traffic'), findsNothing, reason: 'the share here had another base than the one on the repeater page');
-      expect(t.widget<Text>(find.byKey(const Key('my-repeaters-note'))).data, '1 of your nodes is not in this region; 1 is not a repeater or room.');
+      expect(t.widget<Text>(find.byKey(const Key('my-repeaters-note'))).data, '1 of your nodes has no figures here: in another region, or off the maps; 1 is not a repeater or room.');
       expect(find.byKey(const Key('my-repeaters-updated')), findsOneWidget);
       expect(t.takeException(), isNull);
     });

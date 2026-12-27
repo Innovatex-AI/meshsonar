@@ -147,7 +147,7 @@ class _MyRepeatersPanelState extends State<MyRepeatersPanel> {
     int count(String s) => rows.where((r) => r.status == s).length;
     final relays = rows.any((r) => r.relays24h != null) ? rows.fold<int>(0, (a, r) => a + (r.relays24h ?? 0)) : null;
     final notes = [
-      if (notHere > 0) '$notHere of your nodes ${notHere == 1 ? 'is' : 'are'} not in this region',
+      if (notHere > 0) '$notHere of your nodes ${notHere == 1 ? 'has' : 'have'} no figures here: in another region, or off the maps',
       if (notRelay > 0) '$notRelay ${notRelay == 1 ? 'is not a repeater or room' : 'are not repeaters or rooms'}',
     ];
     return RefreshIndicator(
@@ -176,7 +176,7 @@ class _MyRepeatersPanelState extends State<MyRepeatersPanel> {
             )
           else ...[
             Wrap(spacing: Gap.s, runSpacing: Gap.s, children: [
-              _Figure(id: 'total', label: 'My repeaters', value: groupInt(rows.length)),
+              _Figure(id: 'total', label: 'Counted here', value: groupInt(rows.length)),
               _Figure(id: 'active', label: nodeStatusLabel('active'), value: groupInt(count('active'))),
               _Figure(id: 'degraded', label: nodeStatusLabel('degraded'), value: groupInt(count('degraded'))),
               _Figure(id: 'silent', label: nodeStatusLabel('silent'), value: groupInt(count('silent'))),
