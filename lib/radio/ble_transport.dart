@@ -14,6 +14,7 @@ import 'package:flutter_reactive_ble/flutter_reactive_ble.dart';
 
 import '../core/front_timeout.dart';
 import 'ble_transport_universal.dart' show requestAndroidBlePermissions;
+import 'link_retry.dart';
 import 'radio_api.dart';
 
 abstract final class MeshCoreBleUuids {
@@ -98,6 +99,10 @@ class BleRadioScanner implements RadioScanner {
   @override
   Future<ByteTransport> connect(RadioDevice device) async {
     await _requireReady();
+    return Platform.isAndroid ? withQuickRetry(() => _connectOnce(device)) : _connectOnce(device);
+  }
+
+  Future<ByteTransport> _connectOnce(RadioDevice device) async {
     final connected = Completer<void>();
     final state =
         StreamController<bool>.broadcast(); // true = connected, false = gone
@@ -115,7 +120,7 @@ class BleRadioScanner implements RadioScanner {
                 state.add(true);
               case DeviceConnectionState.disconnected:
                 if (!connected.isCompleted) {
-                  connected.completeError(StateError('Could not connect to ${device.name}'));
+                  connected.completeError(LinkNotUp('Could not connect to ${device.name}'));
                 }
                 state.add(false);
               case DeviceConnectionState.connecting:

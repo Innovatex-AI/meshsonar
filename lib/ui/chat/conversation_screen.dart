@@ -504,15 +504,21 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
     }
   }
 
-  double? _lastView;
+  double? _lastView, _lastEnd;
+  String? _lastNewest;
   bool _wasAtNewest = true;
 
-  /// The list got shorter (the keyboard opened, the text box grew): a person who was at the newest message stays there.
+  /// The list got shorter (the keyboard opened, the text box grew), or the newest message itself got taller (it failed and
+  /// shows its retry button): a person who was at the newest message stays there.
   bool _onMetrics(ScrollMetricsNotification n) {
     if (n.depth != 0) return false;
-    final view = n.metrics.viewportDimension, shrank = _lastView != null && view < _lastView!;
+    final view = n.metrics.viewportDimension, end = n.metrics.maxScrollExtent, newest = _msgs.isEmpty ? null : _msgs.first.id;
+    final shrank = _lastView != null && view < _lastView!;
+    final grew = _lastEnd != null && end > _lastEnd! && view == _lastView && newest != null && newest == _lastNewest;
     _lastView = view;
-    if (shrank && _wasAtNewest && !_hasNewer) {
+    _lastEnd = end;
+    _lastNewest = newest;
+    if ((shrank || grew) && _wasAtNewest && !_hasNewer) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _toBottom(animate: false));
     } else {
       _wasAtNewest = _atBottom;

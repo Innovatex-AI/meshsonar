@@ -3,6 +3,13 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.29+168] — 2026-12-26 — Found on a real Android tablet
+
+- Android: a Bluetooth connect that Android drops in the first moment is tried again by itself, up to three times. It showed "Couldn't connect" and wanted a second tap.
+- Tablets: the "Android may drop your radio" line and its buttons stand above the taskbar. They lay under it.
+- Chat: a message that fails stays in full above the text box. Its retry button made it taller and pushed it half under.
+- Ping: a repeater that does not answer a wider search says that it answers only people who are logged in. It said what is true for a person's radio.
+
 ## [1.0.28+167] — 2026-12-26 — Repeater pages show facts
 
 - A repeater's page opens with five facts: battery, last heard and by which observer, packets passed on in 24 hours, neighbors, and its share of the region's traffic. Below them:
