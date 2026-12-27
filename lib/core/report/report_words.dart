@@ -3,6 +3,7 @@
 // (meshcore-insights). A number we don't have is "–". Pure Dart.
 import 'dart:math' as math;
 
+import '../api.dart' show openMeteoCredit;
 import '../drive_analysis.dart';
 import '../drive_context.dart' show DriveSample, SampleSource;
 import '../time_format.dart' as tf;
@@ -173,7 +174,6 @@ List<Fact> routeFacts(RouteFigures r, ReportFmt f) => [
 
 List<Tile> repeaterTiles(ReportRepeater r, ReportFmt f) {
   final s = r.stats, all = r.readings.length + r.hiddenReadings, good = r.hexes.where((h) => h.band == 4 || h.band == 5).length;
-  final back = [for (final x in r.readings) ?x.itHeardYou];
   final clock = r.readings.isEmpty ? const [none] : f.time(r.readings.first.t).split(' ');
   return [
     (
@@ -186,7 +186,7 @@ List<Tile> repeaterTiles(ReportRepeater r, ReportFmt f) {
         ? (label: 'Signal', value: snrText(s.medianReplySnr), unit: 'dB', lines: ['Best ${snrText(s.bestReplySnr)} dB', 'RSSI ${dbmText(s.medianReplyRssi)} dBm'])
         : (label: 'Signal', value: snrText(s.medianOverheardSnr), unit: s.medianOverheardSnr == null ? '' : 'dB', lines: const ['Overheard only']),
     s.bothWays.isNotEmpty
-        ? (label: 'It heard you', value: snrText(s.itHeardYou), unit: 'dB', lines: ['Best ${snrText(back.isEmpty ? null : back.reduce(math.max))} dB', plural(s.bothWays.length, 'nearby check')])
+        ? (label: 'It heard you', value: snrText(s.itHeardYou), unit: 'dB', lines: ['Best ${snrText(s.bothWays.map((b) => b.$2).reduce(math.max))} dB', plural(s.bothWays.length, 'nearby check')])
         : (label: 'It heard you', value: none, unit: '', lines: const ['Not measured', 'No check answered']),
     (label: 'Heard in', value: intText(r.hexes.length), unit: r.hexes.length == 1 ? 'hexagon' : 'hexagons', lines: ['${intText(good)} good or better', 'on this drive']),
     r.position != null
@@ -212,6 +212,9 @@ List<String> readout(ReportModel m, ReportPoint x, ReportFmt f) {
     if (x.altM != null) f.heightText(x.altM),
   ];
 }
+
+/// The credit the weather's licence asks for beside its figures; null when [facts] have none.
+String? weatherCredit(List<Fact> facts) => facts.any((x) => const {'Weather', 'Humidity', 'Wind'}.contains(x.$1)) ? openMeteoCredit : null;
 
 /// Radio, phone and weather: only what was recorded.
 List<Fact> driveFacts(ReportData d, ReportModel m, ReportFmt f) {

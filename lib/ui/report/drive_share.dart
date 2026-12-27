@@ -74,8 +74,8 @@ Future<File> makeReportFile(ReportView v, ReportModel m, ReportFile kind, {requi
         image.dispose();
       }
     case ReportFile.pdf:
-      final fonts = await Future.wait([for (final n in const ['sans-400', 'sans-600', 'mono-500']) rootBundle.load('assets/fonts/pdf/ibm-plex-$n.ttf')]);
-      final writer = ReportPdfWriter(sans: fonts[0], bold: fonts[1], mono: fonts[2]);
+      Future<ByteData> font(String n) => rootBundle.load('assets/fonts/pdf/ibm-plex-$n.ttf');
+      final writer = ReportPdfWriter(sans: await font('sans-400'), bold: await font('sans-600'), mono: await font('mono-500'));
       final input = PdfInput(d: v.d, m: m, f: v.f, choices: v.choices, title: v.title, still: stillsFor(dark: false, forPdf: true), text: writer);
       final pages = r == null ? await reportPdf(input) : await oneRepeaterPdf(r, input);
       final Uint8List bytes = await writer.write(pages, inks: paperInks(signal), title: r == null ? '${v.title}, ${v.f.dateYear(m.start)}' : r.label);

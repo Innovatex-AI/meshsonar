@@ -114,11 +114,14 @@ class ReportNote extends StatelessWidget {
 class ReportLink extends StatelessWidget {
   final String text;
   final VoidCallback? onTap;
-  const ReportLink(this.text, {super.key, required this.onTap});
+
+  /// A source or a credit: gray and small.
+  final bool quiet;
+  const ReportLink(this.text, {super.key, required this.onTap, this.quiet = false});
   @override
   Widget build(BuildContext context) => TextButton(
         onPressed: onTap,
-        style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft, minimumSize: const Size(Hit.min, Hit.min), textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+        style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft, minimumSize: const Size(Hit.min, Hit.min), foregroundColor: quiet ? Theme.of(context).colorScheme.onSurfaceVariant : null, textStyle: TextStyle(fontSize: quiet ? 12 : 14, fontWeight: quiet ? FontWeight.w400 : FontWeight.w600)),
         child: Text(text),
       );
 }
@@ -254,7 +257,7 @@ class ReportFacts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final line = Theme.of(context).colorScheme.outlineVariant;
-    Widget column(Iterable<Fact> of) => Column(children: [
+    Widget column(Iterable<Fact> of, double width) => Column(children: [
           for (final (name, value) in of)
             MergeSemantics(
               child: Container(
@@ -263,15 +266,15 @@ class ReportFacts extends StatelessWidget {
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Expanded(child: Text(name, style: reportLead(context))),
                   const SizedBox(width: Gap.m),
-                  Flexible(child: Text(value, textAlign: TextAlign.end, style: reportLead(context).copyWith(color: Theme.of(context).colorScheme.onSurface))),
+                  ConstrainedBox(constraints: BoxConstraints(maxWidth: width * 0.62), child: Text(value, textAlign: TextAlign.end, style: reportLead(context).copyWith(color: Theme.of(context).colorScheme.onSurface))),
                 ]),
               ),
             ),
         ]);
     return LayoutBuilder(builder: (context, box) {
-      if (box.maxWidth < _wide) return column(facts);
-      final half = (facts.length / 2).ceil();
-      return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: column(facts.take(half))), const SizedBox(width: Gap.xl), Expanded(child: column(facts.skip(half)))]);
+      if (box.maxWidth < _wide) return column(facts, box.maxWidth);
+      final half = (facts.length / 2).ceil(), w = (box.maxWidth - Gap.xl) / 2;
+      return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: column(facts.take(half), w)), const SizedBox(width: Gap.xl), Expanded(child: column(facts.skip(half), w))]);
     });
   }
 }

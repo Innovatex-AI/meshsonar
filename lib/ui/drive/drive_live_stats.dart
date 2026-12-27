@@ -12,7 +12,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../app/app_state.dart';
 import '../../core/model.dart';
-import '../../core/drive_report.dart' show cellIndexOf;
+import '../../core/map_cells.dart' show cellIndexOf;
 
 class DriveLiveStats extends ChangeNotifier {
   final AppState state;

@@ -71,7 +71,6 @@ ReportData reportDataOf({
   ({DriveSession session, List<DrivePing> pings, Map<String, double> altM, List<DriveSample> samples, SessionContext? context, List<EarlierDrive> earlier})? local,
   ServerDriveDetail? server,
   DriveRoutes? routes,
-  List<WeatherSnapshot> weather = const [],
 }) {
   assert(local != null || server != null);
   final d = server?.details, s = local?.session;
@@ -87,7 +86,7 @@ ReportData reportDataOf({
   }
 
   final companion = part('companion');
-  final fromServer = [
+  final weather = [
     for (final w in _maps(d?['weather']))
       if (DateTime.tryParse('${w['at']}') case final at?) WeatherSnapshot(at: at.toUtc(), temperatureC: number(w['temperatureC']), humidityPct: number(w['humidityPct']), windMs: number(w['windMs'])),
   ];
@@ -110,7 +109,7 @@ ReportData reportDataOf({
         : local?.earlier ?? const [],
     newCells: d?['newCells'] is int ? d!['newCells'] as int : null,
     samples: local != null && local.samples.isNotEmpty ? local.samples : [for (final x in _maps(d?['samples'])) ?tryIt(() => DriveSample.fromJson({...x, 'ts': x['at']}))],
-    weather: fromServer.isNotEmpty ? fromServer : weather,
+    weather: weather,
     routes: routes,
   );
 }

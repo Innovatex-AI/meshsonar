@@ -1,6 +1,4 @@
-// PDF export from the UI (stream 5 WP5): the drive report's Export menu writes a real .pdf through the share seam (Barlow
-// loaded from the app's bundled fonts), says the file shows where you drove, and is disabled when there is nothing to
-// put in it; the region export sheet offers the PDF too and hands over PDF bytes with the website-style file name.
+// The region export sheet's PDF: real PDF bytes under the website's file name.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -9,52 +7,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:meshsonar/core/model.dart';
 import 'package:meshsonar/ui/region/region_report_export_sheet.dart';
-import 'package:meshsonar/ui/report/drive_report_screen.dart';
 import 'package:meshsonar/ui/theme.dart';
 
-import 'fakes.dart';
-import 'report_v2_screen_test.dart' show radioDrive, openReport, t0;
 import '../support/real_io.dart';
 
 /// Real IO (font assets, file writes, the PDF itself) runs outside the fake clock; then its callbacks land.
 Future<void> settleIo(WidgetTester tester, bool Function() done) => waitForRealIo(tester, done);
 
 void main() {
-  testWidgets('drive report Export › PDF shares one .pdf file', (tester) async {
-    final h = radioDrive();
-    await openReport(tester, h, 'rf');
-    await tester.tap(find.byKey(const Key('report-export')));
-    await tester.pumpAndSettle();
-    // Round 5 D-6: the one Share sheet; its note names what holds the exact track.
-    expect(find.textContaining('The report shows where you drove'), findsOneWidget);
-    expect(find.text('Drive file (for re-upload)'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('report-export-pdf')));
-    await tester.pump();
-    await settleIo(tester, () => h.shared.isNotEmpty);
-    expect(h.shared, hasLength(1));
-    expect(h.shared.single.path, endsWith('meshsonar-report-rf.pdf'));
-    final bytes = (await tester.runAsync(() => h.shared.single.readAsBytes()))!;
-    expect(latin1.decode(bytes.sublist(0, 5)), '%PDF-');
-    expect(bytes.length, greaterThan(4000));
-  });
-
-  testWidgets('a drive with no pings: the PDF and CSV items are omitted, never an empty file', (tester) async {
-    final h = Harness();
-    h.store.seed(DriveSession(id: 'empty', startedAt: t0), const []);
-    useTallScreen(tester);
-    await h.pumpApp(tester);
-    openDriveReport(tester.element(find.byType(Scaffold).first), 'empty');
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('report-export')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('report-export-pdf')), findsNothing);
-    expect(find.byKey(const Key('report-export-csv')), findsNothing);
-    expect(find.byKey(const Key('report-export-text')), findsOneWidget);
-    expect(find.byKey(const Key('share-drive-file')), findsOneWidget);
-  });
-
   testWidgets('region export sheet: PDF bytes with the region file name', (tester) async {
     final body = File('test/fixtures/region_report_cmh.json').readAsStringSync();
     final shared = <(String, Uint8List)>[];

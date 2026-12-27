@@ -352,38 +352,6 @@ class HttpCmatClient implements CmatClient, TelemetryTransport, ObserverStatusTr
   }
 
   @override
-  Future<DriveEnv> driveEnv(String driverKey, String sessionId) async {
-    final j = await _send('GET', 'drive-env', driverKey: driverKey, query: {'session': sessionId});
-    final status = switch (j['status']) {
-      'ready' => DriveEnvStatus.ready,
-      'pending' => DriveEnvStatus.pending,
-      'disabled' => DriveEnvStatus.disabled,
-      _ => DriveEnvStatus.unavailable,
-    };
-    double? d(Object? v) => v is num && v.toDouble().isFinite ? v.toDouble() : null;
-    final snaps = <WeatherSnapshot>[];
-    for (final e in (j['snapshots'] as List?) ?? const []) {
-      if (e is! Map) continue;
-      final at = e['at'] is String ? DateTime.tryParse(e['at'] as String) : null;
-      if (at == null) continue;
-      snaps.add(WeatherSnapshot(
-        at: at.toUtc(),
-        temperatureC: d(e['temperatureC']),
-        humidityPct: d(e['humidityPct']),
-        dewPointC: d(e['dewPointC']),
-        pressureHpa: d(e['pressureHpa']),
-        precipMm: d(e['precipMm']),
-        cloudPct: d(e['cloudPct']),
-        windMs: d(e['windMs']),
-        windDirDeg: d(e['windDirDeg']),
-      ));
-    }
-    snaps.sort((a, b) => a.at.compareTo(b.at));
-    // The licence needs this exact line wherever the values are shown; never display a server-edited one in its place.
-    return DriveEnv(session: j['session'] as String? ?? sessionId, status: status, attribution: openMeteoCredit, snapshots: snaps);
-  }
-
-  @override
   Future<DriverPrivacy> driverPrivacy(String driverKey) async =>
       _privacyOf(await _send('GET', 'driver-privacy', driverKey: driverKey));
 

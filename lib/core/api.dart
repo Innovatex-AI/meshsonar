@@ -488,10 +488,6 @@ abstract class CmatClient {
   /// drive-context category (or `all`) for every drive of this driver. Idempotent. Throws [CmatException].
   Future<ContextEraseResult> deleteDriveContext(String driverKey, String category);
 
-  /// `GET /api/cmh/drive-env?session=<uuid>` (`capabilities.driveEnv`): server-side weather for the driver's own
-  /// drive. Throws [CmatException] (404 = the server does not know that drive).
-  Future<DriveEnv> driveEnv(String driverKey, String sessionId);
-
   /// `POST /api/cmh/drive-context` (`capabilities.driveFormats` lists v1.2): context for a drive this driver already
   /// uploaded (per-ping `ctx`, `samples`). Same rules as a v1.2 upload. Throws [CmatException] (404 = the server does
   /// not know that drive).
@@ -698,8 +694,6 @@ class ContextEraseResult {
   const ContextEraseResult({required this.category, this.sessions = 0, this.pings = 0, this.samples = 0});
 }
 
-enum DriveEnvStatus { ready, pending, disabled, unavailable }
-
 /// One hour of server-side weather for a drive (Open-Meteo, ~5 km model value, not a measurement at the driver).
 /// Every value null = the source gave none.
 class WeatherSnapshot {
@@ -725,15 +719,6 @@ class WeatherSnapshot {
     this.windMs,
     this.windDirDeg,
   });
-}
-
-/// `GET drive-env`. [attribution] must be shown wherever the values are shown (CC BY 4.0).
-class DriveEnv {
-  final String session;
-  final DriveEnvStatus status;
-  final String attribution;
-  final List<WeatherSnapshot> snapshots;
-  const DriveEnv({required this.session, required this.status, required this.attribution, this.snapshots = const []});
 }
 
 /// The credit line Open-Meteo's licence requires wherever its data is shown (also in About).

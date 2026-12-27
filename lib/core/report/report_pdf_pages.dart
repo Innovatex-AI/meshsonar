@@ -329,10 +329,14 @@ Future<List<Drawing>> reportPdf(PdfInput i) async {
   }
   final radio = driveFacts(d, m, f);
   if (on(ReportSection.facts) && radio.isNotEmpty) {
-    p.need((radio.length / 2).ceil() * 25 + 30);
+    p.need((radio.length / 2).ceil() * 25 + 42);
     p.y += 10;
     p.y += p.title('Radio, phone and weather');
     p.y += p.facts(radio, _x, p.y, _w, 2) + 12;
+    if (weatherCredit(radio) case final credit?) {
+      p.add(TextShape(_x, p.y + 2, credit, size: 9));
+      p.y += 12;
+    }
   }
   final types = [for (final t in m.types) if (t.used) t], r = m.routes;
   final showTypes = on(ReportSection.types) && types.isNotEmpty, showRoutes = on(ReportSection.routes) && r != null;

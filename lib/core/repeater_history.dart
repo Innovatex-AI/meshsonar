@@ -6,7 +6,7 @@
 // counted. An id several known repeaters share is counted but reported apart ([sharedIdHearings]), because those
 // hearings may be another repeater.
 // Pure Dart (no Flutter imports).
-import 'drive_report.dart' show cellIndexOf, cellLatDeg, cellLonDeg;
+import 'map_cells.dart';
 import 'heard.dart';
 import 'model.dart';
 

@@ -235,7 +235,7 @@ class _OverviewState extends State<_Overview> {
           if (picked != null) Padding(padding: const EdgeInsets.only(top: Gap.s), child: _Readout(readout(m, picked, f))),
           ReportKey(mode == MapMode.signal ? signalKey(all: true) : map.key),
         ]),
-      if (on(ReportSection.along) && m.sent.length > 1) _Along(v: v),
+      if (on(ReportSection.along) && alongTheDrive(300, m, f).at.length > 1) _Along(v: v),
       if (on(ReportSection.signal) && sent) ReportCard(title: 'Every ping by signal', children: [Chart(label: 'Pings in each signal group', draw: (w) => bars(w, pingsBySignal(m)))]),
       if (on(ReportSection.types) && m.types.any((t) => t.used))
         ReportCard(title: 'Ping types', lead: typesText, children: [
@@ -283,7 +283,10 @@ class _OverviewState extends State<_Overview> {
             },
           ),
         ]),
-      if (on(ReportSection.facts) && facts.isNotEmpty) ReportCard(key: const Key('report-facts'), wide: true, title: 'Radio, phone and weather', children: [ReportFacts(facts)]),
+      if (on(ReportSection.facts) && facts.isNotEmpty) ReportCard(key: const Key('report-facts'), wide: true, title: 'Radio, phone and weather', children: [
+          ReportFacts(facts),
+          if (weatherCredit(facts) case final credit?) ReportLink(credit, key: const Key('weather-credit'), quiet: true, onTap: () => unawaited(v.app.services.openUrl(Uri.parse('https://open-meteo.com')))),
+        ]),
       if (on(ReportSection.pings) && sent)
         ReportCard(key: const Key('report-pings'), wide: true, title: 'Every ping', children: [
           LongTable(
@@ -419,8 +422,8 @@ class _AlongCardState extends State<_AlongCard> {
               label: 'Signal, noise floor, speed and elevation over the drive',
               value: words.join(', '),
               slider: true,
-              increasedValue: '',
-              decreasedValue: '',
+              increasedValue: readout(m, d.at[math.min(k + 1, d.at.length - 1)].p, f).join(', '),
+              decreasedValue: readout(m, d.at[math.max(k - 1, 0)].p, f).join(', '),
               onIncrease: () => go(k + 1),
               onDecrease: () => go(k - 1),
               child: GestureDetector(
