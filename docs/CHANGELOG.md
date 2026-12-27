@@ -6,6 +6,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 ## [1.0.33+172] — 2026-12-27 — Drives of the whole account on every device
 
 - Drives: Your progress counts the week of the whole account, the same on every device, and one line opens the drives that are not stored on this one. A tablet showed its own single drive as if there were no others.
+- An observer you own: My radios offers its position exactly, to about 0.6 mi or not at all, as soon as the server says how it shows now. 1.0.32 had the three choices but still showed the old on and off.
+- A repeater you took down: it returns when its advert is heard. The app said when it is heard, but a packet that only names its short ID does not count.
 - When the server is slow, a page without a window or a filter says so in plain words. It asked to narrow a window that is not there.
 
 ## [1.0.32+171] — 2026-12-27 — Small faults found on the real devices
@@ -16,7 +18,6 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - My repeaters: the battery line has the same scale as on the website, at least 0.2 V, so a change of a few hundredths no longer looks like a drop.
 - A quiet repeater: When it was heard and Traffic run to now. They ended at the last hour with a packet, so a repeater not heard today had no row for today.
 - Tablets: every sheet ends above Android's taskbar. The last button of Manage, Take down, stood under it.
-- An observer you own: its position is shown exactly, to about 0.6 mi or not at all. There was only on and off.
 - Linking a device: the last step names the button the website shows, Add this phone.
 - A T-Deck or a ThinkNode M9 with MeshSonar Firmware gets its own firmware updates and maps over Bluetooth.
 
