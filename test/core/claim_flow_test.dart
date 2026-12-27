@@ -8,7 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/core/api.dart';
 import 'package:meshsonar/core/claim_flow.dart';
 import 'package:meshsonar/core/node_claim.dart';
+import 'package:meshsonar/radio/claim_radio.dart';
 import 'package:meshsonar/radio/companion_link.dart';
+import 'package:meshsonar/radio/has_connection.dart';
 import 'package:meshsonar/radio/protocol.dart';
 import 'package:meshsonar/radio/remote_request_queue.dart';
 
@@ -236,6 +238,38 @@ void main() {
       expect((await r.claim(f: f())).outcome, ClaimOutcome.verified);
       expect(r.server.startedKinds, hasLength(1));
       expect(unused, isEmpty);
+    });
+
+    test('a login the admin page made a moment ago is the proof: no second login, even when the repeater went silent', () async {
+      AdminSessions.clear();
+      addTearDown(AdminSessions.clear);
+      final r = await _Rig.make();
+      addTearDown(r.close);
+      final at = r.clock.now(), radioKey = r.link.selfPublicKey!;
+      AdminSessions.set(r.rep.keyHex, const RemoteLogin(isAdmin: true), password: _password, at: at, radioKey: radioKey);
+      r.rep.inRange = false;
+      RepeaterClaimFlow f() => RepeaterClaimFlow(
+          radio: r.link, client: r.server, driverKey: 'DRIVERKEY', store: r.store, now: r.clock.now, wait: r.clock.wait,
+          openLogin: (k, pw, radio) => AdminSessions.freshAdmin(k, password: pw, radioKey: radio, now: r.clock.now()));
+      expect((await r.claim(f: f())).outcome, ClaimOutcome.verified);
+      expect(r.frames(Cmd.sendLogin), isEmpty);
+      expect(r.frames(Cmd.logout), isEmpty, reason: 'the admin page keeps its login');
+    });
+
+    test('an open login counts only for the same password and radio, as admin, for an hour', () {
+      addTearDown(AdminSessions.clear);
+      final at = DateTime.utc(2026, 12, 27, 5);
+      bool ok({String pw = 'a', String radio = 'r1', Duration after = Duration.zero}) =>
+          AdminSessions.freshAdmin('k', password: pw, radioKey: radio, now: at.add(after)) != null;
+      AdminSessions.set('k', const RemoteLogin(isAdmin: true), password: 'a', at: at, radioKey: 'r1');
+      expect(ok(), isTrue);
+      expect(ok(pw: 'b'), isFalse);
+      expect(ok(radio: 'r2'), isFalse);
+      expect(ok(after: const Duration(minutes: 61)), isFalse);
+      AdminSessions.set('k', const RemoteLogin(isAdmin: false), password: 'a', at: at, radioKey: 'r1');
+      expect(ok(), isFalse);
+      AdminSessions.drop('k');
+      expect(ok(), isFalse);
     });
 
     test('the login waits for a request that is already out: the radio has one place for both', () async {

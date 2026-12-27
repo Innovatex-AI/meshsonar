@@ -12,6 +12,7 @@ import '../core/claim_flow.dart';
 import '../core/node_claim.dart';
 import '../radio/claim_radio.dart';
 import '../radio/command_queue.dart' show CommandPriority;
+import '../radio/has_connection.dart' show AdminSessions;
 import '../radio/radio_session_impl.dart' show LinkRadioSession;
 import '../radio/remote_request_queue.dart';
 import '../radio/session.dart';
@@ -170,6 +171,7 @@ class ClaimController extends ChangeNotifier {
         radio: r,
         forgetRoute: _forgetRoute(r),
         oneAtATime: _oneAtATime(r),
+        openLogin: (k, pw, radioKey) => AdminSessions.freshAdmin(k, password: pw, radioKey: radioKey, now: DateTime.now()),
         unused: _unusedLogins,
         client: client(),
         driverKey: key,

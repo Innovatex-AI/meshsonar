@@ -319,7 +319,7 @@ class RepeaterAdminController extends ChangeNotifier {
       }
       await vault?.keep(session.keyHex, password, guest: !r.isAdmin);
       factoryPasswordInUse = r.isAdmin ? detectFactoryPassword(password) : null;
-      AdminSessions.set(session.keyHex, r, password: password);
+      AdminSessions.set(session.keyHex, r, password: password, at: now(), radioKey: session.selfKey);
       loginOutcome = LoginOutcome(r.isAdmin ? LoginKind.admin : LoginKind.guest);
       // The clock comes free with the login reply; nothing else is asked until the person taps something (official app v1.20:
       // "status no longer fetched automatically after login, to save airtime"; MeshCore One does the same).
