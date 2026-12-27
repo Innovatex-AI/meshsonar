@@ -3,8 +3,14 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [1.0.30+169] — 2026-12-27 — Search across regions, phones by model, a new drive report
+## [1.0.30+169] — 2026-12-27 — A new drive report, search across regions, phones by model
 
+- Drive report, new from the ground up: answered pings, signal, distance, noise, speed and elevation as charts on one timeline, with the map colored by the one you pick.
+- Every repeater you heard has its own map and page: lines to each hexagon where you heard it, colored by signal, and how well it heard you.
+- Ping types side by side: floods, nearby checks and overheard packets.
+- Routes: how far your floods got, which observers received them, and every route by repeater name.
+- Customize picks the sections, the drives to compare with and the part of the drive to show.
+- Share as a picture for texts, a full PDF or a spreadsheet. The start and end of the drive are hidden unless you turn that off, and privacy zones always are.
 - Find a node in any region: a search inside one region, and the Nodes list, now also show matches in the other regions, each with its region's name.
 - Phones on this account shows each phone's model, and you can unlink a phone or tablet from your account in Settings, Account.
 - Claiming a repeater is more reliable: it waits its turn on the radio and tries a second time through all repeaters.
