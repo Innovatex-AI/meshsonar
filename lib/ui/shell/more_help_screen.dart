@@ -1,7 +1,7 @@
-// Help (Settings > Help & about): What's wrong? (four questions and their tools), How it works, Show the intro again,
-// Method, Map legend, Report a problem, My reports, Privacy policy, Terms of service. Row keys keep their old `more-*`
-// names. Build 77 (round 5 S7, S12): one name per thing ("Map legend" as in Settings, "Show the intro again" as in How it
-// works; the Settings tour row is gone) and the terms beside the privacy policy.
+// Help (Settings > Help & about): What's wrong? (four questions and their tools), User guide, How it works, Show the
+// intro again, Method, Map legend, Fix a problem, Report a problem, My reports, Privacy policy, Terms of service. Row
+// keys keep their old `more-*` names. Build 77 (round 5 S7, S12): one name per thing ("Map legend" as in Settings, "Show
+// the intro again" as in How it works; the Settings tour row is gone) and the terms beside the privacy policy.
 import '../design/app_surfaces.dart' show PageColumn;
 import 'package:flutter/material.dart';
 
@@ -39,6 +39,16 @@ class MoreHelpScreen extends StatelessWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => WhatsWrongScreen(onOpen: onOpen))),
             ),
+            // Dec 27 2026: the manual on the website; neither app takes /guide links, so it opens in the browser.
+            AppListTile(
+              key: const Key('more-user-guide'),
+              minVerticalPadding: Gap.s,
+              leading: const Icon(Icons.auto_stories_outlined),
+              title: const Text('User guide'),
+              subtitle: const Text('Every feature, with pictures'),
+              trailing: const Icon(Icons.open_in_new, size: 18),
+              onTap: () => s.openWebPage('/guide'),
+            ),
             MoreRow(MoreItem.howItWorks, Icons.explore_outlined, 'How it works', 'What a ping is, and a tour of the tabs', onOpen: onOpen),
             AppListTile(
               key: const Key('more-first-drive'),
@@ -74,6 +84,15 @@ class MoreHelpScreen extends StatelessWidget {
             MoreRow(MoreItem.method, Icons.menu_book_outlined, 'Method', 'How the numbers are worked out', onOpen: onOpen),
             MoreRow(MoreItem.legend, Icons.palette_outlined, 'Map legend', 'What the colors and symbols mean', onOpen: onOpen),
             const Divider(height: Gap.l, indent: Gap.l, endIndent: Gap.l),
+            AppListTile(
+              key: const Key('more-fix-a-problem'),
+              minVerticalPadding: Gap.s,
+              leading: const Icon(Icons.build_outlined),
+              title: const Text('Fix a problem'),
+              subtitle: const Text('Step by step, in your browser'),
+              trailing: const Icon(Icons.open_in_new, size: 18),
+              onTap: () => s.openWebPage('/guide/fix-a-problem'),
+            ),
             AppListTile(
               key: const Key('more-report'),
               minVerticalPadding: Gap.s,

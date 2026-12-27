@@ -57,7 +57,7 @@ void main() {
     await scrollSettingsUntil(tester, find.byKey(const Key('help')));
     await tester.tap(find.byKey(const Key('help')));
     await tester.pumpAndSettle();
-    for (final k in ['more-whats-wrong', 'more-howItWorks', 'more-method', 'more-legend', 'more-report', 'more-myReports', 'more-discord', 'more-privacy-policy', 'more-terms']) {
+    for (final k in ['more-whats-wrong', 'more-user-guide', 'more-howItWorks', 'more-method', 'more-legend', 'more-fix-a-problem', 'more-report', 'more-myReports', 'more-discord', 'more-privacy-policy', 'more-terms']) {
       expect(find.byKey(Key(k)), findsOneWidget, reason: '$k is under Help');
     }
     // One name per thing (round 5 S7): the legend is "Map legend" here as in Settings.
@@ -66,6 +66,28 @@ void main() {
     expect(tester.getTopLeft(find.byKey(const Key('more-terms'))).dy, greaterThan(tester.getTopLeft(find.byKey(const Key('more-privacy-policy'))).dy),
         reason: 'the terms beside the privacy policy');
     expect(find.byKey(const Key('more-tour')), findsOneWidget, reason: 'the intro is one tap away under Help');
+    await drain(tester);
+  });
+
+  testWidgets('Help opens the user guide and its "Fix a problem" page in the browser', (tester) async {
+    tester.view.physicalSize = const Size(1200, 6000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final h = Harness();
+    await h.pumpApp(tester);
+    await openSettingsTab(tester);
+    await scrollSettingsUntil(tester, find.byKey(const Key('help')));
+    await tester.tap(find.byKey(const Key('help')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('more-user-guide')));
+    await tester.pumpAndSettle();
+    expect(h.openedUrls.last.path, '/guide');
+    await tester.tap(find.byKey(const Key('more-fix-a-problem')));
+    await tester.pumpAndSettle();
+    expect(h.openedUrls.last.path, '/guide/fix-a-problem');
+    // Beside "Report a problem": try the fix first, then report.
+    expect(tester.getTopLeft(find.byKey(const Key('more-fix-a-problem'))).dy,
+        lessThan(tester.getTopLeft(find.byKey(const Key('more-report'))).dy));
     await drain(tester);
   });
 }

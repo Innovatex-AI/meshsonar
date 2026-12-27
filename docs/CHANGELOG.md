@@ -3,6 +3,10 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Next build] — The user guide in Help
+
+- Settings, Help: "User guide" opens meshsonar.com/guide in the browser, and "Fix a problem" beside "Report a problem" opens its step by step page. Searching Settings for "guide" or "manual" finds Help.
+
 ## [1.0.35+175] — 2026-12-27 — The fonts of the PDF carry all their names
 
 - Drive report as a PDF: its three fonts have their full names again, as the App Store asks. The App Store refused 174 for them. Nothing looks different.
