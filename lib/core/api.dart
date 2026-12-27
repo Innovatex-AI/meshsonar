@@ -892,7 +892,7 @@ class Settings {
   /// this is the opt-out. See lib/core/telemetry.dart.
   final bool telemetryEnabled;
 
-  /// Phone observer location choice (contract section 6): false = "Approximate (~5 km)", the default (each packet carries
+  /// Phone observer location choice (contract section 6): false = "Approximate (~2.4 km)", the default (each packet carries
   /// the H3 res-7 cell the phone was in); true = "Region only" (no cell). Written only when true.
   final bool telemetryRegionOnly;
 

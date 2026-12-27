@@ -350,7 +350,8 @@ class Units {
   /// system, the website's unitsText (src/lib/units.ts): each length becomes [about], areas [area], speeds [speed]; a
   /// range with the unit once ("15 to 40 km") keeps it once. Not for model names such as "3 km grid" or for gradients ("N/km").
   String prose(String input) {
-    var text = input;
+    // the website's words give both ("about 1.5 miles (2.4 km)"): one of them is enough here
+    var text = input.replaceAllMapped(RegExp(r'\d[\d.]*\s?(?:miles?|mi)(?: \(|, )(\d[\d.]*\s?km)(\)?)'), (m) => m[0]!.contains('(') ? m[1]! : '${m[1]!}${m[2]!}');
     double n(String s) => double.parse(s.replaceAll(',', ''));
     const nr = r'(\d[\d,]*(?:\.\d+)?)';
     String range(String t, RegExp re, double Function(double, String) toM) => t.replaceAllMapped(re, (m) {

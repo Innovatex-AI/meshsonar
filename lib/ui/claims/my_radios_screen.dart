@@ -315,7 +315,8 @@ class _MyRadiosScreenState extends State<MyRadiosScreen> {
                           _Chip(
                             switch (claim.observerPosition) {
                               ObserverPosition.exact => 'Exact position',
-                              ObserverPosition.rounded1km => 'Position to about ${AppScope.unitsOf(context).about(1000)}',
+                              ObserverPosition.rounded1km =>
+                                'Position to about ${AppScope.unitsOf(context).about(1000)}',
                               ObserverPosition.hidden => 'Position hidden',
                               null => claim.positionPublic == null
                                   ? 'Position as the radio sends it'

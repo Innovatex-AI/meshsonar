@@ -2499,7 +2499,12 @@ class _CoverageMapState extends State<CoverageMap> {
                 ),
               ),
             // over the repeaters, or a numbered group in the middle of a region hides its name
-            if (widget.neighborBorders.isNotEmpty) NeighborNamesLayer(key: const Key('neighbor-names-layer'), neighbors: widget.neighborBorders),
+            if (widget.neighborBorders.isNotEmpty) NeighborNamesLayer(
+                key: const Key('neighbor-names-layer'),
+                neighbors: widget.neighborBorders,
+                inset: widget.overlayPadding + EdgeInsets.only(bottom: labelFloor),
+                avoid: (size) => _overlayRects(),
+              ),
             ],
               'redundancy': () => [
                 if (layerState.isOn('redundancy') && widget.redundancyCells.isNotEmpty)

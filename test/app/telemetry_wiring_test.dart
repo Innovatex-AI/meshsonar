@@ -311,7 +311,7 @@ void main() {
       expect(h.state.telemetryQueued, 1);
     });
 
-    test('no Home observer (0.38): a phone sitting still observes as background with its ~5 km cell; old home settings are ignored', () async {
+    test('no Home observer (0.38): a phone sitting still observes as background with its ~2.4 km cell; old home settings are ignored', () async {
       final h = await _ready(before: (h) {
         h.location.currentFix = () => GeoFix(lat: 39.9612, lon: -82.9988, at: h.now);
         // What a build 61-63 phone with Home observer on left in settings.json.

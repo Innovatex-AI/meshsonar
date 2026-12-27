@@ -2387,14 +2387,14 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     _h3Tried = true;
   }
 
-  /// The H3 res-7 cell (~5 km) the phone was in at [at], per the person's choice: null for "Region only" or
+  /// The H3 res-7 cell (~2.4 km) the phone was in at [at], per the person's choice: null for "Region only" or
   /// without a fix from within 10 minutes of [at]. Never coordinates.
   String? _telemetryCell(DateTime at) {
     if (_settings.telemetryRegionOnly) return null;
     final f = _phoneFix;
     if (f == null || !f.live) return null;
     if (f.fix.at.toUtc().difference(at.toUtc()).abs() > const Duration(minutes: 10)) return null;
-    // Inside a privacy zone the packet carries no position at all, not even the ~5 km cell (it would still name the area).
+    // Inside a privacy zone the packet carries no position at all, not even the ~2.4 km cell (it would still name the area).
     final gate = privacyZones.gate;
     if (gate.hides(f.fix.lat, f.fix.lon)) return null;
     if (_driveFixes.isNotEmpty && gate.hides(_driveFixes.last.lat, _driveFixes.last.lon)) return null;
@@ -2523,7 +2523,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
 
   String? _cellAt(double lat, double lon) {
     if (_settings.telemetryRegionOnly) return null;
-    if (privacyZones.gate.hides(lat, lon)) return null; // inside a zone (or zones unread): not even the ~5 km cell
+    if (privacyZones.gate.hides(lat, lon)) return null; // inside a zone (or zones unread): not even the ~2.4 km cell
     if (!_h3Tried) {
       _h3Tried = true;
       _h3 = loadHexEngine();

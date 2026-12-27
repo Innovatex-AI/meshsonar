@@ -9,6 +9,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - An observer you own: My radios offers its position exactly, to about 0.6 mi or not at all, as soon as the server says how it shows now. 1.0.32 had the three choices but still showed the old on and off.
 - A repeater you took down: it returns when its advert is heard. The app said when it is heard, but a packet that only names its short ID does not count.
 - Map: Offline goes away by itself. After one slow answer the label stayed until the app was started again.
+- Map, Neighbors too: a region's name stands whole on the map or not at all. Names at the edge were cut off.
+- Sharing details name the real size of the area your phone shares: about 2.4 km (1.5 mi) across. They said about 5 km. What is sent did not change.
 - When the server is slow, a page without a window or a filter says so in plain words. It asked to narrow a window that is not there.
 
 ## [1.0.32+171] — 2026-12-27 — Small faults found on the real devices

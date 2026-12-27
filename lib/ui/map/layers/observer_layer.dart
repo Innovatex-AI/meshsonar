@@ -4,7 +4,7 @@
 // handful of observers (cmh: 9, 3 with a position), so this stays one small widget per observer. Tap -> ObserverHit.
 // Design: stream-1-maps.md 4.1 (z 45) and 4.6. Keys: 'map-observer-<key>' (+ '-online' / '-offline' state key).
 // Contract section 8.4 (Nov 9 2026): online MeshSonar phones on the move (`kind: mobile`) are drawn too, at the centre of
-// their latest ~5 km cell (never exact): the set's phone ('-mobile' state key), fading out over the 10
+// their latest ~2.4 km cell (never exact): the set's phone ('-mobile' state key), fading out over the 10
 // minutes after they were last seen and gone after that. Same as the website's Observers layer (parity).
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';

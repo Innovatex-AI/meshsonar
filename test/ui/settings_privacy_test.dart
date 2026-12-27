@@ -61,7 +61,7 @@ void main() {
         'pkt_hash': 'fingerprint',
         'raw': 'public packets in full',
         'channel': 'public channel and # channel',
-        'cell': '~5 km area',
+        'cell': '~2.4 km area',
         'pos': 'exact position during a drive',
         'own': 'repeats of your own pings',
       };

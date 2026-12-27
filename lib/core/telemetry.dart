@@ -6,7 +6,7 @@
 // v2 (phone observer O2, Andy's decisions Nov 8 2026 Q1/Q2) adds three optional fields per packet:
 //  * `raw`: the full packet bytes, ONLY for public types: ADVERT, PATH, TRACE, and GRP_TXT / GRP_DATA whose channel was
 //    proven (MAC) to be Public or a # channel; then `channel` says which ("public" / "#name"). Never for anything else.
-//  * `cell`: the H3 resolution-7 cell (~5 km) the phone was in when it heard the packet; never latitude/longitude. Left
+//  * `cell`: the H3 resolution-7 cell (~2.4 km) the phone was in when it heard the packet; never latitude/longitude. Left
 //    out when the person chose "Region only" or when there is no recent fix.
 //
 // Section 8 (Andy, Nov 9 2026: "the phone is always the observer"): `own` marks a repeat of this phone's own ping (raw only
