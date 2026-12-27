@@ -6,6 +6,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart' hide Radio;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:meshsonar/app/app_state.dart' show RadioKind;
 import 'package:meshsonar/core/api.dart';
 import 'package:meshsonar/core/claim_flow.dart';
@@ -13,6 +15,7 @@ import 'package:meshsonar/core/map_off.dart';
 import 'package:meshsonar/core/model.dart';
 import 'package:meshsonar/core/node_claim.dart';
 import 'package:meshsonar/core/v1/favourites_store.dart' show FavouriteKind;
+import 'package:meshsonar/core/v1/nodes_api.dart' show NodesApi, nodesApiFactory;
 import 'package:meshsonar/radio/claim_radio.dart';
 import 'package:meshsonar/radio/radio_api.dart';
 import 'package:meshsonar/ui/app.dart';
@@ -333,6 +336,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(h.claims.patches.last, {'positionPublic': true});
       expect(find.text('Position shown'), findsOneWidget);
+    });
+
+    testWidgets('a repeater: the sheet shows where it says it is, and no map once Hidden is picked', (tester) async {
+      final asked = <String>[];
+      nodesApiFactory = (b) => NodesApi(b, client: MockClient((r) async {
+            asked.add(r.url.path);
+            return http.Response('{"data":{"key":"${k('b')}","name":"Hilltop","role":"repeater","position":{"lat":40.1,"lon":-83.0}},"meta":{"apiVersion":"1.0","generatedAt":"2026-12-07T06:00:00.000Z","dataAt":null,"status":{"state":"ready","reason":null}}}', 200, headers: {'content-type': 'application/json'});
+          }));
+      addTearDown(() => nodesApiFactory = (b) => NodesApi(b));
+      final h = await open(tester);
+      h.claims.claims.add(NodeClaim(pubkey: k('b'), nodeType: ClaimNodeType.repeater, method: ClaimMethod.advert, displayName: 'Hilltop', onMap: true));
+      await openScreen(tester, const MyRadiosScreen());
+      await pumpUntil(tester, () => find.byKey(ValueKey('edit-${k('b')}')).evaluate().isNotEmpty);
+      await tester.tap(find.byKey(ValueKey('edit-${k('b')}')));
+      await tester.pumpAndSettle();
+      expect(asked, ['/v1/nodes/${k('b')}']);
+      expect(find.byKey(const Key('manage-spot')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('manage-hidden')));
+      await tester.tap(find.byKey(const Key('manage-hidden')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('manage-spot')), findsNothing);
     });
 
     testWidgets('an observer: Remove from maps asks first, says nothing is deleted, sends onMap false, then offers Put back on maps', (tester) async {
