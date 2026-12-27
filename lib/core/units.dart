@@ -16,6 +16,10 @@ enum UnitsPreference {
   static UnitsPreference parse(Object? v) => UnitsPreference.values.firstWhere((e) => e.name == v, orElse: () => UnitsPreference.auto);
 }
 
+/// Minutes between two reads of an open page: the website's choices (src/lib/display-prefs.ts REFRESH_VALUES).
+const List<int> refreshChoices = [1, 2, 5, 10, 15, 30, 60];
+String refreshWord(int m) => m == 60 ? '1 hour' : '$m min';
+
 /// Clock: follow the phone (default), or always 12-hour or 24-hour (the site's Display > Clock: auto / 12 / 24).
 enum ClockPreference {
   auto,
@@ -60,6 +64,9 @@ const double kmhPerMps = 3.6;
 const double mphPerMps = 2.236936;
 
 /// Feet on the wire (the Plan tools' antenna heights) to metres, and back. Shown to people only through [Units.height].
+/// 0, 1, 2, 3 and 5 miles.
+const List<double> mileMarksM = [0, metresPerMile, 2 * metresPerMile, 3 * metresPerMile, 5 * metresPerMile];
+
 double feetToMetres(num ft) => ft * metresPerFoot;
 double metresToFeet(num m) => m / metresPerFoot;
 
@@ -295,6 +302,8 @@ class Units {
   }
 
   /// A speed as a plain number in the speed unit ([speedUnit]: km/h or mph), for chart axes.
+  /// The other way: metres per second of [v] km/h or mph, as set.
+  double speedToMps(num v) => v * (speedImperial ? metresPerMile : 1000) / 3600;
   double speedValue(double mps) => speedImperial ? mps * mphPerMps : mps * kmhPerMps;
 
   /// Rain / melted-snow depth follows the distance choice: millimetres, or inches.

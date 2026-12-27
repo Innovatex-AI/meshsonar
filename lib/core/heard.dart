@@ -57,9 +57,12 @@ class RepeaterMatch {
       ? 'Unnamed repeater'
       : hopWords(name: ref?.name, candidates: [for (final c in candidates) c.name.isEmpty ? 'an unnamed repeater' : c.name]);
 
+  /// Its position is known. A repeater known only by name has a position that is no number.
+  bool get placed => ref != null && ref!.lat.isFinite && ref!.lon.isFinite;
+
   /// Distance in metres from a point, if the repeater's position is known.
-  double? distanceFrom(double lat, double lon) => ref == null ? null : haversineM(lat, lon, ref!.lat, ref!.lon);
-  double? bearingFrom(double lat, double lon) => ref == null ? null : bearingDeg(lat, lon, ref!.lat, ref!.lon);
+  double? distanceFrom(double lat, double lon) => !placed ? null : haversineM(lat, lon, ref!.lat, ref!.lon);
+  double? bearingFrom(double lat, double lon) => !placed ? null : bearingDeg(lat, lon, ref!.lat, ref!.lon);
 }
 
 /// Prefix lookup over one or more repeater lists. Earlier lists win (the app's order: region roster, MeshSonar's

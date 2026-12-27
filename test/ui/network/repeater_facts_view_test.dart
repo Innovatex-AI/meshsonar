@@ -1,6 +1,9 @@
 // The repeater page's tiles and charts: the words for known, zero, shared and unknown; no overflow on a small phone or at the largest text.
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:meshsonar/core/time_format.dart';
 import 'package:meshsonar/core/units.dart';
 import 'package:meshsonar/core/v1/nodes_api.dart';
@@ -53,7 +56,7 @@ void main() {
     expect(inTile('battery', 'No reading'), findsOneWidget);
     expect(inTile('heard', 'Not heard yet'), findsOneWidget);
     expect(inTile('traffic', 'Not known'), findsOneWidget);
-    expect(inTile('neighbours', 'Not counted'), findsOneWidget);
+    expect(inTile('neighbours', 'Not known'), findsOneWidget);
     expect(find.byKey(const Key('fact-share')), findsNothing);
     expect(find.text('0'), findsNothing);
     expect(inTile('battery', 'Nobody has read it yet. Its owner can read it in the app.'), findsOneWidget);
@@ -84,7 +87,7 @@ void main() {
 
   for (final (w, s) in [(320.0, 1.0), (320.0, 1.3), (390.0, 3.1), (1024.0, 1.0)]) {
     testWidgets('tiles and charts fit at $w points and text $s', (t) async {
-      await show(t, Column(children: [RepeaterFactTiles(facts: full, units: Units.imperial, now: now), HeardHours(line), TrafficBars(line), ShareByDay(full, now: now)]), width: w, scale: s);
+      await show(t, Column(children: [RepeaterFactTiles(facts: full, units: Units.imperial, now: now), HeardHours(line, now: now), TrafficBars(line, now: now), ShareByDay(full, now: now)]), width: w, scale: s);
       expect(t.takeException(), isNull);
       for (final k in ['fact-hours', 'fact-traffic-chart', 'fact-share-days']) {
         expect(find.byKey(Key(k)), findsOneWidget, reason: k);
@@ -94,7 +97,7 @@ void main() {
   }
 
   testWidgets('a tap on an hour says its count, a second tap takes it away', (t) async {
-    await show(t, HeardHours(line));
+    await show(t, HeardHours(line, now: now));
     final box = t.getRect(find.descendant(of: find.byKey(const Key('fact-hours')), matching: find.byType(GestureDetector)).first);
     final at = box.topLeft + Offset(46 + (box.width - 46) / 24 * 5.5, 8);
     await t.tapAt(at);
@@ -103,6 +106,44 @@ void main() {
     await t.tapAt(at);
     await t.pump();
     expect(find.byKey(const Key('fact-hours-pick')), findsNothing);
+  });
+
+  testWidgets('heard only by outside maps: nothing it did not count is a 0', (t) async {
+    final f = RepeaterFacts.fromJson({
+      'facts': {'lastHeardAt': now.subtract(const Duration(minutes: 7)).toIso8601String(), 'lastHeardBy': 'x', 'heardOutside': true, 'sharedPrefix': {'bytes': 1, 'others': 3}, 'neighbours': 4, 'neighboursNotSeen2d': 0},
+    });
+    await show(t, RepeaterFactTiles(facts: f, units: Units.metric, now: now));
+    expect(inTile('heard', '7 min ago'), findsOneWidget);
+    expect(inTile('heard', 'on outside maps'), findsOneWidget);
+    expect(inTile('heard', 'None of our observers heard it in 7 days.'), findsOneWidget);
+    expect(inTile('traffic', 'Not counted'), findsOneWidget);
+    expect(inTile('traffic', 'Counts come from our own observers.'), findsOneWidget);
+    expect(find.byKey(const Key('fact-share')), findsNothing);
+    expect(trafficWords(f), 'Not counted, none of our observers heard it');
+  });
+
+  testWidgets('an answer with figures left out is asked again until it is whole, and no longer', (t) async {
+    var n = 0;
+    final api = NodesApi('https://meshsonar.com', client: MockClient((r) async {
+      n++;
+      return http.Response(
+          jsonEncode({
+            'meta': {'apiVersion': '1.0', 'generatedAt': now.toIso8601String(), 'status': {'state': n < 3 ? 'partial' : 'ready'}},
+            'data': {'facts': {'relayed24h': n}},
+          }),
+          200,
+          headers: {'content-type': 'application/json'});
+    }));
+    final got = <int?>[];
+    FactsRead(api, 'a' * 64, (f) => got.add(f.relayed24h));
+    await t.pump();
+    expect(got, [1]);
+    await t.pump(const Duration(seconds: 3));
+    await t.pump(const Duration(seconds: 8));
+    await t.pump();
+    expect(got, [1, 2, 3]);
+    await t.pump(const Duration(minutes: 1));
+    expect(n, 3);
   });
 
   test('words', () {

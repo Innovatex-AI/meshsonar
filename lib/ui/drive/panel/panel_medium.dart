@@ -26,14 +26,6 @@ import '../drive_live_stats.dart';
 import '../ping_settings_sheet.dart';
 import 'panel_meshtrack.dart';
 
-double _distanceM(List<DrivePing> pings) {
-  var d = 0.0;
-  for (var i = 1; i < pings.length; i++) {
-    d += haversineM(pings[i - 1].lat, pings[i - 1].lon, pings[i].lat, pings[i].lon);
-  }
-  return d;
-}
-
 /// One row of "Nearby repeaters" (nearest first).
 class NearbyRepeater {
   final String key, name;
@@ -129,7 +121,7 @@ class MediumContent {
         ),
         const SizedBox(height: 8),
         Row(children: [
-          cell('Distance', s.units.distance(_distanceM(s.drivePings)), const Key('stat-distance')),
+          cell('Distance', s.units.distance(s.driveDistanceM), const Key('stat-distance')),
           cell('Elapsed', formatDuration(elapsed), const Key('stat-elapsed')),
           cell('Last SNR', last == null ? '—' : (last.heardNothing ? 'none' : (lastSnr == null ? '—' : '${lastSnr > 0 ? '+' : ''}${lastSnr.toStringAsFixed(1)} dB')), const Key('stat-snr')),
         ]),

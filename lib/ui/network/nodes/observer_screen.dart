@@ -75,7 +75,7 @@ class _NetworkObserverScreenState extends State<NetworkObserverScreen> with Keep
             ),
             body: switch (snap.connectionState) {
               ConnectionState.done when snap.hasError => _error(context, snap.error),
-              ConnectionState.done => PageColumn(child: RefreshIndicator(onRefresh: reload, child: ObserverPageBody(page: p!, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug))),
+              ConnectionState.done => PageColumn(child: RefreshIndicator(onRefresh: reload, child: ObserverPageBody(page: p!, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, updated: UpdatedLine(at: loadedAt, onReturn: () => unawaited(reload(quiet: true)), onRefresh: reload, padding: EdgeInsets.zero)))),
               _ => Center(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     const CircularProgressIndicator(),
@@ -114,7 +114,10 @@ String clockOffText(double s) => s.abs() < 1 ? 'Right' : '${clockText(s.abs()).r
 class ObserverPageBody extends StatefulWidget {
   final ObserverPage page;
   final String baseUrl, regionSlug;
-  const ObserverPageBody({super.key, required this.page, required this.baseUrl, required this.regionSlug});
+
+  /// The page's refresh line.
+  final Widget? updated;
+  const ObserverPageBody({super.key, required this.page, required this.baseUrl, required this.regionSlug, this.updated});
 
   @override
   State<ObserverPageBody> createState() => _ObserverPageBodyState();
@@ -208,7 +211,7 @@ class _ObserverPageBodyState extends State<ObserverPageBody> {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.xl),
       children: [
-        if (page.offlineAsOf != null) RegionOfflineAsOf(asOf: page.offlineAsOf!),
+        if (page.offlineAsOf != null) RegionOfflineAsOf(asOf: page.offlineAsOf!) else ?widget.updated,
         const SizedBox(height: Gap.xs),
         // The whole name (the app bar cuts a long one short), what it is and whether it is reporting.
         Semantics(header: true, child: Text(nameToWrap(context, readableName(r.name)), key: const Key('observer-name'), maxLines: 3, overflow: TextOverflow.ellipsis, style: t.textTheme.headlineSmall)),

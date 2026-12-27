@@ -31,7 +31,6 @@ import '../core/drive_context_session.dart';
 import '../core/drive_health_sink.dart';
 import '../core/drive_timing.dart';
 import '../core/gps_health.dart';
-import '../core/drive_env_cache.dart';
 import '../core/power_profile.dart';
 import '../core/plan/plan_store.dart';
 import '../core/driver_account.dart';
@@ -117,6 +116,7 @@ import 'chat_controller.dart' show ChatController;
 import 'meshtrack_wiring.dart' show FileMtLastKnownStore, MeshTrackGroupOps, MeshTrackService, MeshTrackWiring, MtChatBinding, MtLastKnownStore;
 import 'drive_auto_end_notice.dart';
 import 'drive_power_governor.dart' show DriveAutoEnd;
+import '../core/report/report_model.dart' show DriveRoutes;
 
 part 'observer_wiring.dart';
 
@@ -133,9 +133,6 @@ class ProblemReportOutcome {
   final String message;
   const ProblemReportOutcome({required this.sent, required this.message, this.rejected = false});
 }
-
-/// Whether a drive report can ask the server for weather (see [AppState.driveWeatherGate]).
-enum DriveWeatherGate { ok, switchedOff, noApprovedKey, serverDoesNot }
 
 class AppState extends ChangeNotifier with _ObserverWiring {
   final AppServices services;
@@ -192,42 +189,13 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   bool get hasKey => (_settings.driverKey ?? '').isNotEmpty;
   bool get keyApproved => hasKey && _settings.keyStatus == DriverKeyStatus.approved;
 
-  // ---------- drive weather (stream 7 WP6: lib/core/drive_env_cache.dart, lib/ui/report/drive_weather_section.dart) ----------
-  DriveEnvCache? _driveEnvCache;
-
-  DriveEnvCache _envCache() {
-    final rc = services.regionCache?.dir;
-    return _driveEnvCache ??= DriveEnvCache(
-        dir: rc == null ? null : Directory('${rc.parent.path}${Platform.pathSeparator}drive_env'), clock: services.clock);
-  }
-
-  /// Forgets every stored weather answer (the server erased its weather, or the Weather switch went off). Never throws.
+  /// Deletes the weather answers that builds before 1.0.30 kept on the phone. Never throws.
   Future<void> clearDriveWeatherCache() async {
+    final rc = services.regionCache?.dir;
+    if (rc == null) return;
     try {
-      await _envCache().clear();
+      await Directory('${rc.parent.path}${Platform.pathSeparator}drive_env').delete(recursive: true);
     } catch (_) {}
-  }
-
-  /// The server looks up weather for uploaded drives, this driver key is approved and the weather category is on.
-  bool get driveWeatherEnabled => driveWeatherGate == DriveWeatherGate.ok;
-
-  /// Why the drive report can or cannot show weather, so it can say so instead of staying silent. The server check
-  /// reads the upload server's capabilities first (that is the server the drive goes to), then the viewed region's;
-  /// when neither is known the ask is made and its own answer or error is shown.
-  DriveWeatherGate get driveWeatherGate {
-    if (!collectionOn('weather')) return DriveWeatherGate.switchedOff;
-    if (!keyApproved) return DriveWeatherGate.noApprovedKey;
-    final caps = uploadSiteConfig ?? siteConfig;
-    if (caps != null && !caps.driveEnv) return DriveWeatherGate.serverDoesNot;
-    return DriveWeatherGate.ok;
-  }
-
-  /// Server weather for the uploaded drive [sessionId], from the on-disk cache while fresh. Throws [CmatException].
-  Future<DriveEnvResult> driveWeather(String sessionId) {
-    final key = _settings.driverKey;
-    if (key == null || key.isEmpty) return Future.error(const CmatException('no driver key', status: 401));
-    final cache = _envCache();
-    return cache.get(sessionId, () => client.driveEnv(key, sessionId));
   }
 
   // ---------- Plan tools (lib/core/plan, lib/ui/plan): the last good answer of each tool, kept on disk for offline ----------
@@ -489,6 +457,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
 
   Future<ServerDriveDetail> loadServerDrive(String sessionId) async => client.driverDrive(_requireKey(), sessionId);
 
+  /// Where the floods of a drive went; null when the server has not been taught to say.
+  Future<DriveRoutes?> loadServerDriveRoutes(String sessionId) async => client.driverDriveRoutes(_requireKey(), sessionId);
+
   Future<void> updateServerDrive(String sessionId, {String? label, bool clearLabel = false, bool? hidden}) async {
     // Hidden: a confirmation still waiting keeps nothing; the server drops the drive's positions by drive_ref (section 8.7).
     if (hidden == true) await driveEnds.hide(sessionId);
@@ -748,7 +719,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
 
   bool _applyingAccount = false;
 
-  /// Stars, muted repeaters, units, clock and alert quiet time, the same on every device of the person (lib/app/account_sync.dart).
+  /// Stars, muted repeaters, units, clock, refresh time and alert quiet time, the same on every device of the person (lib/app/account_sync.dart).
   late final AccountSync accountSync = AccountSync(
     file: _besidePrefs('account_sync.json'),
     stars: stars,
@@ -759,14 +730,16 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     localSettings: () => {
       if (_settings.units != UnitsPreference.auto) settingUnits: _unitsWire(_settings.units),
       if (_settings.clock != ClockPreference.auto) settingClock: _clockWire(_settings.clock),
+      if (_settings.refreshMinutes != 1) settingRefresh: '${_settings.refreshMinutes}',
     },
     applySettings: (m) async {
       final units = UnitsPreference.values.where((u) => _unitsWire(u) == m[settingUnits]).firstOrNull ?? _settings.units;
       final time = ClockPreference.values.where((c) => _clockWire(c) == m[settingClock]).firstOrNull ?? _settings.clock;
-      if (units == _settings.units && time == _settings.clock) return;
+      final refresh = refreshChoices.where((r) => '$r' == m[settingRefresh]).firstOrNull ?? _settings.refreshMinutes;
+      if (units == _settings.units && time == _settings.clock && refresh == _settings.refreshMinutes) return;
       _applyingAccount = true;
       try {
-        await updateSettings(_settings.copyWith(units: units, clock: time));
+        await updateSettings(_settings.copyWith(units: units, clock: time, refreshMinutes: refresh));
       } finally {
         _applyingAccount = false;
       }
@@ -3339,8 +3312,6 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   /// The drive's Live Activity (iOS Lock Screen and Dynamic Island). main.dart sets the real one; tests leave this.
   DriveActivitySink driveActivity = const NoDriveActivity();
   final Set<String> _actRepeaters = {};
-  double _actDistanceM = 0;
-  DrivePing? _actLastPing;
   DriveActivityState? _actShown;
   DateTime? _actShownAt;
 
@@ -3348,9 +3319,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         pings: _txCount,
         heard: _heardCount,
         repeaters: _actRepeaters.length,
-        distance: units.distance(_actDistanceM),
+        distance: units.distance(driveDistanceM),
         status: statusLine,
-        lastHeard: _actLastPing == null ? null : !_actLastPing!.heardNothing,
+        lastHeard: lastPingAnswered,
       );
 
   @visibleForTesting
@@ -3416,6 +3387,32 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   /// Every ping of the current drive, oldest first (the map and the ping log use the whole drive).
   final List<DrivePing> _drivePings = [];
   List<DrivePing> get drivePings => List.unmodifiable(_drivePings);
+
+  /// This drive's nearby checks nobody answered. They count as pings sent, but the map and the heard list leave them out.
+  final List<DrivePing> _missedChecks = [];
+
+  /// Everything this drive recorded, in time order: [drivePings] and the checks nobody answered.
+  List<DrivePing> get loggedPings => [..._drivePings, ..._missedChecks]..sort((a, b) => a.ts.compareTo(b.ts));
+
+  /// Metres driven, along every ping: the drive report's distance.
+  double get driveDistanceM {
+    if (_distanceOf != _drivePings.length + _missedChecks.length) {
+      final all = loggedPings;
+      _distanceOf = all.length;
+      _distanceM = 0;
+      for (var i = 1; i < all.length; i++) {
+        _distanceM += haversineM(all[i - 1].lat, all[i - 1].lon, all[i].lat, all[i].lon);
+      }
+    }
+    return _distanceM;
+  }
+
+  double _distanceM = 0;
+  int _distanceOf = 0;
+
+  /// Whether the last ping this phone sent was answered; null before the first.
+  bool? get lastPingAnswered => _lastPingAnswered;
+  bool? _lastPingAnswered;
 
   /// Who's in range: repeaters heard this drive; "live" until not heard for settings.heardHoldPings pings.
   final HeardTracker heard = HeardTracker();
@@ -3739,6 +3736,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       _lastFinishedSessionId = null;
       _recent.clear();
       _drivePings.clear();
+      _missedChecks.clear();
+      _distanceOf = -1;
+      _lastPingAnswered = null;
       heard
         ..holdPings = s.heardHoldPings
         ..reset();
@@ -3781,7 +3781,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         onHealth: (h) => gpsHealth.value = h,
         access: services.locationAccess?.check,
         background: services.backgroundLocation,
-        firstPingPending: () => _txCount == 0,
+        firstPingPending: () => _txCount == _missedChecks.length,
         distance: (m) => units.shortLength(m),
         // Battery (build 70): no radio caps the GPS at High; a drive left parked / without a radio ends and is saved.
         radioConnected: () => connected,
@@ -3860,8 +3860,6 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       unawaited(_ctx?.start());
       _scheduleDriveSync();
       _actRepeaters.clear();
-      _actDistanceM = 0;
-      _actLastPing = null;
       _actShown = _activityState();
       _actShownAt = services.clock();
       unawaited(driveActivity.start(services.clock(), _actShown!));
@@ -3930,7 +3928,13 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     final sid = _session?.id;
     if (sid == null) return;
     if (ping.noAnswer) {
-      // "No answer" is upload-only: no count, no map, no heard list (wardriving plan v2, V6).
+      // A check nobody answered counts as a ping sent, as in the drive report. No map and no heard list: a miss is no gap.
+      _pingCount++;
+      _txCount++;
+      _missedChecks.add(ping);
+      _lastPingAnswered = false;
+      notifyListeners();
+      _activityUpdate(now: true);
       _enqueueWrite(sid, ping);
       return;
     }
@@ -3941,9 +3945,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       onTxPing?.call(ping);
       if (!ping.heardNothing) _heardCount++;
       _smartCells.record(ping.lat, ping.lon, {for (final e in ping.echoes) e.repeater}.length);
-      final prev = _actLastPing;
-      if (prev != null) _actDistanceM += haversineM(prev.lat, prev.lon, ping.lat, ping.lon);
-      _actLastPing = ping;
+      _lastPingAnswered = !ping.unanswered;
       for (final e in ping.echoes) {
         _actRepeaters.add(e.repeater);
       }
@@ -4623,7 +4625,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       s = _withAccountOf(s, _settings);
     }
     final keyBefore = _settings.driverKey;
-    final unitsBefore = _settings.units, clockBefore = _settings.clock;
+    final unitsBefore = _settings.units, clockBefore = _settings.clock, refreshBefore = _settings.refreshMinutes;
     // Keys belong to one server: a new server URL with the old key would only be refused, so the key goes with it.
     // Another address of the same server (lib/core/server_url.dart sameServerHosts) keeps it.
     if (s.serverUrl != _settings.serverUrl &&
@@ -4683,6 +4685,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     notifyListeners();
     if (!_applyingAccount && s.units != unitsBefore) accountSync.recordSetting(settingUnits, _unitsWire(s.units));
     if (!_applyingAccount && s.clock != clockBefore) accountSync.recordSetting(settingClock, _clockWire(s.clock));
+    if (!_applyingAccount && s.refreshMinutes != refreshBefore) accountSync.recordSetting(settingRefresh, '${s.refreshMinutes}');
     if (serverChanged) unawaited(refreshSiteConfig());
     if (!serverChanged && keyBefore != s.driverKey && (s.driverKey ?? '').isNotEmpty) unawaited(syncPrivacyZonesIfPending()); // the lazy key arrived
     if (serverChanged) _autoKeyNotBefore = null;

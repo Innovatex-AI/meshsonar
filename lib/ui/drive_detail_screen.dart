@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 
 import '../app/app_state.dart';
+import '../app/drive_report_loader.dart' show allPingsOf;
 import '../core/heard.dart' show RepeaterLookup;
 import '../core/api.dart';
 import '../core/model.dart';
@@ -54,7 +55,7 @@ class _DriveDetailScreenState extends State<DriveDetailScreen> {
     final n = x?.pingCount ?? 0;
     if (_pings == null || n != _loadedCount) {
       _loadedCount = n;
-      _pings = s.services.store.pings(widget.sessionId);
+      _pings = allPingsOf(s.services.store, widget.sessionId);
     }
   }
 
@@ -134,14 +135,14 @@ class _DriveDetailScreenState extends State<DriveDetailScreen> {
                     SliverToBoxAdapter(
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                        child: DriveDetailMap(key: const Key('detail-map'), pings: pings, height: 300),
+                        child: DriveDetailMap(key: const Key('detail-map'), pings: [for (final p in pings) if (!p.noAnswer) p], height: 300),
                       ),
                     ),
                     SliverToBoxAdapter(child: _Header(summary: summary, label: label, stats: st)),
                     SliverToBoxAdapter(child: _UploadLine(summary: summary)),
                     SliverToBoxAdapter(child: _Actions(summary: summary)),
                     SliverToBoxAdapter(child: _StatsGrid(stats: st)),
-                    SliverToBoxAdapter(child: DriveTimingCard(state: s, sessionId: ses.id, noAnswer: summary.noAnswerCount)),
+                    SliverToBoxAdapter(child: DriveTimingCard(state: s, sessionId: ses.id)),
                     if (st.repeaters.isNotEmpty) SliverToBoxAdapter(child: _Repeaters(stats: st)),
                     SliverToBoxAdapter(
                       child: _SectionTitle('Ping log', trailing: pingsAndPacketsOf(pings)),
@@ -446,7 +447,7 @@ class _PingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    final nothing = ping.heardNothing;
+    final nothing = ping.unanswered;
     final rx = ping.kind == PingKind.rx;
     final snr = bestSnr(ping);
     final heard = repeatersHeard(ping);

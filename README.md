@@ -56,7 +56,7 @@ app too: chats, channels, contacts, rooms and repeater administration.
 **See**
 - **A map that tells the truth.** Hexagons on the same grid as the website (H3, finer as you zoom in). Green and the other strength colours mean measured signal; **grey means mapped but nothing heard**; purple means heard but no signal reading.
 - **Link lines.** Tap a repeater: orange lines run to every cell it was heard in. Tap a cell or a ping: lines run to every repeater that heard it. Each line carries its SNR. A small collapsed panel keeps the map in front, and expands for the numbers.
-- **Heard box and drive report.** Who is in range right now with distance and SNR, then after the drive: new hexagons and repeaters, signal over time, best and dead spots, and weather along the route.
+- **Heard box and drive report.** Who is in range right now with distance and SNR, then after the drive: signal, noise, speed and elevation over the route, a map and a page for each repeater, how far your pings travelled, and a picture, PDF or spreadsheet to share.
 
 **Own your radios**
 - **Claim your radio or repeater.** Prove you control it by signing a challenge with your radio's key, or by logging in to your repeater over the mesh. Claiming only lets you manage a radio (name, position visibility); it never decides whether its data counts. Your repeater's admin password never leaves your phone.

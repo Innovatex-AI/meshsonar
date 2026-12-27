@@ -247,6 +247,10 @@ class DrivePing {
     this.noAnswer = false,
   });
 
+  /// A ping this phone sent that nothing answered: a flood or a nearby check.
+  bool get unanswered => kind == PingKind.tx && echoes.isEmpty && neighbor == null;
+
+  /// A flood nobody repeated: a gap on the map. A nearby check nobody answered is not (a miss is often the repeater's limiter).
   bool get heardNothing => kind == PingKind.tx && !noAnswer && echoes.isEmpty && neighbor == null;
 
   Map<String, dynamic> toJson() => {

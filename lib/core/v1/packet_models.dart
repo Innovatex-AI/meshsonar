@@ -68,17 +68,28 @@ int? _i(Object? v) => v is num ? v.toInt() : null;
 double? _d(Object? v) => v is num && v.isFinite ? v.toDouble() : null;
 List<String> _strs(Object? v) => [if (v is List) for (final e in v) if (e is String) e];
 
+/// A region the server names on a row from next door (`region: {slug, name}`).
+typedef RegionRef = ({String slug, String name});
+RegionRef? regionRefOf(Object? j) {
+  if (j is! Map) return null;
+  final slug = _s(j['slug']), name = _s(j['name']);
+  return slug == null || name == null ? null : (slug: slug, name: name);
+}
+
 /// `NodeRef` (contract 2).
 class PacketNode {
   final String key;
   final String? name;
   final String role;
-  const PacketNode({required this.key, this.name, this.role = 'unknown'});
+
+  /// The bordering region the node stands in; null in the page's own region.
+  final RegionRef? region;
+  const PacketNode({required this.key, this.name, this.role = 'unknown', this.region});
   static PacketNode? tryParse(Object? j) {
     if (j is! Map || j['key'] is! String) return null;
     final key = (j['key'] as String).toLowerCase(), name = _s(j['name']);
     SeenNames.put(key, name);
-    return PacketNode(key: key, name: name, role: _s(j['role']) ?? 'unknown');
+    return PacketNode(key: key, name: name, role: _s(j['role']) ?? 'unknown', region: regionRefOf(j['region']));
   }
 
   String get label => name ?? '${key.substring(0, key.length.clamp(0, 8))}…';
@@ -87,13 +98,16 @@ class PacketNode {
 /// `ObserverRef` (contract 2).
 class PacketObserver {
   final String id, name, kind, src;
-  const PacketObserver({required this.id, required this.name, this.kind = 'fixed', this.src = 'meshsonar'});
+
+  /// The bordering region the observer stands in; null in the page's own region.
+  final RegionRef? region;
+  const PacketObserver({required this.id, required this.name, this.kind = 'fixed', this.src = 'meshsonar', this.region});
   static PacketObserver? tryParse(Object? j) {
     if (j is! Map || j['id'] is! String) return null;
     final id = j['id'] as String;
     final name = _s(j['name']);
     SeenNames.put(id, name);
-    return PacketObserver(id: id, name: name ?? id, kind: _s(j['kind']) ?? 'fixed', src: _s(j['src']) ?? 'meshsonar');
+    return PacketObserver(id: id, name: name ?? id, kind: _s(j['kind']) ?? 'fixed', src: _s(j['src']) ?? 'meshsonar', region: regionRefOf(j['region']));
   }
 }
 

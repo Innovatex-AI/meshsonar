@@ -4,6 +4,7 @@ import 'package:meshsonar/core/model.dart';
 import 'package:meshsonar/ui/design/app_surfaces.dart' show dismissAppToast;
 
 import 'fakes.dart';
+import '../support/real_io.dart';
 
 DrivePing at(String id, double lat, int sec, List<Echo> echoes) =>
     DrivePing(id: id, ts: DateTime.utc(2026, 10, 16, 18, 0, sec), lat: lat, lon: -82.93, echoes: echoes);
@@ -129,7 +130,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('detail-export')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('share-drive-file')));
+    final file = find.byKey(const Key('share-drive-file'));
+    await waitForRealIo(tester, () => find.byKey(const Key('report-send-picture')).evaluate().isNotEmpty);
+    await tester.scrollUntilVisible(file, 200, scrollable: find.ancestor(of: find.byKey(const Key('report-send-picture')), matching: find.byType(Scrollable)).first);
+    await tester.ensureVisible(file);
+    await tester.pumpAndSettle();
+    await tester.tap(file);
     await tester.pumpAndSettle();
     expect(h.shared.single.path, endsWith('drive-d1.json'));
     await tester.pump(const Duration(seconds: 10));

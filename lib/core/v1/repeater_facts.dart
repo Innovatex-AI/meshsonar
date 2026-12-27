@@ -64,6 +64,12 @@ class RepeaterFacts {
   final int? sharedBytes, sharedOthers;
   final double? clockSkewS;
   final String? regionSlug, regionName;
+
+  /// Only maps outside MeshSonar's own observers hear it: hours, packets and shares were not counted, and are never shown as 0.
+  final bool heardOutside;
+
+  /// Only its first byte was heard, which other repeaters share.
+  final bool notToldApart;
   const RepeaterFacts({
     this.lastHeardAt,
     this.lastHeardBy,
@@ -92,10 +98,12 @@ class RepeaterFacts {
     this.clockSkewS,
     this.regionSlug,
     this.regionName,
+    this.heardOutside = false,
+    this.notToldApart = false,
   });
 
   /// Its packets cannot be told from those of another repeater with the same 1-byte Short ID.
-  bool get trafficShared => (relayed24h ?? 0) == 0 && (relayed7d ?? 0) == 0 && sharedBytes == 1 && (sharedOthers ?? 0) > 0;
+  bool get trafficShared => notToldApart || !heardOutside && (relayed24h ?? 0) == 0 && (relayed7d ?? 0) == 0 && sharedBytes == 1 && (sharedOthers ?? 0) > 0;
 
   factory RepeaterFacts.fromJson(Object? d) {
     final m = _m(d), f = _m(m['facts']), region = _m(m['region']), strongest = _m(f['strongestNeighbour']), shared = _m(f['sharedPrefix']);
@@ -127,6 +135,8 @@ class RepeaterFacts {
       clockSkewS: _d(f['clockSkewS']),
       regionSlug: _s(region['slug']),
       regionName: _s(region['name']),
+      heardOutside: f['heardOutside'] == true,
+      notToldApart: f['notToldApart'] == true,
     );
   }
 
@@ -155,8 +165,8 @@ class RepeaterFacts {
       lastHeardBy: by,
       hoursHeard7d: hoursHeard7d,
       hoursKnown7d: hoursKnown7d,
-      relayed24h: relayed24h ?? d.health?.relayed24h,
-      relayed7d: relayed7d ?? (line.any((r) => r.$3 != null) ? line.fold<int>(0, (n, r) => n + (r.$3 ?? 0)) : null),
+      relayed24h: relayed24h ?? (heardOutside ? null : d.health?.relayed24h),
+      relayed7d: relayed7d ?? (!heardOutside && line.any((r) => r.$3 != null) ? line.fold<int>(0, (n, r) => n + (r.$3 ?? 0)) : null),
       neighbours: neighbours ?? (p.neighbours == null ? null : rows.length),
       neighboursNotSeen2d: neighboursNotSeen2d ?? _notSeen(rows, now),
       strongestName: neighboursNotSeen2d == null ? strongestName ?? best?.node?.name : strongestName,
@@ -178,6 +188,8 @@ class RepeaterFacts {
       clockSkewS: clockSkewS ?? p.clock?.skewRecentS ?? p.clock?.skewS ?? d.clockSkewS,
       regionSlug: regionSlug,
       regionName: regionName,
+      heardOutside: heardOutside,
+      notToldApart: notToldApart,
     );
   }
 }
@@ -200,6 +212,9 @@ const List<(String, String)> carriedTypes = [('REQ', 'Requests'), ('PATH', 'Path
 List<(String, double)> carriedShares(NodeActivity a, InsightsOverview region) {
   if (a.types.isEmpty || a.timeline.every((r) => r.$3 == null)) return const [];
   final own = a.timeline.fold<int>(0, (n, r) => n + r.$2 - (r.$3 ?? r.$2));
+  // A repeater whose short ID others share can come with the types of a few packets only: that is not what it carried.
+  final passedOn = a.timeline.fold<int>(0, (n, r) => n + (r.$3 ?? 0)), typed = a.types.values.fold<int>(0, (n, v) => n + v);
+  if (typed - own < passedOn / 2) return const [];
   final all = {for (final t in region.typeMix) t.$1: t.$2};
   return [
     for (final (type, label) in carriedTypes)
@@ -215,16 +230,22 @@ class HeardDay {
 }
 
 /// The last seven calendar days of [timeline] (hourly), oldest first. An hour from before the first row or after the last is null; one
-/// between them with no row is 0. When the clocks go back, the hour that comes twice holds both.
-List<HeardDay> heardDays(List<(DateTime, int, int?)> timeline) {
+/// between them with no row is 0. With [now] the days end today: the server names only hours with packets, so the full hours since the
+/// last row are 0, and the running hour stays null until it has a row. When the clocks go back, the hour that comes twice holds both.
+/// `facts` = the days with the region's own packets: a day on which nobody in the region heard anything is not counted, never "None".
+List<HeardDay> heardDays(List<(DateTime, int, int?)> timeline, {List<FactDay> facts = const [], DateTime? now}) {
   if (timeline.isEmpty) return const [];
   final by = {for (final r in timeline) r.$1.toUtc().millisecondsSinceEpoch ~/ 3600000: r.$2};
-  final first = by.keys.reduce((a, b) => a < b ? a : b), last = by.keys.reduce((a, b) => a > b ? a : b);
+  final first = by.keys.reduce((a, b) => a < b ? a : b), newest = by.keys.reduce((a, b) => a > b ? a : b);
+  final running = now == null ? newest : now.toUtc().millisecondsSinceEpoch ~/ 3600000;
+  final last = running > newest ? running : newest;
+  final dark = {for (final d in facts) if (d.regionPackets == 0) d.day};
   final days = <DateTime, List<int?>>{};
   for (var h = first; h <= last; h++) {
     final w = wallClock(DateTime.fromMillisecondsSinceEpoch(h * 3600000, isUtc: true));
-    final row = days.putIfAbsent(DateTime.utc(w.year, w.month, w.day), () => List.filled(24, null));
-    row[w.hour] = (row[w.hour] ?? 0) + (by[h] ?? 0);
+    final day = DateTime.utc(w.year, w.month, w.day), n = by[h] ?? 0;
+    final row = days.putIfAbsent(day, () => List.filled(24, null));
+    if (n > 0 || !dark.contains(day) && (by.containsKey(h) || now == null || h < running)) row[w.hour] = (row[w.hour] ?? 0) + n;
   }
   final keys = days.keys.toList()..sort();
   return [for (final k in keys.length > 7 ? keys.sublist(keys.length - 7) : keys) HeardDay(k, days[k]!)];

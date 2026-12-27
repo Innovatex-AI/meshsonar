@@ -3,6 +3,47 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.32+171] — 2026-12-27 — Small faults found on the real devices
+
+- Drive report: a repeater close by reads in feet or meters under Farthest and Distance. It read "0.0 mi".
+- Drive report, a repeater's page: "Not kept with its checks" where the drive holds no reading of how well the repeater heard you. It read "No check answered" for one that had answered.
+- Analytics, My repeaters' traffic: Longest silent first sorts by when each repeater was last heard. Repeaters of one status stood by name.
+- My repeaters: the battery line has the same scale as on the website, at least 0.2 V, so a change of a few hundredths no longer looks like a drop.
+- A quiet repeater: When it was heard and Traffic run to now. They ended at the last hour with a packet, so a repeater not heard today had no row for today.
+- Tablets: every sheet ends above Android's taskbar. The last button of Manage, Take down, stood under it.
+- An observer you own: its position is shown exactly, to about 0.6 mi or not at all. There was only on and off.
+- Linking a device: the last step names the button the website shows, Add this phone.
+- A T-Deck or a ThinkNode M9 with MeshSonar Firmware gets its own firmware updates and maps over Bluetooth.
+
+## [1.0.31+170] — 2026-12-27 — Manage your repeater, see across region lines, refresh when you want
+
+- Manage a repeater you claimed, from My radios or from the bar of its page: show it on the map where the repeater says it is, or hide its position.
+- A repeater that is gone: Take down leaves maps, lists and search. It returns if it is heard again, or with Put back.
+- See across region lines: with **Neighbors too** in the map's layers, the regions around yours are drawn with their borders, their names and all of their repeaters. It was called Everywhere, though inside a region it never showed more than the surroundings.
+- Network, Analytics, **Across regions**: the links that join a region to its neighbors, the repeaters that carry them, and two regions side by side.
+- Analytics, My repeaters' traffic: no second share of traffic. It was counted on another base than the one on the repeater's page (4.7% against 6.3%).
+- Repeater pages: a neighbor or an observer in a bordering region shows that region's name, and opens there.
+- Network, Analytics: Repeaters compared is described by what it shows. The line promised "what to fix first", which the page no longer does.
+- Every page with live figures shows when it was updated, a refresh button, and how often it reads by itself: 1, 2, 5, 10, 15 or 30 minutes, or 1 hour. The choice is the same on all your devices and on the website. Nothing is read while the app is in the background or the page is covered.
+- A repeater's "When it was heard": a day on which nobody in the region listened stays blank. It read "None", as if the repeater had been silent.
+
+## [1.0.30+169] — 2026-12-27 — A new drive report, search across regions, phones by model
+
+- Drive report, new from the ground up: answered pings, signal, distance, noise, speed and elevation as charts on one timeline, with the map colored by the one you pick.
+- Every repeater you heard has its own map and page: lines to each hexagon where you heard it, colored by signal, and how well it heard you.
+- Ping types side by side: floods, nearby checks and overheard packets.
+- Routes: how far your floods got, which observers received them, and every route by repeater name.
+- Customize picks the sections, the drives to compare with and the part of the drive to show.
+- Share as a picture for texts, a full PDF or a spreadsheet. The start and end of the drive are hidden unless you turn that off, and privacy zones always are.
+- Find a node in any region: a search inside one region, and the Nodes list, now also show matches in the other regions, each with its region's name.
+- Phones on this account shows each phone's model, and you can unlink a phone or tablet from your account in Settings, Account.
+- Claiming a repeater is more reliable: it waits its turn on the radio and tries a second time through all repeaters. Signed in to your repeater already? Claiming it needs no second login.
+- Units, clock and stars changed on one device show on the others within a minute, whichever page is open. A new callsign follows when the app is opened.
+- New device? The first pages now offer to link your account, so your radios come with you.
+- Repeater page, map card and My repeaters: figures the server could not give in time are asked for again by themselves. They stayed empty until the page was opened again.
+- My repeaters draws each repeater: its battery over time, packets passed on per day, the hours of the last week it was heard, neighbors with the strongest one, and its share of the region's traffic.
+- A repeater that only outside maps hear says so. Its counts read "Not counted" instead of 0.
+
 ## [1.0.29+168] — 2026-12-26 — One account on all your devices, links that open in the right place, Android tablets
 
 - Android: a Bluetooth connect that Android drops in the first moment is tried again by itself, up to three times. It showed "Couldn't connect" and wanted a second tap.

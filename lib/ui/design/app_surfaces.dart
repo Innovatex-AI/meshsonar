@@ -159,9 +159,6 @@ class AppSheetScaffold extends StatelessWidget {
     final t = Theme.of(context);
     // The home indicator is under the keyboard while it is up, so the footer needs no room for it then.
     final bottom = MediaQuery.viewInsetsOf(context).bottom > 0 ? 0.0 : MediaQuery.viewPaddingOf(context).bottom;
-    // Android's button bar or a tablet's taskbar (48 and up) covers what is under it: the list ends above it. A swipe bar
-    // is thin and see-through: the list runs under it and leaves room after its last line.
-    final solidBar = bottom >= 40;
     final heading = title == null
         ? null
         : Padding(
@@ -200,10 +197,9 @@ class AppSheetScaffold extends StatelessWidget {
             child: ListView(controller: controller, padding: padding, children: [
               if (scrollTitle) heading,
               ...children,
-              if (footer == null && !solidBar) SizedBox(height: bottom),
+              if (footer == null) SizedBox(height: bottom),
             ]),
           ),
-          if (footer == null && solidBar) SizedBox(key: const Key('app-sheet-bar-room'), height: bottom),
           ?footer,
         ],
       );
@@ -375,6 +371,9 @@ class _AppSheetBodyState extends State<_AppSheetBody> {
     final last = keyboard ? 1.0 : widget.detents.last;
     final snaps = keyboard ? {...widget.detents, 1.0}.toList() : widget.detents;
     final dark = t.brightness == Brightness.dark;
+    // Android's button bar or a tablet's taskbar (48 and up) covers what is under it: whatever the sheet holds ends above it. A
+    // swipe bar is thin and see-through: the content runs under it and leaves its own room after the last line.
+    final bar = inset > 0 ? 0.0 : MediaQuery.viewPaddingOf(context).bottom, solidBar = bar >= 40;
     return Align(
       alignment: Alignment.bottomCenter,
       child: ConstrainedBox(
@@ -409,7 +408,14 @@ class _AppSheetBodyState extends State<_AppSheetBody> {
                     child: Column(
                       children: [
                         if (widget.grabber) const _Grabber(),
-                        Expanded(child: widget.builder(context, controller)),
+                        Expanded(
+                          child: MediaQuery.removeViewPadding(
+                            context: context,
+                            removeBottom: solidBar,
+                            child: Builder(builder: (context) => widget.builder(context, controller)),
+                          ),
+                        ),
+                        if (solidBar) SizedBox(key: const Key('app-sheet-bar-room'), height: bar),
                       ],
                     ),
                   ),

@@ -4,16 +4,13 @@
 import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' hide Radio;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:meshsonar/core/model.dart';
 import 'package:meshsonar/app/app_state.dart' show RadioKind;
 import 'package:meshsonar/ui/antenna_sheet.dart';
 import 'package:meshsonar/ui/design/drive_guard.dart';
 import 'package:meshsonar/ui/drive/drive_controls.dart';
-import 'package:meshsonar/ui/report/drive_report_screen.dart';
 
 import 'design/design_test_support.dart';
 import 'fakes.dart';
@@ -138,27 +135,5 @@ void main() {
       expect(find.byKey(const Key('antenna-sheet')), findsOneWidget);
       await expectFullHeightScrollsNoClip(tester, find.byKey(const Key('antenna-sheet')));
     });
-  });
-
-  testWidgets('openDriveReport on iOS is a page sheet with Done; Done closes it', (tester) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    useTallScreen(tester);
-    final h = Harness();
-    h.store.seed(DriveSession(id: 's1', startedAt: DateTime.utc(2026, 10, 16, 18), endedAt: DateTime.utc(2026, 10, 16, 18, 3)), [
-      DrivePing(id: 'p1', ts: DateTime.utc(2026, 10, 16, 18), lat: 40.1, lon: -82.9),
-    ]);
-    await h.pumpApp(tester);
-    final ctx = tester.element(find.byType(Scaffold).first);
-    try {
-      unawaited(openDriveReport(ctx, 's1'));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('drive-report')), findsOneWidget);
-      expect(find.byKey(const Key('report-done')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('report-done')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('drive-report')), findsNothing);
-    } finally {
-      debugDefaultTargetPlatformOverride = null;
-    }
   });
 }

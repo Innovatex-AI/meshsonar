@@ -11,6 +11,7 @@ import 'package:meshsonar/core/person_observers.dart';
 import 'package:meshsonar/core/repeater_reach.dart';
 import 'package:meshsonar/core/drive_context_wire.dart';
 import 'package:meshsonar/core/driver_summary.dart';
+import 'package:meshsonar/core/report/report_model.dart' show DriveRoutes;
 import 'package:meshsonar/core/model.dart';
 import 'package:meshsonar/core/driver_settings.dart';
 import 'package:meshsonar/core/power_profile.dart';
@@ -381,10 +382,10 @@ class RecordingClient implements CmatClient {
   Future<List<RegionIndexEntry>> regionsIndex({List<String>? slugs}) => throw UnimplementedError();
 
   @override
+  Future<DriveRoutes?> driverDriveRoutes(String driverKey, String sessionId) => throw UnimplementedError();
+  @override
   Future<ContextEraseResult> deleteDriveContext(String driverKey, String category) => throw UnimplementedError();
 
-  @override
-  Future<DriveEnv> driveEnv(String driverKey, String sessionId) => throw UnimplementedError();
 
   /// Late drive context (POST drive-context): recorded, like [uploads].
   final List<DriveContextBatch> lateUploads = [];

@@ -37,7 +37,7 @@ affects correctness or polish, **P3** is housekeeping. Items fixed since are lis
 |---|---|---|
 | P3 | **Duplicate helpers** | Three haversine implementations with two Earth radii (`core/heard.dart` and `ui/drive_stats.dart` use 6,371,008.8 m; `wardrive_engine.dart`, `position_filter.dart` and `simulator.dart` use 6,371,000 m); two `formatDistance` (`ui/drive_stats.dart` "850 m" vs `ui/map/map_layers.dart` rounds to 10 m); two `formatSnrShort` (with and without " dB"). `PingTile`/`ResultDot` in `widgets.dart` are unused. |
 | P3 | **Stale comments** | README says "Windows builds too" (not verified). (`Settings.intervalSec`'s "0 = manual only" comment was fixed in 0.3.0.) |
-| P3 | **Layering** | `ui/drive_stats.dart` and `ui/report/drive_report.dart` are pure Dart and belong in `core`. `drive_map_model.dart` imports the simulator for its repeater list. |
+| P3 | **Layering** | `ui/drive_stats.dart` is pure Dart and belongs in `core`. `drive_map_model.dart` imports the simulator for its repeater list. |
 | P3 | **Distance is ping-to-ping** | Drive and report distances sum straight lines between pings, so they under-count on winding roads. Recording the filtered GPS track (without uploading it) would fix that. |
 
 ## Where data goes

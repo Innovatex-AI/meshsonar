@@ -14,11 +14,13 @@ import 'package:flutter/material.dart';
 
 import '../../../core/time_format.dart';
 import '../../../core/v1/nodes_api.dart';
+import '../../../core/v1/search_api.dart' show SearchHit, everyRegionUrl;
 import '../../region/region_common.dart' show RegionOfflineAsOf, RegionOfflineEmpty, groupInt;
 import '../../theme.dart';
 import '../network_context.dart';
 import '../../design/app_surfaces.dart' show showAppToast;
 import '../keep_loaded.dart';
+import '../other_regions.dart';
 import '../packets/packet_ui.dart' show dotJoin, plainServerText, stillCountingText;
 import 'node_routes.dart';
 import 'node_ui.dart';
@@ -170,6 +172,14 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
     }
   }
 
+  /// The node's page on its own region's site; Back returns to this list.
+  void _openElsewhere(SearchHit h) {
+    final key = h.request?.nodeKey;
+    final base = everyRegionUrl(widget.baseUrl);
+    if (key == null || base == null) return;
+    openNetworkNode(context, baseUrl: base.replaceFirst('://', '://${h.region}.'), regionSlug: h.region!, nodeKey: key, name: h.title);
+  }
+
   Widget _footer(BuildContext context) => _next == null || _legacy
       ? const SizedBox(height: Gap.xl)
       : Padding(
@@ -283,7 +293,7 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
         ),
         _filters(context),
         // An offline copy says its own age below; a fresh list says when it was loaded.
-        if (_asOf == null && _state == _Load.ready) KeyedSubtree(key: const Key('nodes-updated'), child: UpdatedLine(at: _loadedAt, clock: widget.clock, onReturn: _onReturn)),
+        if (_asOf == null && _state == _Load.ready) KeyedSubtree(key: const Key('nodes-updated'), child: UpdatedLine(at: _loadedAt, clock: widget.clock, onReturn: _onReturn, onRefresh: _load)),
         if (_asOf != null) Padding(padding: const EdgeInsets.symmetric(horizontal: Gap.l), child: RegionOfflineAsOf(asOf: _asOf!, onRetry: _load)),
         if (_legacy || _statusNote != null)
           Padding(
@@ -329,7 +339,7 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
                 _mine
                     ? 'None of your nodes is here. Open a node and tap the star to add it.'
                     : _search.text.isNotEmpty
-                        ? 'No node matches "${_search.text}".'
+                        ? 'No node here matches "${_search.text}".'
                         : _filtered
                             ? 'No node matches these filters.'
                             : 'No nodes heard in this region yet.',
@@ -357,7 +367,7 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
           key: const Key('nodes-list'),
           controller: _scroll,
           physics: const AlwaysScrollableScrollPhysics(),
-          itemCount: header.length + 1 + rows.length + 1,
+          itemCount: header.length + 1 + rows.length + 2,
           itemBuilder: (context, i) {
             if (i < header.length) return header[i];
             i -= header.length;
@@ -371,7 +381,18 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
                 onTap: () => openNetworkNode(context, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, nodeKey: r.key),
               );
             }
-            return _footer(context);
+            if (i == rows.length) return _footer(context);
+            // A search says which other region has the name; under the list, so the rows of this one do not move.
+            return (_q.q ?? '').trim().length < 2 || _mine || _state != _Load.ready
+                ? const SizedBox.shrink()
+                : OtherRegionHits(
+                    regionUrl: widget.baseUrl,
+                    regionSlug: widget.regionSlug,
+                    query: _q.q!,
+                    alone: rows.isEmpty,
+                    padding: const EdgeInsets.symmetric(horizontal: Gap.l),
+                    onOpen: _openElsewhere,
+                  );
           },
         ),
       );

@@ -14,6 +14,7 @@
 //      [offlineAsOf] says when it was fetched ("Offline - as of ...").
 // A sub-resource that fails or is absent is null (the page hides that section; never an empty box).
 // Pure Dart: no Flutter imports.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -22,11 +23,11 @@ import '../etag_client.dart';
 import '../map_off.dart';
 import '../region_dataset_fetch.dart' show regionDatasetUri;
 import '../region_observer_detail_api.dart';
-import '../region_overview_api.dart' show RegionDataStatus, RegionObserver, RegionObservers;
+import '../region_overview_api.dart' show RegionDataState, RegionDataStatus, RegionObserver, RegionObservers;
 import '../region_repeaters_api.dart' show RegionRepeater, RegionRepeaters, RepeaterActivity;
 import '../repeater_detail_api.dart';
 import 'network_api.dart' show NetworkReadSource;
-import 'packet_models.dart' show PacketHop, PacketNode, PacketObserver, PacketPosition;
+import 'packet_models.dart' show PacketHop, PacketNode, PacketObserver, PacketPosition, RegionRef, regionRefOf;
 import 'repeater_facts.dart';
 import 'seen_names.dart';
 import 'v1_client.dart';
@@ -581,6 +582,9 @@ class NeighbourRow {
   final DateTime? lastAt;
   final List<PacketNode> candidates;
   final List<String> kinds;
+
+  /// The bordering region it stands in; null in the page's own region.
+  final RegionRef? region;
   const NeighbourRow({
     this.node,
     this.prefix,
@@ -594,6 +598,7 @@ class NeighbourRow {
     this.lastAt,
     this.candidates = const [],
     this.kinds = const [],
+    this.region,
   });
 
   String get label => hopWords(name: node?.label, sure: confidence != 'likely', candidates: candidates.map((c) => c.label));
@@ -615,6 +620,7 @@ class NeighbourRow {
       lastAt: v1Time(j['lastAt']),
       candidates: [for (final c in _l(j['candidates'])) if (c is Map) ?PacketNode.tryParse(c['node'])],
       kinds: _strs(j['kinds']),
+      region: regionRefOf(j['region']) ?? n?.region,
     );
   }
 }
@@ -744,6 +750,56 @@ class NodeBattery {
   }
 }
 
+/// Reads a repeater's facts (`GET /v1/nodes/{key}/checkup`) until the server has them all: a slow read there leaves figures out of the
+/// first answer. Each answer goes to [onFacts] as it comes. Ends without a word when the network does not know the repeater or the phone is
+/// offline. [cancel] stops it.
+class FactsRead {
+  final NodesApi api;
+  final String key;
+  final void Function(RepeaterFacts facts) onFacts;
+
+  /// Nobody else reads through [api]: it is closed at the end.
+  final bool closes;
+
+  /// The waits before it is asked again.
+  static const waits = [Duration(seconds: 3), Duration(seconds: 8), Duration(seconds: 20)];
+  Timer? _timer;
+  var _asked = 0, _over = false;
+
+  /// [first] false: the page has the first answer already, and the first wait comes before the first read.
+  FactsRead(this.api, this.key, this.onFacts, {bool first = true, this.closes = true}) {
+    first ? unawaited(_read()) : _again();
+  }
+
+  static bool whole(V1Envelope<Object?> e) => e.meta.status.state != RegionDataState.partial && e.meta.status.state != RegionDataState.pending;
+
+  Future<void> _read() async {
+    try {
+      final e = await api.v1.get('nodes/${key.toLowerCase()}/checkup', RepeaterFacts.fromJson);
+      if (_over) return;
+      onFacts(e.data);
+      whole(e) ? cancel() : _again();
+    } on V1Error catch (e) {
+      e.notFound || e.offline ? cancel() : _again();
+    } catch (_) {
+      cancel();
+    }
+  }
+
+  void _again() {
+    if (_over) return;
+    if (_asked >= waits.length) return cancel();
+    _timer = Timer(waits[_asked++], () => unawaited(_read()));
+  }
+
+  void cancel() {
+    if (_over) return;
+    _over = true;
+    _timer?.cancel();
+    if (closes) api.close();
+  }
+}
+
 /// Everything a node page shows. Each section is null when the API did not supply it (the page hides it).
 class NodePage {
   final NodeDetail detail;
@@ -767,6 +823,9 @@ class NodePage {
 
   /// The owner's facts as the server sends them (repeaters and rooms; null when it sent none). [RepeaterFacts.withPage] fills its gaps.
   final RepeaterFacts? facts;
+
+  /// The server answered the facts in full. False when a slow read left figures out, or the read itself failed: ask again ([FactsRead]).
+  final bool factsWhole;
   final NetworkReadSource source;
   final DateTime? offlineAsOf;
   final RegionDataStatus? status;
@@ -786,11 +845,34 @@ class NodePage {
     this.clock,
     this.battery,
     this.facts,
+    this.factsWhole = true,
     this.source = NetworkReadSource.v1,
     this.offlineAsOf,
     this.status,
     this.sources = const {},
   });
+
+  /// The same page with facts read later.
+  NodePage withFacts(RepeaterFacts later) => NodePage(
+        detail: detail,
+        activity: activity,
+        heardBy: heardBy,
+        relayOnlyObservers: relayOnlyObservers,
+        neighbours: neighbours,
+        paths: paths,
+        totalPaths: totalPaths,
+        matchedPaths: matchedPaths,
+        pathsFrom: pathsFrom,
+        pathsTo: pathsTo,
+        reach: reach,
+        clock: clock,
+        battery: battery,
+        facts: later,
+        source: source,
+        offlineAsOf: offlineAsOf,
+        status: status,
+        sources: sources,
+      );
 }
 
 /// Today's region-repeater in the node page's shape: only what it carries.
@@ -1261,6 +1343,7 @@ class NodesApi {
         clock: cl?.data,
         battery: ba?.data,
         facts: fa?.data,
+        factsWhole: fa != null && FactsRead.whole(fa),
         offlineAsOf: env.offlineAsOf,
         status: env.meta.status,
         sources: env.meta.sources,

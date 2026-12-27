@@ -72,6 +72,15 @@ class UiPrefs extends ChangeNotifier {
     await persist();
   }
 
+  /// What the person picked under Customize in the drive report (ReportChoices.encode), or null.
+  String? _driveReport;
+  String? get driveReport => _driveReport;
+  Future<void> setDriveReport(String v) async {
+    if (_driveReport == v) return;
+    _driveReport = v;
+    await persist();
+  }
+
   bool get onboardingSeen => _onboardingSeen;
 
   /// True once the person has seen the CURRENT disclosure sheet (whatever they chose). Since stream 7 that is the
@@ -171,6 +180,7 @@ class UiPrefs extends ChangeNotifier {
         if (_driveGuideSeen) 'drive_guide_seen': true,
         if (_lastTab != null) 'last_tab': _lastTab,
         if (_drivePanelDetent != null) 'drive_panel_detent': _drivePanelDetent,
+        if (_driveReport != null) 'drive_report': _driveReport,
         if (_disclosedVersion > 0) collectionDisclosedKey: _disclosedVersion,
         if (_recentRegions.isNotEmpty) 'recent_regions': _recentRegions,
         'labels': _labels,
@@ -199,6 +209,8 @@ class FileUiPrefs extends UiPrefs {
           _lastTab = lt is String ? lt : null;
           final dp = j['drive_panel_detent'];
           _drivePanelDetent = dp is String ? dp : null;
+          final dr = j['drive_report'];
+          _driveReport = dr is String ? dr : null;
           final v = j[collectionDisclosedKey];
           _disclosedVersion = v is num ? v.toInt() : (_telemetryDisclosed ? 1 : 0);
           final rr = j['recent_regions'];

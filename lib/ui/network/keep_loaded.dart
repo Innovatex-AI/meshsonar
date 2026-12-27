@@ -11,6 +11,9 @@ mixin KeepLoaded<W extends StatefulWidget, T> on State<W> {
   Future<T> fetchPage();
 
   T? _kept;
+
+  /// When what is shown was read, for the page's UpdatedLine.
+  DateTime? loadedAt;
   int _gen = 0;
 
   /// What the page's FutureBuilder reads.
@@ -19,7 +22,10 @@ mixin KeepLoaded<W extends StatefulWidget, T> on State<W> {
   Future<T> _first() async {
     final gen = _gen;
     final v = await fetchPage();
-    if (gen == _gen) _kept = v;
+    if (gen == _gen) {
+      _kept = v;
+      loadedAt = DateTime.now();
+    }
     return v;
   }
 
@@ -50,6 +56,7 @@ mixin KeepLoaded<W extends StatefulWidget, T> on State<W> {
       if (!mounted || gen != _gen) return;
       setState(() {
         _kept = v;
+        loadedAt = DateTime.now();
         page = SynchronousFuture(v);
       });
     } catch (e) {

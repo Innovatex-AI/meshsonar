@@ -1,5 +1,5 @@
 // Analytics > "My Repeaters" (build 77, Round 2 W6): the repeaters and rooms the person starred or claimed in the app,
-// with the numbers the website's My Repeaters page shows (status, relays, share of traffic, signal, last heard). The
+// with the numbers the website's My Repeaters page shows (status, relays, signal, last heard; the share of the region's traffic is the repeater page's, lib/core/v1/repeater_facts.dart, and stands in My repeaters). The
 // website page read stars saved in a browser and was always empty in the app; this one reads the app's own stars and
 // claims ("My nodes").
 //
@@ -27,12 +27,14 @@ import '../nodes/node_ui.dart' show StatusDot, UpdatedLine, readableName;
 import '../packets/packet_ui.dart' show dotJoin, snrText;
 import '../../design/adaptive_tiles.dart';
 
-/// Worst status first, then by name.
+/// Longest silent first: by status, then by when it was last heard (never first), then by name.
 List<RepeaterInsight> myRepeatersInOrder(Iterable<RepeaterInsight> rows) {
   int rank(String s) => switch (s) { 'silent' => 0, 'degraded' => 1, 'unknown' => 2, _ => 3 };
   return [...rows]..sort((a, b) {
       final r = rank(a.status).compareTo(rank(b.status));
-      return r != 0 ? r : a.label.toLowerCase().compareTo(b.label.toLowerCase());
+      if (r != 0) return r;
+      final never = DateTime.utc(1970), h = (a.lastHeardAt ?? never).compareTo(b.lastHeardAt ?? never);
+      return h != 0 ? h : a.label.toLowerCase().compareTo(b.label.toLowerCase());
     });
 }
 
@@ -147,7 +149,7 @@ class _MyRepeatersPanelState extends State<MyRepeatersPanel> {
     int count(String s) => rows.where((r) => r.status == s).length;
     final relays = rows.any((r) => r.relays24h != null) ? rows.fold<int>(0, (a, r) => a + (r.relays24h ?? 0)) : null;
     final notes = [
-      if (notHere > 0) '$notHere of your nodes ${notHere == 1 ? 'is' : 'are'} not in this region',
+      if (notHere > 0) '$notHere of your nodes ${notHere == 1 ? 'has' : 'have'} no figures here: in another region, or off the maps',
       if (notRelay > 0) '$notRelay ${notRelay == 1 ? 'is not a repeater or room' : 'are not repeaters or rooms'}',
     ];
     return RefreshIndicator(
@@ -157,7 +159,7 @@ class _MyRepeatersPanelState extends State<MyRepeatersPanel> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.xl),
         children: [
-          KeyedSubtree(key: const Key('my-repeaters-updated'), child: UpdatedLine(at: _loadedAt, clock: widget.clock, onReturn: () => unawaited(_load(quiet: true)), padding: EdgeInsets.zero)),
+          KeyedSubtree(key: const Key('my-repeaters-updated'), child: UpdatedLine(at: _loadedAt, clock: widget.clock, onReturn: () => unawaited(_load(quiet: true)), onRefresh: _load, padding: EdgeInsets.zero)),
           // Overhaul 12-13: one My repeaters screen (the owner's facts, alerts, every region); this panel is only their traffic here.
           Align(
             alignment: Alignment.centerLeft,
@@ -176,7 +178,7 @@ class _MyRepeatersPanelState extends State<MyRepeatersPanel> {
             )
           else ...[
             Wrap(spacing: Gap.s, runSpacing: Gap.s, children: [
-              _Figure(id: 'total', label: 'My repeaters', value: groupInt(rows.length)),
+              _Figure(id: 'total', label: 'Counted here', value: groupInt(rows.length)),
               _Figure(id: 'active', label: nodeStatusLabel('active'), value: groupInt(count('active'))),
               _Figure(id: 'degraded', label: nodeStatusLabel('degraded'), value: groupInt(count('degraded'))),
               _Figure(id: 'silent', label: nodeStatusLabel('silent'), value: groupInt(count('silent'))),
@@ -225,7 +227,6 @@ class _RepeaterTile extends StatelessWidget {
     final what = dotJoin([nodeRoleLabel(r.role), nodeStatusLabel(r.status), r.lastHeardAt == null ? 'never heard' : 'heard ${relativeTime(r.lastHeardAt)}']);
     final figures = dotJoin([
       if (r.relays24h != null) 'relayed ${groupInt(r.relays24h!)} in 24 h',
-      if (r.trafficShare != null) '${(r.trafficShare!.clamp(0.0, 1.0) * 100).toStringAsFixed(1)}% of traffic',
       if (r.snrMean7d != null) 'signal ${snrText(r.snrMean7d)}',
     ]);
     return AppListTile(

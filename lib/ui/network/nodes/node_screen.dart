@@ -22,6 +22,7 @@ import '../../../core/time_format.dart';
 import '../../../core/v1/nodes_api.dart';
 import '../../charts/chart_frame.dart';
 import '../../charts/time_line_chart.dart';
+import '../../claims/my_radios_screen.dart' show ManageRepeaterButton;
 import '../../map/map_preview.dart' show MapPreview;
 import '../../map/still/place_map.dart';
 import '../../map/still/still_nodes.dart' show stillRepeatersOf;
@@ -94,13 +95,14 @@ class _NetworkNodeScreenState extends State<NetworkNodeScreen> with KeepLoaded<N
             appBar: AppBar(
               title: Text(p == null ? name : nodeRoleLabel(p.detail.role), key: const Key('node-title'), maxLines: 1, overflow: TextOverflow.ellipsis),
               actions: [
+                ManageRepeaterButton(nodeKey: widget.nodeKey),
                 FavouriteStar(kind: FavouriteKind.node, id: widget.nodeKey, name: p?.detail.name, region: widget.regionSlug),
                 NetworkShareButton(request: NetworkRequest.node(widget.nodeKey, region: widget.regionSlug), subject: '$name on MeshSonar'),
               ],
             ),
             body: switch (snap.connectionState) {
               ConnectionState.done when snap.hasError => _error(context, snap.error),
-              ConnectionState.done => PageColumn(child: RefreshIndicator(onRefresh: reload, child: NodePageBody(page: p!, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, mapTiles: widget.mapTiles))),
+              ConnectionState.done => PageColumn(child: RefreshIndicator(onRefresh: reload, child: _FactsAgain(page: p!, baseUrl: widget.baseUrl, builder: (p) => NodePageBody(page: p, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, mapTiles: widget.mapTiles, updated: UpdatedLine(at: loadedAt, onReturn: () => unawaited(reload(quiet: true)), onRefresh: reload, padding: EdgeInsets.zero))))),
               _ => const _Loading('Loading this node…'),
             },
           );
@@ -128,6 +130,53 @@ class _NetworkNodeScreenState extends State<NetworkNodeScreen> with KeepLoaded<N
   }
 }
 
+/// The page as it came, and again with its facts once the server has them all: a slow read leaves figures out of the first answer.
+class _FactsAgain extends StatefulWidget {
+  final NodePage page;
+  final String baseUrl;
+  final Widget Function(NodePage page) builder;
+  const _FactsAgain({required this.page, required this.baseUrl, required this.builder});
+  @override
+  State<_FactsAgain> createState() => _FactsAgainState();
+}
+
+class _FactsAgainState extends State<_FactsAgain> {
+  late NodePage _page = widget.page;
+  FactsRead? _read;
+
+  @override
+  void initState() {
+    super.initState();
+    _ask();
+  }
+
+  @override
+  void didUpdateWidget(_FactsAgain old) {
+    super.didUpdateWidget(old);
+    if (identical(old.page, widget.page)) return;
+    _read?.cancel();
+    // read again while open: the figures that are there stay until the new ones are whole
+    final was = old.page.detail.key == widget.page.detail.key && _page.factsWhole ? _page.facts : null;
+    _page = widget.page.factsWhole || was == null ? widget.page : widget.page.withFacts(was);
+    _ask();
+  }
+
+  void _ask() {
+    final p = widget.page;
+    if (p.factsWhole || p.offlineAsOf != null || !const {'repeater', 'room'}.contains(p.detail.role)) return;
+    _read = FactsRead(nodesApiFactory(widget.baseUrl), p.detail.key, (f) => setState(() => _page = _page.withFacts(f)), first: false);
+  }
+
+  @override
+  void dispose() {
+    _read?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_page);
+}
+
 class _Loading extends StatelessWidget {
   final String text;
   const _Loading(this.text);
@@ -153,7 +202,10 @@ class NodePageBody extends StatelessWidget {
   final NodePage page;
   final String baseUrl, regionSlug;
   final bool mapTiles;
-  const NodePageBody({super.key, required this.page, required this.baseUrl, required this.regionSlug, this.mapTiles = true});
+
+  /// The page's refresh line.
+  final Widget? updated;
+  const NodePageBody({super.key, required this.page, required this.baseUrl, required this.regionSlug, this.mapTiles = true, this.updated});
 
   @override
   Widget build(BuildContext context) {
@@ -178,7 +230,7 @@ class NodePageBody extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.xl),
       children: [
-        if (page.offlineAsOf != null) RegionOfflineAsOf(asOf: page.offlineAsOf!),
+        if (page.offlineAsOf != null) RegionOfflineAsOf(asOf: page.offlineAsOf!) else ?updated,
         _identity(context, d, hidden, relay: relay),
         ...body,
         // What this phone's own drives know about the node (they need its position, and show nothing without drives).
@@ -225,7 +277,7 @@ class NodePageBody extends StatelessWidget {
       // App 1.0: the owner's block (alert for this one) on a repeater they claimed or starred.
       MyRepeaterOwnerCard(nodeKey: d.key, name: d.label, role: d.role),
       RepeaterMaps(page: page, baseUrl: baseUrl, regionSlug: regionSlug, tiles: mapTiles ? null : false, showPaths: false),
-      if (line.isNotEmpty) HeardHours(line),
+      if (line.isNotEmpty) HeardHours(line, facts: f.days),
       if (relays && !f.trafficShared) ...[
         TrafficBars(line),
         if (regionBase != null) CarriesSection(activity: page.activity!, baseUrl: regionBase),
@@ -437,6 +489,7 @@ class NodePageBody extends StatelessWidget {
           title: Text(readableName(h.observer.name), maxLines: 1, overflow: TextOverflow.ellipsis),
           trailing: const Icon(Icons.chevron_right),
           subtitle: Text([
+            ?h.observer.region?.name,
             observerKindLabel(h.observer.kind),
             h.direct ? 'heard directly' : 'heard through relays',
             '${groupInt(h.packets)} ${h.packets == 1 ? 'packet' : 'packets'}',
@@ -444,7 +497,10 @@ class NodePageBody extends StatelessWidget {
             if (h.bestSnr != null) 'best ${snrText(h.bestSnr)}',
             if (h.lastAt != null) 'last ${relativeTime(h.lastAt)}',
           ].join(' · ')),
-          onTap: () => openNetworkObserver(context, baseUrl: baseUrl, regionSlug: regionSlug, observerId: h.observer.id),
+          onTap: () {
+            final at = homeOf(h.observer.region, baseUrl: baseUrl, regionSlug: regionSlug);
+            openNetworkObserver(context, baseUrl: at.baseUrl, regionSlug: at.regionSlug, observerId: h.observer.id);
+          },
         ),
       ]),
       if (p.relayOnlyObservers != null && p.relayOnlyObservers! > 0)
@@ -462,13 +518,19 @@ class NodePageBody extends StatelessWidget {
           contentPadding: EdgeInsets.zero,
           title: Text(l.onMap.name, maxLines: 2, overflow: TextOverflow.ellipsis),
           subtitle: Text([
+            ?l.region?.name,
             if (l.row?.avgSnr != null) snrText(l.row!.avgSnr),
             if (l.row?.distanceKm ?? l.reach?.distanceKm case final km?) distanceText(context, km),
             if (l.reach != null) l.reach!.bidirectional ? 'both ways' : 'one way',
             if (l.row?.count case final n?) '${groupInt(n)} ${n == 1 ? 'packet' : 'packets'}',
           ].join(' · ')),
           trailing: l.row == null ? null : HopConfidenceBadge(hopConfidenceOf(l.row!.confidence)),
-          onTap: l.onMap.key == null ? null : () => openNetworkNode(context, baseUrl: baseUrl, regionSlug: regionSlug, nodeKey: l.onMap.key!),
+          onTap: l.onMap.key == null
+              ? null
+              : () {
+                  final at = homeOf(l.region, baseUrl: baseUrl, regionSlug: regionSlug);
+                  openNetworkNode(context, baseUrl: at.baseUrl, regionSlug: at.regionSlug, nodeKey: l.onMap.key!);
+                },
         );
     final t = Theme.of(context);
     return NodeSection(

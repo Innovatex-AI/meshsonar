@@ -53,7 +53,7 @@ String sharedIdText(RepeaterFacts f) => 'Its 1-byte Short ID is also used by ${f
 (String?, String) neighbourWords(RepeaterFacts f, {DateTime? heardAt, DateTime? now}) {
   final n = f.neighbours, at = heardAt ?? f.lastHeardAt;
   if (at != null && (now ?? DateTime.now()).difference(at) > const Duration(hours: 48)) return ('None now', (n ?? 0) == 0 ? '' : '${groupInt(n!)} before it went quiet');
-  if (n == null) return (null, 'Not counted');
+  if (n == null) return (null, 'Not known');
   if (n == 0) return ('0', 'None seen in 7 days');
   final (seen, unseen) = neighbourCounts(f);
   return (
@@ -72,7 +72,17 @@ String rankText(RepeaterFacts f) => f.regionRank == null || f.regionRankOf == nu
 String batteryWords(RepeaterFacts f, {DateTime? now}) =>
     f.batteryMv == null ? 'No reading' : ['${(f.batteryMv! / 1000).toStringAsFixed(2)} V', if (f.batteryAt != null) relativeTime(f.batteryAt, now: now)].join(', ');
 
-/// Asks the server once for the facts of [nodeKey] and builds with them; null until they are there, and when they do not come.
+/// "386", or why there is no number.
+String trafficWords(RepeaterFacts f) => f.heardOutside && f.relayed24h == null
+    ? 'Not counted, none of our observers heard it'
+    : f.trafficShared
+        ? 'Not counted, its Short ID is shared'
+        : f.relayed24h == null
+            ? 'Not known'
+            : groupInt(f.relayed24h!);
+
+/// Asks the server for the facts of [nodeKey], again when it left figures out, and builds with them; null until they are there, and when
+/// they do not come.
 class RepeaterFactsLoader extends StatefulWidget {
   final String nodeKey;
   final Widget Function(BuildContext context, RepeaterFacts? facts) builder;
@@ -85,34 +95,35 @@ class RepeaterFactsLoader extends StatefulWidget {
 class _RepeaterFactsLoaderState extends State<RepeaterFactsLoader> {
   RepeaterFacts? _facts;
   String? _asked;
+  FactsRead? _read;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    unawaited(_load());
+    _load();
   }
 
   @override
   void didUpdateWidget(RepeaterFactsLoader old) {
     super.didUpdateWidget(old);
-    unawaited(_load());
+    _load();
   }
 
-  Future<void> _load() async {
+  void _load() {
     final key = widget.nodeKey.toLowerCase();
     if (key == _asked) return;
     _asked = key;
     _facts = null;
+    _read?.cancel();
     if (key.length != 64) return;
-    final api = nodesApiFactory(hubUrlOf(context));
-    try {
-      final got = (await api.v1.get('nodes/$key/checkup', RepeaterFacts.fromJson)).data;
-      if (mounted && key == _asked) setState(() => _facts = got);
-    } catch (_) {
-      // Offline, or a repeater the network does not know: the card keeps what it has.
-    } finally {
-      api.close();
-    }
+    // Offline, or a repeater the network does not know: the card keeps what it has.
+    _read = FactsRead(nodesApiFactory(hubUrlOf(context)), key, (f) => setState(() => _facts = f));
+  }
+
+  @override
+  void dispose() {
+    _read?.cancel();
+    super.dispose();
   }
 
   @override
@@ -200,9 +211,11 @@ class RepeaterFactTiles extends StatelessWidget {
       value: parts?.group(1) ?? (ago == null ? 'Not heard yet' : '${ago[0].toUpperCase()}${ago.substring(1)}'),
       unit: parts?.group(2) ?? '',
       missing: parts == null,
-      lines: [if (ago != null && f.lastHeardBy != null) 'by ${readableName(f.lastHeardBy!)}', if (ago != null) ?hoursHeardText(f)],
+      lines: f.heardOutside ? const ['on outside maps', 'None of our observers heard it in 7 days.'] : [if (ago != null && f.lastHeardBy != null) 'by ${readableName(f.lastHeardBy!)}', if (ago != null) ?hoursHeardText(f)],
     );
-    final traffic = f.trafficShared
+    final traffic = f.heardOutside && f.relayed24h == null
+        ? const FactTile(key: Key('fact-traffic'), title: 'Passed on, 24 h', value: 'Not counted', missing: true, lines: ['Counts come from our own observers.'])
+        : f.trafficShared
         ? FactTile(key: const Key('fact-traffic'), title: 'Passed on, 24 h', value: 'Not counted', missing: true, lines: [sharedIdText(f)])
         : FactTile(
             key: const Key('fact-traffic'),
@@ -364,7 +377,11 @@ double hourTone(int n) => n >= 60 ? 1 : n >= 30 ? .72 : n >= 10 ? .48 : n > 0 ? 
 /// When it was heard: seven rows of 24 hours. A tap says the hour's count.
 class HeardHours extends StatefulWidget {
   final List<(DateTime, int, int?)> timeline;
-  const HeardHours(this.timeline, {super.key});
+  final List<FactDay> facts;
+
+  /// The end of the last day; the clock's when null.
+  final DateTime? now;
+  const HeardHours(this.timeline, {super.key, this.facts = const [], this.now});
   @override
   State<HeardHours> createState() => _HeardHoursState();
 }
@@ -374,7 +391,7 @@ class _HeardHoursState extends State<HeardHours> {
 
   @override
   Widget build(BuildContext context) {
-    final days = heardDays(widget.timeline);
+    final days = heardDays(widget.timeline, facts: widget.facts, now: widget.now ?? DateTime.now());
     if (days.isEmpty) return const SizedBox.shrink();
     final t = Theme.of(context), cs = t.colorScheme;
     final ink = _Ink.of(context);
@@ -395,7 +412,7 @@ class _HeardHoursState extends State<HeardHours> {
               final hit = r >= 0 && r < days.length && h >= 0 && h < 24 && days[r].hours[h] != null ? (r, h) : null;
               setState(() => _pick = hit == _pick ? null : hit);
             },
-            child: _canvas(days.length * row + 18 * ink.scale, (days.length, widget.timeline, pick, cs, ink.scale, activeTimeZone, use24HourClock), (c, s) {
+            child: _canvas(days.length * row + 18 * ink.scale, (days.length, days.last.day, counted.length, widget.timeline, widget.facts, pick, cs, ink.scale, activeTimeZone, use24HourClock), (c, s) {
               final w = (s.width - left) / 24;
               for (final (y, d) in days.indexed) {
                 _word(c, day(d.day), Offset(0, y * row + (row - 3 - 13 * ink.scale) / 2), ink.small);
@@ -454,21 +471,25 @@ class _HeardHoursState extends State<HeardHours> {
 /// Packets it passed on, one bar per hour.
 class TrafficBars extends StatelessWidget {
   final List<(DateTime, int, int?)> timeline;
-  const TrafficBars(this.timeline, {super.key});
+
+  /// The end of the axis; the clock's when null.
+  final DateTime? now;
+  const TrafficBars(this.timeline, {super.key, this.now});
   @override
   Widget build(BuildContext context) {
     final by = {for (final r in timeline) if (r.$3 != null) r.$1.toUtc().millisecondsSinceEpoch ~/ 3600000: r.$3!};
     if (by.length < 2) return const SizedBox.shrink();
     final t = Theme.of(context), cs = t.colorScheme;
     final ink = _Ink.of(context);
-    final first = by.keys.reduce(math.min), last = by.keys.reduce(math.max), count = last - first + 1;
+    final first = by.keys.reduce(math.min), last = math.max(by.keys.reduce(math.max), (now ?? DateTime.now()).toUtc().millisecondsSinceEpoch ~/ 3600000);
+    final count = last - first + 1;
     final peakAt = by.entries.reduce((a, b) => b.value > a.value ? b : a);
     final (top, step) = countAxis(peakAt.value);
     DateTime at(int h) => DateTime.fromMillisecondsSinceEpoch(h * 3600000, isUtc: true);
     return FactSection(key: const Key('fact-traffic-chart'), title: 'Traffic', lead: 'Packets it passed on, per hour, last 7 days.', children: [
       Semantics(
         label: 'Busiest hour: ${groupInt(peakAt.value)} ${peakAt.value == 1 ? 'packet' : 'packets'} at ${shortDateTime(at(peakAt.key))}',
-        child: _canvas(140 + 14 * ink.scale, (timeline, cs, ink.scale, activeTimeZone), (c, s) {
+        child: _canvas(140 + 14 * ink.scale, (timeline, count, cs, ink.scale, activeTimeZone), (c, s) {
           final axis = 7.0 * ink.scale * '$top'.length + 6, bottom = 16 * ink.scale, h = s.height - bottom - 8, w = (s.width - axis) / count;
           for (var y = 0; y <= top; y += step) {
             final yy = 8 + h - y / top * h;
@@ -509,13 +530,13 @@ class _CarriesSectionState extends State<CarriesSection> {
   @override
   void initState() {
     super.initState();
-    unawaited(_load());
+    _load();
   }
 
   @override
   void didUpdateWidget(CarriesSection old) {
     super.didUpdateWidget(old);
-    if (old.baseUrl != widget.baseUrl || !identical(old.activity, widget.activity)) unawaited(_load());
+    if (old.baseUrl != widget.baseUrl || !identical(old.activity, widget.activity)) _load();
   }
 
   Future<void> _load() async {

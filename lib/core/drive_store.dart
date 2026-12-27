@@ -31,6 +31,7 @@ import 'dart:math' as math;
 import 'package:path/path.dart' as p;
 
 import 'api.dart';
+import 'drive_analysis.dart' show countedPings, missedChecksNotKept;
 import 'drive_context.dart';
 import 'drive_context_wire.dart' show sampleKey;
 import 'model.dart';
@@ -119,7 +120,7 @@ Future<List<String>> closeOrphanedSessions(DriveStore store, {Set<String> except
   return closed;
 }
 
-class JsonlDriveStore implements DriveStore, RecordedPingCount, TraceStore, MapHealthStore, SyncLedger, ZoneHeldLedger, StorageSized, DriveContextLedger, ContextSyncLedger, ChunkedExport {
+class JsonlDriveStore implements DriveStore, AllPings, RecordedPingCount, TraceStore, MapHealthStore, SyncLedger, ZoneHeldLedger, StorageSized, DriveContextLedger, ContextSyncLedger, ChunkedExport {
   final Directory root;
   final Directory _sessionsDir;
   final Map<String, Future<void>> _locks = {};
@@ -611,7 +612,10 @@ class JsonlDriveStore implements DriveStore, RecordedPingCount, TraceStore, MapH
 
   @override
   Future<List<DrivePing>> pings(String sessionId) =>
-      _locked(sessionId, () async => (await _readPings(sessionId)).where((p) => !p.noAnswer).toList()); // "no answer" is upload-only
+      _locked(sessionId, () async => (await _readPings(sessionId)).where((p) => !p.noAnswer).toList()); // the maps leave "no answer" out
+
+  @override
+  Future<List<DrivePing>> allPings(String sessionId) => _locked(sessionId, () => _readPings(sessionId));
 
   @override
   Future<int> recordedPings(String sessionId) => _locked(sessionId, () async => (await _readPings(sessionId)).length);
@@ -672,14 +676,14 @@ class JsonlDriveStore implements DriveStore, RecordedPingCount, TraceStore, MapH
         final synced = await _readIds(id, 'synced.txt');
         final rejected = await _readIds(id, 'rejected.txt');
         final held = await _readIds(id, 'zone_held.txt');
-        final shown = pings.where((p) => !p.noAnswer);
-        final txPings = shown.where((p) => p.kind == PingKind.tx);
+        final sent = countedPings(pings);
         final fresh = SessionSummary(
           session: s,
-          pingCount: shown.length,
-          noAnswerCount: pings.length - shown.length,
-          txCount: txPings.length,
-          heardCount: txPings.where((p) => p.echoes.isNotEmpty || p.neighbor != null).length,
+          pingCount: pings.length,
+          noAnswerCount: pings.where((p) => p.noAnswer).length,
+          missedNotKept: missedChecksNotKept(pings),
+          txCount: sent.length,
+          heardCount: sent.where((p) => !p.unanswered).length,
           syncedCount: pings.where((p) => synced.contains(p.id)).length,
           rejectedCount: pings.where((p) => rejected.contains(p.id) && !synced.contains(p.id)).length,
           zoneHeldCount: pings.where((p) => held.contains(p.id) && !synced.contains(p.id) && !rejected.contains(p.id)).length,

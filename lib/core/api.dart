@@ -22,6 +22,7 @@ import 'region_lookup.dart';
 import 'server_url.dart';
 import 'time_format.dart';
 import 'units.dart';
+import 'report/report_model.dart' show DriveRoutes;
 
 export 'mqtt_contract.dart';
 export 'plan_contract.dart';
@@ -30,20 +31,22 @@ export 'plan_contract.dart';
 class SessionSummary {
   final DriveSession session;
 
-  /// What the drive shows: pings sent and packets heard, without [noAnswerCount].
+  /// Everything recorded: pings sent, answered or not, and packets heard.
   final int pingCount;
 
-  /// Nearby checks no repeater answered. They upload but are not shown or counted anywhere in the app, or the share of
-  /// pings heard would read too low.
+  /// The nearby checks among them that no repeater answered.
   final int noAnswerCount;
 
-  /// tx pings only. Used for the heard-% guard: an all-rx (discovery/listen-only) drive has no tx pings at all, so
+  /// An older drive that did not keep its missed checks, so [txCount] is its floods only.
+  final bool missedNotKept;
+
+  /// Pings sent, as the drive report counts them (`countedPings`). Used for the heard-% guard: an all-rx (discovery/listen-only) drive has no tx pings at all, so
   /// "0% heard" would misread as a failed drive rather than a successful listen session (see [lib/ui/drive_stats.
   /// dart]'s `heardPercent`, which already guards on tx pings the same way). Defaults to [pingCount] when not given,
   /// matching every caller's old all-tx assumption.
   final int txCount;
 
-  /// tx pings with at least one echo or a neighbor exchange.
+  /// Those of [txCount] with at least one echo or a neighbor exchange.
   final int heardCount;
 
   /// Pings the server has confirmed (stored or duplicate).
@@ -63,6 +66,7 @@ class SessionSummary {
     required this.session,
     required this.pingCount,
     this.noAnswerCount = 0,
+    this.missedNotKept = false,
     int? txCount,
     required this.heardCount,
     required this.syncedCount,
@@ -71,12 +75,9 @@ class SessionSummary {
     this.sessionResendPending = false,
   }) : txCount = txCount ?? pingCount;
 
-  /// Everything recorded, shown or not.
-  int get recordCount => pingCount + noAnswerCount;
-
   /// Records still waiting to upload (neither confirmed nor rejected).
   int get unsyncedCount {
-    final n = recordCount - syncedCount - rejectedCount - zoneHeldCount;
+    final n = pingCount - syncedCount - rejectedCount - zoneHeldCount;
     return n < 0 ? 0 : n;
   }
 
@@ -85,6 +86,12 @@ class SessionSummary {
 }
 
 /// Local, crash-safe storage on the device. Every ping is written the moment it's captured.
+/// A store that also hands out the nearby checks nobody answered, which [DriveStore.pings] leaves out for the maps. Every
+/// count and distance is made from all of them.
+abstract interface class AllPings {
+  Future<List<DrivePing>> allPings(String sessionId);
+}
+
 abstract class DriveStore {
   Future<void> startSession(DriveSession session);
 
@@ -481,10 +488,6 @@ abstract class CmatClient {
   /// drive-context category (or `all`) for every drive of this driver. Idempotent. Throws [CmatException].
   Future<ContextEraseResult> deleteDriveContext(String driverKey, String category);
 
-  /// `GET /api/cmh/drive-env?session=<uuid>` (`capabilities.driveEnv`): server-side weather for the driver's own
-  /// drive. Throws [CmatException] (404 = the server does not know that drive).
-  Future<DriveEnv> driveEnv(String driverKey, String sessionId);
-
   /// `POST /api/cmh/drive-context` (`capabilities.driveFormats` lists v1.2): context for a drive this driver already
   /// uploaded (per-ping `ctx`, `samples`). Same rules as a v1.2 upload. Throws [CmatException] (404 = the server does
   /// not know that drive).
@@ -545,6 +548,10 @@ abstract class CmatClient {
 
   /// `GET driver-drive?id=`: a drive of this account with every ping the server holds (owner view, untrimmed).
   Future<ServerDriveDetail> driverDrive(String driverKey, String sessionId) => throw const CmatException('not supported by this client');
+
+  /// `GET driver-drive?id=&part=routes`: where the drive's floods went, by ping. Null from a server that does not know it.
+  /// Asked apart from the drive because it takes the server seconds.
+  Future<DriveRoutes?> driverDriveRoutes(String driverKey, String sessionId) => throw const CmatException('not supported by this client');
 
   /// `POST driver-drive-update`: rename ([label], empty clears it) and/or hide from the public maps ([hidden]).
   Future<void> updateServerDrive(String driverKey, String sessionId, {String? label, bool clearLabel = false, bool? hidden}) =>
@@ -687,8 +694,6 @@ class ContextEraseResult {
   const ContextEraseResult({required this.category, this.sessions = 0, this.pings = 0, this.samples = 0});
 }
 
-enum DriveEnvStatus { ready, pending, disabled, unavailable }
-
 /// One hour of server-side weather for a drive (Open-Meteo, ~5 km model value, not a measurement at the driver).
 /// Every value null = the source gave none.
 class WeatherSnapshot {
@@ -714,15 +719,6 @@ class WeatherSnapshot {
     this.windMs,
     this.windDirDeg,
   });
-}
-
-/// `GET drive-env`. [attribution] must be shown wherever the values are shown (CC BY 4.0).
-class DriveEnv {
-  final String session;
-  final DriveEnvStatus status;
-  final String attribution;
-  final List<WeatherSnapshot> snapshots;
-  const DriveEnv({required this.session, required this.status, required this.attribution, this.snapshots = const []});
 }
 
 /// The credit line Open-Meteo's licence requires wherever its data is shown (also in About).
@@ -878,6 +874,9 @@ class Settings {
 
   /// 12 / 24-hour clock or the phone's choice; light / dark theme or the phone's (Settings > Units & display, like the site).
   final ClockPreference clock;
+
+  /// Minutes between two reads of an open page (UpdatedLine), the same choice as on the website.
+  final int refreshMinutes;
   final ThemePreference theme;
 
   /// Settings > Storage > Tester tools is shown (tap the version in About 7 times; overhaul 12-13).
@@ -986,6 +985,7 @@ class Settings {
     this.regionLast,
     this.units = UnitsPreference.auto,
     this.clock = ClockPreference.auto,
+    this.refreshMinutes = 1,
     this.theme = ThemePreference.auto,
     this.testerTools = false,
     this.unitOverrides = const UnitOverrides(),
@@ -1034,6 +1034,7 @@ class Settings {
     String? regionLast,
     UnitsPreference? units,
     ClockPreference? clock,
+    int? refreshMinutes,
     ThemePreference? theme,
     bool? testerTools,
     UnitOverrides? unitOverrides,
@@ -1080,6 +1081,7 @@ class Settings {
         regionLast: regionLast ?? this.regionLast,
         units: units ?? this.units,
         clock: clock ?? this.clock,
+        refreshMinutes: refreshMinutes ?? this.refreshMinutes,
         theme: theme ?? this.theme,
         testerTools: testerTools ?? this.testerTools,
         unitOverrides: unitOverrides ?? this.unitOverrides,
@@ -1127,6 +1129,7 @@ class Settings {
         if (regionLast != null) 'region_last': regionLast,
         if (units != UnitsPreference.auto) 'units': units.name,
         if (clock != ClockPreference.auto) 'clock': clock.name,
+        if (refreshMinutes != 1) 'refresh_minutes': refreshMinutes,
         if (theme != ThemePreference.auto) 'theme': theme.name,
         if (testerTools) 'tester_tools': true,
         if (!unitOverrides.isEmpty) 'unit_overrides': unitOverrides.toJson(),
@@ -1176,6 +1179,7 @@ class Settings {
         regionLast: _str(j['region_last']),
         units: UnitsPreference.parse(j['units']),
         clock: ClockPreference.parse(j['clock']),
+        refreshMinutes: refreshChoices.contains(j['refresh_minutes']) ? j['refresh_minutes'] as int : 1,
         theme: ThemePreference.parse(j['theme']),
         testerTools: j['tester_tools'] == true,
         unitOverrides: UnitOverrides.fromJson(j['unit_overrides']),

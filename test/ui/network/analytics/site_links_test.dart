@@ -76,7 +76,7 @@ void main() {
     // A new look replaces the old keys once the address is rebuilt from scratch.
     expect(withEmbed(withoutEmbed(u), utcDark).toString(), 'https://cmh.meshsonar.com/analytics/rf-signal?window=7d&embed=1&theme=dark&tz=utc');
     expect(withoutEmbed(u).toString(), 'https://cmh.meshsonar.com/analytics/rf-signal?window=7d');
-    expect(siteEmbedKeys, {'embed', 'theme', 'tz', 'units', 'clock'});
+    expect(siteEmbedKeys, {'embed', 'theme', 'tz', 'units', 'clock', 'refresh'});
   });
 
   test('1.0.13 (settings round): the app\'s units and clock ride along as units= and clock=, the keys the site\'s Display menu saves', () {

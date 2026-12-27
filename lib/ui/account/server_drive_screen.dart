@@ -119,7 +119,6 @@ class _ServerDriveScreenState extends State<ServerDriveScreen> {
   Widget build(BuildContext context) {
     final units = AppScope.unitsOf(context);
     final t = Theme.of(context);
-    final onPhone = _onPhone(AppScope.of(context));
     final name = _label ?? widget.drive.label ?? '';
     return Scaffold(
       appBar: AppBar(title: Text(name.isEmpty ? tf.dateTime(widget.drive.startedAt) : name)),
@@ -207,13 +206,12 @@ class _ServerDriveScreenState extends State<ServerDriveScreen> {
               if (_busy) const LinearProgressIndicator(key: Key('server-drive-busy')),
               const SizedBox(height: Gap.xs),
               Wrap(spacing: Gap.s, runSpacing: Gap.xs, children: [
-                if (onPhone)
-                  OutlinedButton.icon(
-                      key: const Key('server-drive-report'),
-                      style: OutlinedButton.styleFrom(minimumSize: tap),
-                      onPressed: () => openDriveReport(context, x.id),
-                      icon: const Icon(Icons.insights),
-                      label: const Text('Drive report')),
+                OutlinedButton.icon(
+                    key: const Key('server-drive-report'),
+                    style: OutlinedButton.styleFrom(minimumSize: tap),
+                    onPressed: () => openDriveReport(context, x.id),
+                    icon: const Icon(Icons.insights),
+                    label: const Text('Drive report')),
                 OutlinedButton.icon(
                     key: const Key('server-drive-rename'),
                     style: OutlinedButton.styleFrom(minimumSize: tap),

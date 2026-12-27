@@ -2,6 +2,8 @@
 // position is public / notes; start "Claim my radio" or "Claim a repeater"; finish a name restore still owed. The full
 // same list is on the website (/me/radios). Observer claims show their health (hearing, quiet, deaf, offline) and battery.
 // Nothing here decides whether a radio's data counts.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -12,6 +14,7 @@ import '../../core/api.dart';
 import '../../core/claim_flow.dart';
 import '../../core/map_off.dart';
 import '../../core/node_claim.dart';
+import '../../core/person_observers.dart' show FixedObserver, ObserverPosition;
 import '../../core/person_identity.dart' show PersonNotice;
 import '../../core/v1/favourites_store.dart' show FavouriteKind;
 import '../app.dart';
@@ -26,6 +29,7 @@ import 'claim_proof_label.dart';
 import 'claim_repeater_screen.dart';
 import 'claim_repeaters_screen.dart';
 import 'claim_widgets.dart';
+import 'manage_spot.dart';
 import '../design/app_surfaces.dart';
 import '../design/adaptive_tiles.dart';
 
@@ -55,13 +59,12 @@ Future<bool> removeRadio(BuildContext context, AppState s, NodeClaim c) async {
 }
 
 /// Take a claimed radio off every MeshSonar map, or put it back (site 0203, claim PATCH {onMap}). Nothing is deleted.
-Future<void> setRadioOnMap(BuildContext context, AppState s, NodeClaim c, bool onMap) async {
-  if (!onMap) {
+Future<void> setRadioOnMap(BuildContext context, AppState s, NodeClaim c, bool onMap, {bool ask = true}) async {
+  if (!onMap && ask) {
     final ok = await confirmSettingsChange(context,
         dialogKey: 'remove-from-maps',
         title: 'Remove ${c.label} from the maps?',
-        body: 'It leaves every MeshSonar map, in the app and on the website. Nothing is deleted: it stays on lists, its own page and in the '
-            'history, and you can put it back any time.',
+        body: 'It leaves every MeshSonar map, in the app and on the website. Nothing is deleted, and you can put it back any time.',
         confirmLabel: removeFromMapsLabel);
     if (!ok || !context.mounted) return;
   }
@@ -81,10 +84,15 @@ class _OffMapLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
+    final byOwner = off.by == 'owner';
+    final words = off.removed && isManagedRepeater(claim)
+        ? (byOwner ? 'Taken down. $takenDownText' : 'Taken down by an admin. $adminTookDownText')
+        : (off.removed && byOwner ? 'Not on the maps: you removed it. MeshSonar still records it.' : '$offMapTitle. ${offMapReason(off)}') +
+            (off.removed && off.stale ? ' It also has had no traffic lately, so it stays off until it is heard again.' : '');
     return Padding(
       padding: const EdgeInsets.only(top: Gap.xs),
       child: Text(
-        '${off.removed && off.by == 'owner' ? 'Not on the maps: you removed it. MeshSonar still records it.' : '$offMapTitle. ${offMapReason(off)}'}${off.removed && off.stale ? ' It also has had no traffic lately, so it stays off until it is heard again.' : ''}',
+        words,
         key: ValueKey('off-map-${claim.pubkey}'),
         style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.primary, fontWeight: FontWeight.w600),
       ),
@@ -117,6 +125,61 @@ class RadioMapButton extends StatelessWidget {
           label: const Text(putBackOnMapsLabel),
           onPressed: () => setRadioOnMap(context, state, c, true),
         ),
+    ]);
+  }
+}
+
+/// A repeater or room server: its owner manages it (site 0306). Observers and companions keep the switch and the map button.
+bool isManagedRepeater(NodeClaim c) => c.nodeType == ClaimNodeType.repeater || c.nodeType == ClaimNodeType.room;
+
+/// The Manage sheet of one radio of yours, from its card and from its own page.
+Future<void> showManageRadio(BuildContext context, AppState s, NodeClaim c) => showAppSheet<void>(
+      context,
+      detents: const [0.7, 0.92],
+      builder: (_, controller) => EditRadioSheet(claim: c, state: s, controller: controller),
+    );
+
+/// The Manage button in the bar of a repeater's page; nothing for anyone but its owner.
+class ManageRepeaterButton extends StatelessWidget {
+  final String nodeKey;
+  const ManageRepeaterButton({super.key, required this.nodeKey});
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.maybeOf(context);
+    if (s == null) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: s.claims,
+      builder: (context, _) {
+        final c = s.claims.claimFor(nodeKey);
+        if (c == null || c.ended || !isManagedRepeater(c)) return const SizedBox.shrink();
+        return TextButton(key: const Key('node-manage'), onPressed: () => showManageRadio(context, s, c), child: const Text('Manage'));
+      },
+    );
+  }
+}
+
+/// Take down for a repeater that is gone, or Put back. Acts at once: it can be undone with the same button.
+class _TakeDown extends StatelessWidget {
+  final NodeClaim claim;
+  final AppState state;
+  const _TakeDown({required this.claim, required this.state});
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final off = claim.offMap?.removed == true ? claim.offMap : null;
+    final byAdmin = off != null && off.by != 'owner';
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(off == null ? 'Gone for good?' : (byAdmin ? 'Taken down by an admin' : 'Taken down'), style: t.textTheme.titleSmall),
+      Text(off == null ? takeDownText : (byAdmin ? adminTookDownText : takenDownText), style: t.textTheme.bodySmall),
+      if (!byAdmin) ...[
+        const SizedBox(height: Gap.s),
+        OutlinedButton(
+          key: ValueKey('${off == null ? 'take-down' : 'put-back'}-${claim.pubkey}'),
+          style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+          onPressed: () => setRadioOnMap(context, state, claim, off != null, ask: false),
+          child: Text(off == null ? takeDownLabel : putBackLabel),
+        ),
+      ],
     ]);
   }
 }
@@ -155,14 +218,6 @@ class _MyRadiosScreenState extends State<MyRadiosScreen> {
         ClaimNodeType.companion => 'Companion radio',
         ClaimNodeType.unknown => 'Radio',
       };
-
-  Future<void> _edit(AppState s, NodeClaim c) async {
-    await showAppSheet<void>(
-      context,
-      detents: const [0.7, 0.92],
-      builder: (_, controller) => EditRadioSheet(claim: c, state: s, controller: controller),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -278,7 +333,7 @@ class _MyRadiosScreenState extends State<MyRadiosScreen> {
                             style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                             icon: const Icon(Icons.edit_outlined),
                             label: const Text('Manage'),
-                            onPressed: () => _edit(s, claim),
+                            onPressed: () => showManageRadio(context, s, claim),
                           ),
                           TextButton.icon(
                             key: ValueKey('remove-${claim.pubkey}'),
@@ -487,6 +542,11 @@ class _EditRadioSheetState extends State<EditRadioSheet> {
   late final _notes = TextEditingController(text: widget.claim.notes ?? '');
   // On or off, as on the website: the server takes no third answer. Not chosen yet = shown.
   late bool _shown = widget.claim.positionPublic != false;
+  // An observer has three settings; null while the observer list has no word on this one.
+  late final ObserverPosition? _at = widget.claim.nodeType == ClaimNodeType.observer
+      ? widget.state.personObservers.observers.whereType<FixedObserver>().where((o) => o.key == widget.claim.pubkey).firstOrNull?.position
+      : null;
+  late ObserverPosition? _pick = _at;
   bool _saving = false;
   String? _error;
 
@@ -503,6 +563,7 @@ class _EditRadioSheetState extends State<EditRadioSheet> {
     final name = _name.text.trim(), notes = _notes.text.trim();
     if (name != (c.displayName ?? '')) changes['displayName'] = name.isEmpty ? null : name;
     if (notes != (c.notes ?? '')) changes['notes'] = notes.isEmpty ? null : notes;
+    if (_pick != null && _pick != _at) changes.addAll(_pick!.change);
     if (_shown != (c.positionPublic != false)) changes['positionPublic'] = _shown;
     if (changes.isEmpty) {
       Navigator.of(context).pop();
@@ -514,6 +575,7 @@ class _EditRadioSheetState extends State<EditRadioSheet> {
     });
     try {
       await widget.state.claims.update(c.pubkey, changes);
+      if (_at != null) unawaited(widget.state.personObservers.refresh());
       if (mounted) Navigator.of(context).pop();
     } on CmatException catch (e) {
       if (mounted) {
@@ -529,23 +591,27 @@ class _EditRadioSheetState extends State<EditRadioSheet> {
   Widget _more(BuildContext context) {
     final t = Theme.of(context);
     final c = widget.state.claims.claimFor(widget.claim.pubkey) ?? widget.claim;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (widget.state.radioProofCapable) KeyedSubtree(key: ValueKey('proof-${c.pubkey}'), child: ClaimProofLabel(c.method)),
       const SizedBox(height: Gap.xs),
       Text(c.pubkey.substring(0, 16), style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
       if (c.verifiedAt != null) Text('Claimed ${tf.dateOnly(c.verifiedAt)}', style: t.textTheme.bodySmall),
       const SizedBox(height: Gap.xs),
-      if (c.onMap != null && c.nodeType != ClaimNodeType.companion) RadioMapButton(claim: c, state: widget.state),
+      if (c.onMap != null && isManagedRepeater(c))
+        Padding(padding: const EdgeInsets.only(top: Gap.s), child: _TakeDown(claim: c, state: widget.state))
+      else if (c.onMap != null && c.nodeType != ClaimNodeType.companion) RadioMapButton(claim: c, state: widget.state),
     ]);
   }
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom, bar = keyboard > 0 ? 0.0 : MediaQuery.viewPaddingOf(context).bottom;
     return Padding(
-      padding: EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, MediaQuery.viewInsetsOf(context).bottom + Gap.l),
+      padding: EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, keyboard),
       child: SingleChildScrollView(
         controller: widget.controller,
+        padding: EdgeInsets.only(bottom: Gap.l + bar),
         child: Column(
           key: const Key('edit-radio-sheet'),
           mainAxisSize: MainAxisSize.min,
@@ -560,7 +626,33 @@ class _EditRadioSheetState extends State<EditRadioSheet> {
               decoration: const InputDecoration(labelText: 'Name to show', helperText: 'Empty uses the name in its advert.'),
             ),
             const SizedBox(height: Gap.s),
-            AppSwitchListTile(
+            if (isManagedRepeater(widget.claim)) ...[
+              Text('On the map', style: t.textTheme.titleSmall),
+              if (_shown && widget.claim.positionPublic != false && widget.claim.offMap == null)
+                ManageSpot(pubkey: widget.claim.pubkey, name: widget.claim.label, role: widget.claim.nodeType == ClaimNodeType.room ? 'room' : 'repeater'),
+              RadioGroup<bool>(
+                groupValue: _shown,
+                onChanged: (v) => setState(() => _shown = v ?? _shown),
+                child: const Column(mainAxisSize: MainAxisSize.min, children: [
+                  RadioListTile<bool>(
+                    key: Key('manage-shown'),
+                    value: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text('Where the repeater says'),
+                    subtitle: Text('To move it, set the position on the repeater'),
+                  ),
+                  RadioListTile<bool>(
+                    key: Key('manage-hidden'),
+                    value: false,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text('Hidden'),
+                    subtitle: Text('Still in lists and packet paths'),
+                  ),
+                ]),
+              ),
+            ] else if (_pick case final pick?)
+              ObserverPositionPick(value: pick, onChanged: (v) => setState(() => _pick = v))
+            else AppSwitchListTile(
               key: const Key('edit-radio-position'),
               contentPadding: EdgeInsets.zero,
               title: const Text('Show its position in public'),

@@ -11,7 +11,7 @@ import '../map/still/place_map.dart';
 import '../my_repeaters/my_repeaters_common.dart' show favouriteRegionOf, hubUrlOf;
 import '../network/keep_loaded.dart';
 import '../network/nodes/node_links.dart';
-import '../network/nodes/node_routes.dart' show openNetworkNode;
+import '../network/nodes/node_routes.dart' show homeOf, openNetworkNode;
 import '../network/nodes/node_ui.dart' show readableName;
 import '../network/nodes/repeater_facts_view.dart' show neighbourWords;
 import '../network/packets/packet_detail_screen.dart' show NetworkPacketScreen;
@@ -143,7 +143,10 @@ class RepeaterMaps extends StatelessWidget {
             lon: lo,
             neighbours: [for (final l in links) l.onMap],
             tiles: tiles,
-            onOpen: (n) => openNetworkNode(context, baseUrl: baseUrl, regionSlug: regionSlug, nodeKey: n.key!),
+            onOpen: (n) {
+              final at = homeOf([for (final l in links) if (l.onMap.key == n.key) l.region].firstOrNull, baseUrl: baseUrl, regionSlug: regionSlug);
+              openNetworkNode(context, baseUrl: at.baseUrl, regionSlug: at.regionSlug, nodeKey: n.key!);
+            },
           )
         else ...[
           ?place,
