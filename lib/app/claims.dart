@@ -11,6 +11,10 @@ import '../core/api.dart';
 import '../core/claim_flow.dart';
 import '../core/node_claim.dart';
 import '../radio/claim_radio.dart';
+import '../radio/command_queue.dart' show CommandPriority;
+import '../radio/radio_session_impl.dart' show LinkRadioSession;
+import '../radio/remote_request_queue.dart';
+import '../radio/session.dart';
 import 'messages.dart';
 
 class ClaimController extends ChangeNotifier {
@@ -136,11 +140,43 @@ class ClaimController extends ChangeNotifier {
     return f;
   }
 
+  /// Login challenges not used yet; a server or account change makes the server refuse them, and the next try asks for a new one.
+  final Map<String, ClaimChallenge> _unusedLogins = {};
+
+  static Future<void> Function(String)? _forgetRoute(ClaimRadio r) => r is RadioSession ? (k) async => r.resetContactPath(k) : null;
+
+  static Future<RemoteLogin> Function(String, Future<RemoteLogin> Function())? _oneAtATime(ClaimRadio r) {
+    final q = r is LinkRadioSession ? r.remoteQueue : null;
+    if (q == null) return null;
+    return (key, job) async {
+      try {
+        return await q.submit<RemoteLogin>(
+            kind: RemoteKind.login,
+            target: key,
+            priority: CommandPriority.user,
+            isNoReply: (e) => e is ClaimRadioException && e.kind == ClaimRadioError.silent,
+            run: (_) => job());
+      } on RemoteRequestAborted {
+        throw const ClaimRadioException(ClaimRadioError.notConnected, 'the radio went away');
+      }
+    };
+  }
+
   /// Starts "Claim a repeater". [password] stays in the flow's memory only. Null when there is no radio or key.
   RepeaterClaimFlow? startRepeaterClaim({required String pubkey, required String password, String nodeName = ''}) {
     final r = radio(), key = driverKey();
     if (r == null || key == null || key.isEmpty) return null;
-    final f = RepeaterClaimFlow(radio: r, client: client(), driverKey: key, store: store, timing: timing, now: clock, wait: wait);
+    final f = RepeaterClaimFlow(
+        radio: r,
+        forgetRoute: _forgetRoute(r),
+        oneAtATime: _oneAtATime(r),
+        unused: _unusedLogins,
+        client: client(),
+        driverKey: key,
+        store: store,
+        timing: timing,
+        now: clock,
+        wait: wait);
     _repeater = f;
     f.states.listen((_) => notifyListeners(), onError: (Object _) {});
     unawaited(f.run(pubkey: pubkey, password: password, nodeName: nodeName).then((s) async {
@@ -156,7 +192,16 @@ class ClaimController extends ChangeNotifier {
   RepeaterClaimFlow? startRestore(PendingRestore pending, String password) {
     final r = radio(), key = driverKey();
     if (r == null || key == null) return null;
-    final f = RepeaterClaimFlow(radio: r, client: client(), driverKey: key, store: store, timing: timing, now: clock, wait: wait);
+    final f = RepeaterClaimFlow(
+        radio: r,
+        forgetRoute: _forgetRoute(r),
+        oneAtATime: _oneAtATime(r),
+        client: client(),
+        driverKey: key,
+        store: store,
+        timing: timing,
+        now: clock,
+        wait: wait);
     _repeater = f;
     f.states.listen((_) => notifyListeners(), onError: (Object _) {});
     unawaited(f.runRestoreOnly(pending: pending, password: password).then((_) async {

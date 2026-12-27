@@ -577,7 +577,7 @@ class ClockHealthPanel extends StatelessWidget {
             _figures([
               if (c['ok'] != null) InsightFigure(id: 'ok', label: 'Clock right', value: groupInt(c['ok']!)),
               InsightFigure(id: 'wrong', label: 'Clock wrong', value: groupInt(wrong)),
-              if (c['no_clock'] != null) InsightFigure(id: 'no-clock', label: 'No clock seen', value: groupInt(c['no_clock']!)),
+              if (c['no_clock'] != null) InsightFigure(id: 'no-clock', label: 'Not set, over 1 year off', value: groupInt(c['no_clock']!)),
             ]),
             _note(context, 'A wrong clock puts the wrong time on its adverts and messages.'),
             if (rows.isEmpty)

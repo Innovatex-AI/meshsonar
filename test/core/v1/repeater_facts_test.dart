@@ -57,6 +57,8 @@ void main() {
     expect((g.neighbours, g.neighboursNotSeen2d), (4, 1), reason: 'one without a time counts as here');
     final h = const RepeaterFacts().withPage(page([n('d', null), n('e', null)]), now: now);
     expect((h.neighbours, h.neighboursNotSeen2d), (2, null), reason: 'none has a time: nothing is said about it');
+    final some = const RepeaterFacts(neighbours: 2).withPage(page([rows.first, n('d', null)]), now: now);
+    expect((some.neighbours, some.neighboursNotSeen2d), (2, null), reason: 'none is known to be missing, one has no time: "all seen" would be a guess');
     final older = const RepeaterFacts(neighbours: 3).withPage(page(rows), now: now);
     expect((older.neighbours, older.neighboursNotSeen2d), (3, 1), reason: 'a server that only counts them: the tile and the list say the same');
     expect(const RepeaterFacts().withPage(page(null)).neighbours, isNull);

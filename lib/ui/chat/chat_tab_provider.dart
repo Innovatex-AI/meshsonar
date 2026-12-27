@@ -43,6 +43,9 @@ class ChatTabProviderImpl implements ChatTabProvider, ChatListExtras {
   int get unreadMessages => controller.unreadMessages;
 
   @override
+  String? get radioId => controller.radioId;
+
+  @override
   bool get isEmpty => controller.isEmpty;
 
   @override

@@ -1,7 +1,12 @@
 // The clustered repeater layers fed by a RepeaterMapSource, tap -> MapHit -> detail sheet, and the sheets themselves.
+import 'dart:convert' show jsonEncode;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:meshsonar/core/v1/nodes_api.dart' show NodesApi, nodesApiFactory;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/core/time_format.dart' as tf;
 import 'package:latlong2/latlong.dart';
@@ -247,6 +252,35 @@ void main() {
       showRepeaterSheet(ctx, pt(), ctx: RepeaterSheetContext(clock: () => now));
       await t.pumpAndSettle();
       expect(find.text('No GPS fix'), findsOneWidget);
+    });
+
+    testWidgets('battery, traffic, share and neighbors are the ones of the repeater page', (t) async {
+      nodesApiFactory = (b) => NodesApi(b, client: MockClient((r) async => http.Response(
+          jsonEncode({
+            'meta': {'apiVersion': '1.0', 'generatedAt': now.toIso8601String(), 'status': {'state': 'ready'}},
+            'data': {
+              'verdict': 'healthy',
+              'headline': '',
+              'findings': <Object>[],
+              'facts': {
+                'lastHeardAt': now.subtract(const Duration(minutes: 6)).toIso8601String(),
+                'batteryMv': 3900, 'batteryAt': now.subtract(const Duration(hours: 27)).toIso8601String(),
+                'relayed24h': 401, 'neighbours': 20, 'neighboursNotSeen2d': 2, 'regionShare24h': 0.056, 'regionRank': 10, 'regionRankOf': 104,
+              },
+            },
+          }),
+          200,
+          headers: {'content-type': 'application/json'})));
+      addTearDown(() => nodesApiFactory = (b) => NodesApi(b));
+      final ctx = await app(t);
+      showRepeaterSheet(ctx, pt(), ctx: RepeaterSheetContext(clock: () => now));
+      await t.pumpAndSettle();
+      String of(String key) => t.widget<Text>(find.byKey(Key('repeater-sheet-$key'), skipOffstage: false)).data!;
+      expect(of('battery'), '3.90 V, 27 h ago');
+      expect(of('traffic'), '401');
+      expect(of('share'), '5.6%, 10th of 104');
+      expect(of('neighbours'), '18, 2 more not seen in 2 days');
+      expect(of('seen'), startsWith('6 min ago'), reason: 'newer than what the map knew');
     });
 
     testWidgets('roster repeater: roster figures, "Last heard", and Open repeater page calls the host', (t) async {

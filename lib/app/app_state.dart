@@ -91,6 +91,8 @@ import '../radio/wardrive_engine.dart' show DefaultWardriveEngine, floodScopeWor
 import 'gps_monitor.dart';
 import '../core/privacy_zone_store.dart' show MemoryPrivacyZoneStore;
 import '../core/region_neighbours.dart';
+import '../core/v1/favourites_store.dart';
+import 'account_sync.dart';
 import 'claims.dart';
 import 'driver_key_vault.dart';
 import 'person_devices.dart';
@@ -738,6 +740,78 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         timing: claimTiming,
         wait: claimWait,
       )..addListener(notifyListeners);
+
+  /// A file next to the UI preferences; null without storage (tests).
+  File? _besidePrefs(String name) {
+    final dir = services.uiPrefsFile?.parent;
+    return dir == null ? null : File('${dir.path}${Platform.pathSeparator}$name');
+  }
+
+  /// Starred repeaters and observers: this phone's copy of the account's (lib/core/v1/favourites_store.dart).
+  late final NetworkFavouritesStore stars = NetworkFavouritesStore(file: _besidePrefs('network_favourites.json'));
+
+  bool _applyingAccount = false;
+
+  /// Stars, muted repeaters, units, clock and alert quiet time, the same on every device of the person (lib/app/account_sync.dart).
+  late final AccountSync accountSync = AccountSync(
+    file: _besidePrefs('account_sync.json'),
+    stars: stars,
+    baseUrl: () => Uri.tryParse(_settings.serverUrl) ?? Uri.parse('https://meshsonar.com'),
+    driverKey: () => _settings.driverKey,
+    enabled: () => keyApproved && uploadSiteConfig?.accountSync == true,
+    clock: services.clock,
+    localSettings: () => {
+      if (_settings.units != UnitsPreference.auto) settingUnits: _unitsWire(_settings.units),
+      if (_settings.clock != ClockPreference.auto) settingClock: _clockWire(_settings.clock),
+    },
+    applySettings: (m) async {
+      final units = UnitsPreference.values.where((u) => _unitsWire(u) == m[settingUnits]).firstOrNull ?? _settings.units;
+      final time = ClockPreference.values.where((c) => _clockWire(c) == m[settingClock]).firstOrNull ?? _settings.clock;
+      if (units == _settings.units && time == _settings.clock) return;
+      _applyingAccount = true;
+      try {
+        await updateSettings(_settings.copyWith(units: units, clock: time));
+      } finally {
+        _applyingAccount = false;
+      }
+    },
+  );
+
+  // The website's words for the same choices.
+  static String _unitsWire(UnitsPreference u) => u == UnitsPreference.imperial ? 'us' : u.name;
+  static String _clockWire(ClockPreference c) => switch (c) { ClockPreference.h12 => '12', ClockPreference.h24 => '24', ClockPreference.auto => 'auto' };
+
+  /// Reads everything that belongs to the account again: claimed radios, stars and choices. Quiet; for coming back to the app, opening
+  /// My repeaters and a pull.
+  Future<void> refreshAccount() async {
+    await Future.wait([if (nodeClaimsEnabled) claims.refresh(), accountSync.sync()]);
+  }
+
+  DateTime? _nameReadAt;
+
+  /// The callsign and name are the account's, so one set on another device shows here too: read at the start and on coming back, at most every
+  /// 10 minutes (the server allows 60 an hour).
+  Future<void> _refreshAccountName() async {
+    final now = services.clock(), last = _nameReadAt;
+    if (!hasKey || (last != null && now.difference(last).abs() < const Duration(minutes: 10))) return;
+    _nameReadAt = now;
+    await driverSettings.sync();
+  }
+
+  /// This phone was just linked to an account: also its name on drives and its privacy zones are the account's now.
+  Future<void> accountLinked() async {
+    await Future.wait([
+      refreshAccount(),
+      () async {
+        try {
+          await privacyZones.sync();
+          await driverSettings.sync();
+        } catch (e) {
+          _logError('Reading the account after linking failed', e);
+        }
+      }(),
+    ]);
+  }
 
   // ---------- ID steps 2 and 3 (capabilities.radioProof; OFF on production at build 73) ----------
   /// The server advertises radio proof and person devices (`capabilities.radioProof`, its flag is on) and this phone has a key.
@@ -1911,6 +1985,8 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     if (_observerTimer != null) unawaited(pollObservers()); // skipped while behind (battery plan A6): ask once now
     unawaited(flushDriveEnds());
     _claims?.appResumed();
+    unawaited(refreshAccount()); // something may have been claimed, removed or starred on another device
+    unawaited(_refreshAccountName());
     unawaited(refreshLocationAccess());
     unawaited(ensureKey());
     unawaited(syncPrivacyZonesIfPending());
@@ -2629,7 +2705,8 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       notifyListeners();
       unawaited(_afterUploadCaps(server));
       unawaited(syncPrivacyZonesIfPending());
-      if (nodeClaimsEnabled) unawaited(claims.refresh());
+      unawaited(refreshAccount());
+      unawaited(_refreshAccountName());
       if (radioProofOffered) {
         unawaited(_reconcileKeyVault());
         if (radioProofEnabled) radioProof.radioChanged(); // a radio that connected before the site-config arrived
@@ -4550,6 +4627,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       s = _withAccountOf(s, _settings);
     }
     final keyBefore = _settings.driverKey;
+    final unitsBefore = _settings.units, clockBefore = _settings.clock;
     // Keys belong to one server: a new server URL with the old key would only be refused, so the key goes with it.
     // Another address of the same server (lib/core/server_url.dart sameServerHosts) keeps it.
     if (s.serverUrl != _settings.serverUrl &&
@@ -4607,6 +4685,8 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     _applyPingCadence(s);
     _ctx?.refresh(); // a drive-context category switched off stops at once, one switched on starts now
     notifyListeners();
+    if (!_applyingAccount && s.units != unitsBefore) accountSync.recordSetting(settingUnits, _unitsWire(s.units));
+    if (!_applyingAccount && s.clock != clockBefore) accountSync.recordSetting(settingClock, _clockWire(s.clock));
     if (serverChanged) unawaited(refreshSiteConfig());
     if (!serverChanged && keyBefore != s.driverKey && (s.driverKey ?? '').isNotEmpty) unawaited(syncPrivacyZonesIfPending()); // the lazy key arrived
     if (serverChanged) _autoKeyNotBefore = null;
@@ -5259,6 +5339,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     _driveEndTimer?.cancel();
     _disposeObserver();
     unawaited(_incomingLinkSub?.cancel());
+    accountSync.dispose();
     super.dispose();
   }
 }

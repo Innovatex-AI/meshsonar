@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../connect_screen.dart';
+import '../settings/account_card.dart' show FollowAccount, LinkAccountScreen;
 import 'illustrations.dart';
 import 'onboarding_screen.dart';
 import 'setup_screen.dart';
@@ -46,6 +47,11 @@ class _FirstRunGateState extends State<FirstRunGate> {
         // No radio yet: the callsign and name can still be set; the radio part fills in once one connects.
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) unawaited(openSetup(context));
+        });
+      case OnboardingExit.linkAccount:
+        if (!s.hasKey) unawaited(s.ensureKey());
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LinkAccountScreen()));
         });
       case OnboardingExit.done:
         break;
@@ -87,7 +93,7 @@ class _FirstRunGateState extends State<FirstRunGate> {
         if (!prefs.onboardingSeen) return OnboardingScreen(onFinish: _finish);
         // A phone that finished the intro on an older build but never answered the old disclosure sheet.
         if (!prefs.telemetryDisclosed) WidgetsBinding.instance.addPostFrameCallback((_) => _noteShared());
-        return widget.builder();
+        return FollowAccount(anywhere: true, child: widget.builder());
       },
     );
   }

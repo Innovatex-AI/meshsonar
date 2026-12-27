@@ -9,7 +9,8 @@ import 'illustrations.dart';
 
 /// What the person chose on the last pages, so the app can take them there.
 /// lookAround: no radio yet; the app opens on the Map.
-enum OnboardingExit { done, connectRadio, simulator, lookAround }
+/// linkAccount: MeshSonar is on another device already; the app opens Link to my account.
+enum OnboardingExit { done, connectRadio, simulator, lookAround, linkAccount }
 
 class OnboardingScreen extends StatefulWidget {
   final ValueChanged<OnboardingExit> onFinish;
@@ -115,6 +116,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             onPressed: () => _leave(OnboardingExit.simulator),
                             icon: const Icon(Icons.science),
                             label: const Text('No radio? Try a demo'),
+                          ),
+                          TextButton(
+                            key: const Key('onboarding-link'),
+                            style: TextButton.styleFrom(foregroundColor: Colors.white, minimumSize: const Size.fromHeight(44)),
+                            onPressed: () => _leave(OnboardingExit.linkAccount),
+                            child: const Text('Already use MeshSonar? Link your account', textAlign: TextAlign.center),
                           ),
                           TextButton(
                             key: const Key('onboarding-look-around'),

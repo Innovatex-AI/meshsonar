@@ -37,8 +37,7 @@ import '../network/network_header.dart';
 import '../network/network_search.dart';
 import '../network/network_share.dart';
 import '../network/network_sections.dart';
-import '../network/nodes/node_routes.dart';
-import '../network/packets/packet_detail_screen.dart';
+import '../network/open_target.dart';
 import '../region/machine_derived_note.dart' show MachineDerivedNote;
 import '../region/region_report_export_sheet.dart';
 import '../region/region_switch_sheet.dart' show switchViewedRegion;
@@ -161,7 +160,11 @@ class _NetworkTabState extends State<NetworkTab> {
       for (final e in s.regionIndex) {
         if (e.slug == r.region) target = e;
       }
-      if (target == null) {
+      if (target == null && targetIdOf(r) != null) {
+        // The page of one thing opens from its own region, listed here or not.
+        await openLinkTarget(context, r);
+        return;
+      } else if (target == null) {
         showAppToast(context, 'That link is for a region this app does not know yet (${r.region!.toUpperCase()}). Showing ${region?.code ?? 'your region'}.');
       } else {
         // The app's one switch: saved as the manual pick, so the region is remembered.
@@ -171,16 +174,11 @@ class _NetworkTabState extends State<NetworkTab> {
       }
     }
     if (!mounted) return;
+    if (await openLinkTarget(context, r)) return;
+    if (!mounted) return;
     final reg = region;
     if (reg == null) return;
-    final nav = Navigator.of(context);
-    if (r.packetHash != null && r.section == NetworkSection.packets && r.toWebUri().path != '/packets') {
-      unawaited(nav.push(MaterialPageRoute<void>(builder: (_) => NetworkPacketScreen(baseUrl: reg.url, regionSlug: reg.slug, hash: r.packetHash!))));
-    } else if (r.nodeKey != null && r.section == NetworkSection.nodes) {
-      openNetworkNode(context, baseUrl: reg.url, regionSlug: reg.slug, nodeKey: r.nodeKey!);
-    } else if (r.observerId != null && r.section == NetworkSection.observers) {
-      openNetworkObserver(context, baseUrl: reg.url, regionSlug: reg.slug, observerId: r.observerId!);
-    } else if (r.pulse) {
+    if (r.pulse) {
       await openPulseSheet(context, reg.url);
     }
   }

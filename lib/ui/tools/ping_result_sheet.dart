@@ -42,6 +42,9 @@ String pingHeadline(PingResult r) => switch (r.status) {
 String pingFailureBody(PingResult r, {ContactType? type}) => switch (r.status) {
       PingStatus.noReply when r.kind != PingMethod.discovery && (type == ContactType.room || type == ContactType.sensor) =>
         'Out of range, or it does not answer pings: a ${type == ContactType.room ? 'room' : 'sensor'} answers only when it also repeats messages.',
+      // A repeater, room or sensor answers this search only for somebody who is logged in to it (real iPhone, 12-26).
+      PingStatus.noReply when r.kind == PingMethod.discovery && (type == ContactType.repeater || type == ContactType.room || type == ContactType.sensor) =>
+        'Out of range, or you are not logged in to it: a ${contactTypeLabel(type!).toLowerCase()} answers a wider search only from people who are logged in.',
       // MeshCore companions answer a path search only for people their owner shares telemetry with (off by default).
       PingStatus.noReply when r.kind == PingMethod.discovery =>
         'Out of range, or their radio does not answer pings: it does so only for people it shares telemetry with. Messages can still get through.',

@@ -1,8 +1,6 @@
 // What the Network screens read from the rest of the app (AZ-3.3 to AZ-3.5): the favourites and watch store (one file
 // next to the UI preferences; memory only in tests that pump one screen) and "My nodes" (starred nodes plus claimed
 // radios), each with a quiet fallback when there is no app above.
-import 'dart:io';
-
 import 'package:flutter/widgets.dart';
 
 import '../../app/app_state.dart';
@@ -11,7 +9,6 @@ import '../app.dart';
 
 export '../../core/v1/favourites_store.dart';
 
-final Expando<NetworkFavouritesStore> _stores = Expando('networkFavourites');
 NetworkFavouritesStore _memoryStore = NetworkFavouritesStore();
 
 /// Tests: start from an empty memory store.
@@ -21,10 +18,7 @@ void debugResetNetworkFavourites([NetworkFavouritesStore? s]) => _memoryStore = 
 NetworkFavouritesStore networkFavourites(BuildContext context) {
   final AppState? app = AppScope.maybeOf(context);
   if (app == null) return _memoryStore..load();
-  final dir = app.services.uiPrefsFile?.parent;
-  final s = _stores[app] ??= NetworkFavouritesStore(file: dir == null ? null : File('${dir.path}${Platform.pathSeparator}network_favourites.json'));
-  s.load();
-  return s;
+  return app.stars..load();
 }
 
 /// "My nodes": the starred nodes and observers plus the radios the person claimed.

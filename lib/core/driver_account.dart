@@ -52,7 +52,10 @@ class AccountDevice {
 
   /// The server holds a sealed copy, so the key can be shown again.
   final bool revealable;
-  const AccountDevice({required this.id, required this.display, required this.status, this.createdAt, this.lastSeenAt, this.keyHint, this.revealable = false});
+
+  /// "iPhone 16 Pro · iOS 26.1", from the phone's newest drive; null when it has none. Tells phones with the same name apart.
+  final String? model;
+  const AccountDevice({required this.id, required this.display, required this.status, this.createdAt, this.lastSeenAt, this.keyHint, this.revealable = false, this.model});
 
   static AccountDevice? tryParse(Object? j) {
     if (j is! Map) return null;
@@ -66,8 +69,29 @@ class AccountDevice {
       lastSeenAt: _time(j['lastSeenAt']),
       keyHint: _str(j['keyHint'], 8),
       revealable: j['revealable'] == true,
+      model: deviceModelLine(j['device']),
     );
   }
+}
+
+/// Apple's model codes in the names people know (the same list as the website's My phones).
+const Map<String, String> _appleModels = {
+  'iPhone14,7': 'iPhone 14', 'iPhone14,8': 'iPhone 14 Plus', 'iPhone15,2': 'iPhone 14 Pro', 'iPhone15,3': 'iPhone 14 Pro Max',
+  'iPhone15,4': 'iPhone 15', 'iPhone15,5': 'iPhone 15 Plus', 'iPhone16,1': 'iPhone 15 Pro', 'iPhone16,2': 'iPhone 15 Pro Max',
+  'iPhone17,1': 'iPhone 16 Pro', 'iPhone17,2': 'iPhone 16 Pro Max', 'iPhone17,3': 'iPhone 16', 'iPhone17,4': 'iPhone 16 Plus',
+  'iPhone17,5': 'iPhone 16e', 'iPhone18,1': 'iPhone 17 Pro', 'iPhone18,2': 'iPhone 17 Pro Max', 'iPhone18,3': 'iPhone 17', 'iPhone18,4': 'iPhone Air',
+  'iPad14,3': 'iPad Pro 11-inch (4th gen)', 'iPad14,4': 'iPad Pro 11-inch (4th gen)',
+};
+const Map<String, String> _osNames = {'ios': 'iOS', 'ipados': 'iPadOS', 'android': 'Android', 'macos': 'macOS'};
+
+/// The `device` of a phone in driver-devices ({model, os, osVersion, appBuild}) as one line, or null when it says nothing.
+String? deviceModelLine(Object? j) {
+  if (j is! Map) return null;
+  final model = _str(j['model'], 40), rawOs = _str(j['os'], 40), version = _str(j['osVersion'], 40);
+  final known = rawOs == null ? null : _osNames[rawOs.toLowerCase()] ?? rawOs;
+  final os = known == 'iOS' && (model?.startsWith('iPad') ?? false) ? 'iPadOS' : known;
+  final parts = [if (model != null) _appleModels[model] ?? model, if (os != null) version == null ? os : '$os $version'];
+  return parts.isEmpty ? null : parts.join(' · ');
 }
 
 /// A MeshMapper forward key of the account (from MeshMapper's Custom API Endpoint into MeshSonar). Never carries the key.
@@ -108,7 +132,10 @@ class DriverDevices {
   final bool linked;
   final List<AccountDevice> devices;
   final List<MmForwardKey> mmKeys;
-  const DriverDevices({required this.driver, required this.linked, required this.devices, required this.mmKeys});
+
+  /// The callsign of the account this phone is linked to, when it has one.
+  final String? accountName;
+  const DriverDevices({required this.driver, required this.linked, required this.devices, required this.mmKeys, this.accountName});
 
   MmForwardKey? get activeMm {
     for (final k in mmKeys) {
@@ -122,7 +149,9 @@ class DriverDevices {
     if (me == null || j['v'] != 1) return null;
     final devices = [if (j['devices'] is List) for (final d in j['devices'] as List) ?AccountDevice.tryParse(d)];
     final mm = j['mm'];
+    final profile = j['profile'];
     return DriverDevices(
+      accountName: profile is Map ? _str(profile['callsign'], 40) : null,
       driver: me,
       linked: j['linked'] == true,
       devices: devices.isEmpty ? [me] : devices,

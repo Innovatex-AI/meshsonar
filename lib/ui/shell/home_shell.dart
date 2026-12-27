@@ -703,7 +703,9 @@ class _HomeShellState extends State<HomeShell> {
                         TickerMode(
                           enabled: t == tab,
                           // Drive runs behind the tab bar, except while the alerts strip sits between them (AlertsStripSeat).
-                          child: t == AppTab.drive ? AlertsStripSeat(child: _page(t)) : MediaQuery.removePadding(context: context, removeBottom: !wide || wideBar, child: _page(t)),
+                          child: t == AppTab.drive
+                              ? AlertsStripSeat(child: _page(t))
+                              : MediaQuery.removePadding(context: context, removeBottom: !wide || wideBar, child: AlertsStripSeat(drive: false, child: _page(t))),
                         )
                       else
                         const SizedBox.shrink(),
@@ -720,7 +722,9 @@ class _HomeShellState extends State<HomeShell> {
                     child: Column(key: _contentKey, children: [
                       Expanded(child: pages),
                       // Drive: the Dock says Reconnecting… / Not connected itself, so the strip's radio row is not repeated there.
-                      AlertsStatusStrip(bottomInset: onDrive ? barPad : 0, radioRow: !onDrive),
+                      // Wide: the strip is the lowest thing on the screen unless the drive bar is under it, so it keeps clear of Android's
+                      // taskbar, which covered its buttons on a real tablet (2026-12-26).
+                      AlertsStatusStrip(bottomInset: wide ? (wideBar ? 0 : wideInset) : (onDrive ? barPad : 0), radioRow: !onDrive),
                       bar,
                       SizedBox(height: onDrive ? 0 : (wideBar ? wideInset : barPad)),
                     ]),

@@ -36,6 +36,10 @@ class AlertsStatusStrip extends StatelessWidget {
   /// True when the strip shows something on the Drive tab (the waiting-message warning, or Android's background limit).
   static bool showsOnDrive(AlertsRuntime? rt, [AppState? s]) => rt?.queue.message != null || showsBackgroundLimitStrip(rt, s);
 
+  /// True when the strip shows something on any other tab: there the radio row counts too.
+  static bool showsOnTab(AlertsRuntime? rt, [AppState? s]) =>
+      showsOnDrive(rt, s) || (rt?.reconnect?.statusText != null && !(s?.connected ?? false));
+
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<AlertsRuntime?>(
@@ -115,8 +119,10 @@ class AlertsStatusStrip extends StatelessWidget {
 /// between them), so the page is told it has no bottom inset: the Drive panel then rests directly on the strip. The widget
 /// tree keeps one shape in both cases, so the page's state is never rebuilt.
 class AlertsStripSeat extends StatelessWidget {
+  /// The page is the Drive tab, where the strip has no radio row.
+  final bool drive;
   final Widget child;
-  const AlertsStripSeat({super.key, required this.child});
+  const AlertsStripSeat({super.key, this.drive = true, required this.child});
 
   @override
   Widget build(BuildContext context) {
@@ -124,11 +130,11 @@ class AlertsStripSeat extends StatelessWidget {
       valueListenable: AlertsHost.runtime,
       child: child,
       builder: (context, rt, child) => ListenableBuilder(
-        listenable: Listenable.merge([rt?.queue, rt?.limits, rt?.prefs]),
+        listenable: Listenable.merge([rt?.queue, rt?.limits, rt?.prefs, if (!drive) rt?.reconnect]),
         child: child,
         builder: (context, child) {
           final mq = MediaQuery.of(context);
-          final seated = AlertsStatusStrip.showsOnDrive(rt, AppScope.maybeOf(context));
+          final app = AppScope.maybeOf(context), seated = drive ? AlertsStatusStrip.showsOnDrive(rt, app) : AlertsStatusStrip.showsOnTab(rt, app);
           return MediaQuery(
             data: seated ? mq.copyWith(padding: mq.padding.copyWith(bottom: 0), viewPadding: mq.viewPadding.copyWith(bottom: 0)) : mq,
             child: child!,

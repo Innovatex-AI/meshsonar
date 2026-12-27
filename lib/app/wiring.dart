@@ -38,6 +38,7 @@ import '../platform/geolocator_location.dart';
 import '../platform/geolocator_meshtrack_location.dart';
 import '../platform/location_access.dart';
 import '../platform/low_power_mode.dart';
+import '../core/link_gate.dart';
 import '../platform/open_url.dart';
 import '../platform/phone_sensors_plus.dart';
 import '../platform/test_device.dart' show platformTestDeviceReason;
@@ -195,7 +196,10 @@ Future<AppServices> buildRealServices() async {
 Stream<Uri> _incomingLinks() {
   if (kIsWeb || !(Platform.isIOS || Platform.isAndroid || Platform.isMacOS)) return const Stream.empty();
   try {
-    return AppLinks().uriLinkStream;
+    final gate = LinkGate(onMac: runsOnMac, openInBrowser: openExternalUrl);
+    return AppLinks().uriLinkStream.asyncExpand((u) async* {
+      if (await gate.admit(u)) yield u;
+    });
   } catch (_) {
     return const Stream.empty();
   }

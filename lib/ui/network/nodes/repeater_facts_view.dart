@@ -14,6 +14,7 @@ import '../../../core/units.dart' show Units;
 import '../../../core/v1/insights_api.dart';
 import '../../../core/v1/nodes_api.dart';
 import '../../design/adaptive_tiles.dart' show largeAccessibilityText;
+import '../../my_repeaters/my_repeaters_common.dart' show hubUrlOf;
 import '../../region/region_common.dart' show groupInt;
 import '../../theme.dart';
 import '../packets/packet_ui.dart' show snrText;
@@ -47,7 +48,87 @@ String sharedIdText(RepeaterFacts f) => 'Its 1-byte Short ID is also used by ${f
   return n == null || out == null ? (n, null) : (math.max(0, n - out), out);
 }
 
+/// The neighbor count and the line under it, the same words everywhere. [heardAt]: when the repeater itself was last heard. One not heard
+/// for 2 days has no neighbors now; the count is then what it had before.
+(String?, String) neighbourWords(RepeaterFacts f, {DateTime? heardAt, DateTime? now}) {
+  final n = f.neighbours, at = heardAt ?? f.lastHeardAt;
+  if (at != null && (now ?? DateTime.now()).difference(at) > const Duration(hours: 48)) return ('None now', (n ?? 0) == 0 ? '' : '${groupInt(n!)} before it went quiet');
+  if (n == null) return (null, 'Not counted');
+  if (n == 0) return ('0', 'None seen in 7 days');
+  final (seen, unseen) = neighbourCounts(f);
+  return (
+    groupInt(seen!),
+    unseen == null
+        ? ''
+        : unseen == 0
+            ? 'All seen in the last 2 days'
+            : '${groupInt(unseen)} ${seen == 0 ? '' : 'more '}not seen in 2 days',
+  );
+}
+
 String rankText(RepeaterFacts f) => f.regionRank == null || f.regionRankOf == null ? '' : '${ordinal(f.regionRank!)} of ${groupInt(f.regionRankOf!)}';
+
+/// "3.90 V, 27 h ago", or "No reading".
+String batteryWords(RepeaterFacts f, {DateTime? now}) =>
+    f.batteryMv == null ? 'No reading' : ['${(f.batteryMv! / 1000).toStringAsFixed(2)} V', if (f.batteryAt != null) relativeTime(f.batteryAt, now: now)].join(', ');
+
+/// "386", or why there is no number.
+String trafficWords(RepeaterFacts f) => f.heardOutside && f.relayed24h == null
+    ? 'Not counted, none of our observers heard it'
+    : f.trafficShared
+        ? 'Not counted, its Short ID is shared'
+        : f.relayed24h == null
+            ? 'Not known'
+            : groupInt(f.relayed24h!);
+
+/// Asks the server for the facts of [nodeKey], again when it left figures out, and builds with them; null until they are there, and when
+/// they do not come.
+class RepeaterFactsLoader extends StatefulWidget {
+  final String nodeKey;
+  final Widget Function(BuildContext context, RepeaterFacts? facts) builder;
+  const RepeaterFactsLoader({super.key, required this.nodeKey, required this.builder});
+
+  @override
+  State<RepeaterFactsLoader> createState() => _RepeaterFactsLoaderState();
+}
+
+class _RepeaterFactsLoaderState extends State<RepeaterFactsLoader> {
+  RepeaterFacts? _facts;
+  String? _asked;
+  FactsRead? _read;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(RepeaterFactsLoader old) {
+    super.didUpdateWidget(old);
+    _load();
+  }
+
+  void _load() {
+    final key = widget.nodeKey.toLowerCase();
+    if (key == _asked) return;
+    _asked = key;
+    _facts = null;
+    _read?.cancel();
+    if (key.length != 64) return;
+    // Offline, or a repeater the network does not know: the card keeps what it has.
+    _read = FactsRead(nodesApiFactory(hubUrlOf(context)), key, (f) => setState(() => _facts = f));
+  }
+
+  @override
+  void dispose() {
+    _read?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _facts);
+}
 
 // ---------------------------------------------------------------- tiles
 
@@ -130,9 +211,11 @@ class RepeaterFactTiles extends StatelessWidget {
       value: parts?.group(1) ?? (ago == null ? 'Not heard yet' : '${ago[0].toUpperCase()}${ago.substring(1)}'),
       unit: parts?.group(2) ?? '',
       missing: parts == null,
-      lines: [if (ago != null && f.lastHeardBy != null) 'by ${readableName(f.lastHeardBy!)}', if (ago != null) ?hoursHeardText(f)],
+      lines: f.heardOutside ? const ['on outside maps', 'None of our observers heard it in 7 days.'] : [if (ago != null && f.lastHeardBy != null) 'by ${readableName(f.lastHeardBy!)}', if (ago != null) ?hoursHeardText(f)],
     );
-    final traffic = f.trafficShared
+    final traffic = f.heardOutside && f.relayed24h == null
+        ? const FactTile(key: Key('fact-traffic'), title: 'Passed on, 24 h', value: 'Not counted', missing: true, lines: ['Counts come from our own observers.'])
+        : f.trafficShared
         ? FactTile(key: const Key('fact-traffic'), title: 'Passed on, 24 h', value: 'Not counted', missing: true, lines: [sharedIdText(f)])
         : FactTile(
             key: const Key('fact-traffic'),
@@ -142,18 +225,15 @@ class RepeaterFactTiles extends StatelessWidget {
             lines: [if (f.relayed7d != null) '${groupInt(f.relayed7d!)} ${f.relayed7d == 1 ? 'packet' : 'packets'} in 7 days'],
             chart: days.length < 2 || days.every((n) => n == 0) ? null : DayBars(days),
           );
-    final (seen, unseen) = neighbourCounts(f);
+    final (count, countLine) = neighbourWords(f, now: now);
     final neighbours = FactTile(
       key: const Key('fact-neighbours'),
       title: 'Neighbors',
-      value: seen == null ? 'Not known yet' : groupInt(seen),
-      missing: seen == null,
+      value: count ?? countLine,
+      missing: count == null,
       lines: [
-        if (f.neighbours == 0)
-          'None seen in 7 days'
-        else if (unseen != null)
-          unseen == 0 ? 'All seen in the last 2 days' : '${groupInt(unseen)} ${seen == 0 ? '' : 'more '}not seen in 2 days',
-        if (f.strongestName != null && (f.neighbours ?? 0) > 0) 'Strongest ${readableName(f.strongestName!)}${f.strongestSnrDb == null ? '' : ', ${snrText(f.strongestSnrDb)}'}',
+        if (count != null && countLine.isNotEmpty) countLine,
+        if (f.strongestName != null && (f.neighbours ?? 0) > 0 && count != 'None now') 'Strongest ${readableName(f.strongestName!)}${f.strongestSnrDb == null ? '' : ', ${snrText(f.strongestSnrDb)}'}',
       ],
     );
     final share = f.regionShare24h == null
@@ -442,13 +522,13 @@ class _CarriesSectionState extends State<CarriesSection> {
   @override
   void initState() {
     super.initState();
-    unawaited(_load());
+    _load();
   }
 
   @override
   void didUpdateWidget(CarriesSection old) {
     super.didUpdateWidget(old);
-    if (old.baseUrl != widget.baseUrl || !identical(old.activity, widget.activity)) unawaited(_load());
+    if (old.baseUrl != widget.baseUrl || !identical(old.activity, widget.activity)) _load();
   }
 
   Future<void> _load() async {

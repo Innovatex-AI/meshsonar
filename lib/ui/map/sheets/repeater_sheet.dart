@@ -17,6 +17,7 @@ import '../layers/repeater_cluster_layer.dart' show networkBandColors, rosterBan
 import '../layers/repeater_map_source.dart';
 import '../map_layers.dart' show formatSnrShort;
 import '../../nodes/node_actions.dart' show NodeActionBar;
+import '../../network/nodes/repeater_facts_view.dart' show RepeaterFactsLoader, batteryWords, neighbourWords, rankText, sharePercent, trafficWords;
 import '../../nodes/node_ref.dart';
 import '../../repeater_regions_line.dart';
 import '../../design/app_surfaces.dart';
@@ -177,7 +178,23 @@ class RepeaterSheet extends StatelessWidget {
             const SizedBox(height: Gap.s),
             _KeyRow(keyHex: p.key),
             const SizedBox(height: Gap.xs),
-            stat(seenVerb, seenText(p.lastSeen, now), key: const Key('repeater-sheet-seen')),
+            // The same figures as on its own page, asked for when the card opens.
+            RepeaterFactsLoader(
+              nodeKey: p.key,
+              builder: (context, f) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (f?.lastHeardAt != null && (p.lastSeen == null || f!.lastHeardAt!.isAfter(p.lastSeen!)))
+                  stat('Last heard', [seenText(f!.lastHeardAt, now), if (f.heardOutside) 'on outside maps'].join(', '), key: const Key('repeater-sheet-seen'))
+                else
+                  stat(seenVerb, seenText(p.lastSeen, now), key: const Key('repeater-sheet-seen')),
+                if (f != null) ...[
+                  stat('Battery', batteryWords(f, now: now), key: const Key('repeater-sheet-battery')),
+                  stat('Passed on, 24 h', trafficWords(f), key: const Key('repeater-sheet-traffic')),
+                  if (f.regionShare24h != null)
+                    stat('Share of region', ['${sharePercent(f.regionShare24h!)}%', if (rankText(f).isNotEmpty) rankText(f)].join(', '), key: const Key('repeater-sheet-share')),
+                  stat('Neighbors', [?neighbourWords(f, now: now).$1, if (neighbourWords(f, now: now).$2.isNotEmpty) neighbourWords(f, now: now).$2].join(', '), key: const Key('repeater-sheet-neighbours')),
+                ],
+              ]),
+            ),
             stat(
               'Distance from you',
               distance == null ? 'No GPS fix' : units.distance(distance),
@@ -187,7 +204,6 @@ class RepeaterSheet extends StatelessWidget {
               stat('Status', rosterStatusText(r.status), key: const Key('repeater-sheet-status')),
               if (r.snrMeanDb != null) stat('Average SNR (24 h)', '${formatSnrShort(r.snrMeanDb!)} dB'),
               if (r.adverts24h != null) stat('Adverts (24 h)', '${r.adverts24h}'),
-              if (r.neighbours != null) stat('Neighbors', '${r.neighbours}'),
               stat('Short ID', r.hashPrefix.toUpperCase() + (r.ambiguous ? ' (shared)' : '')),
             ],
             const SizedBox(height: Gap.s),

@@ -1,5 +1,6 @@
 // The claim flows, every branch, end to end over the real companion link and frame layouts with a fake radio, a fake
 // repeater and a fake server (test/support/claim_fakes.dart). Time is faked: a 15-minute window runs instantly.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -9,6 +10,7 @@ import 'package:meshsonar/core/claim_flow.dart';
 import 'package:meshsonar/core/node_claim.dart';
 import 'package:meshsonar/radio/companion_link.dart';
 import 'package:meshsonar/radio/protocol.dart';
+import 'package:meshsonar/radio/remote_request_queue.dart';
 
 import '../support/claim_fakes.dart';
 
@@ -201,6 +203,58 @@ void main() {
       final res = await r.claim(password: 'wrong');
       expect(res.outcome, ClaimOutcome.loginSilent);
       expect(r.server.claims, isEmpty);
+    });
+
+    test('nothing along the saved path: tried once more by flood, and that claims it', () async {
+      final r = await _Rig.make();
+      addTearDown(r.close);
+      r.rep.inRange = false;
+      final forgot = <String>[];
+      final f = RepeaterClaimFlow(
+          radio: r.link, client: r.server, driverKey: 'DRIVERKEY', store: r.store, now: r.clock.now, wait: r.clock.wait,
+          forgetRoute: (k) async {
+            forgot.add(k);
+            r.rep.inRange = true;
+          });
+      final res = await r.claim(f: f);
+      expect(forgot, [r.rep.keyHex]);
+      expect(res.outcome, ClaimOutcome.verified);
+    });
+
+    test('Try again after silence keeps the same challenge (the server gives five an hour), and a used one is not taken twice', () async {
+      final r = await _Rig.make();
+      addTearDown(r.close);
+      final unused = <String, ClaimChallenge>{};
+      RepeaterClaimFlow f() => RepeaterClaimFlow(
+          radio: r.link, client: r.server, driverKey: 'DRIVERKEY', store: r.store, now: r.clock.now, wait: r.clock.wait, unused: unused);
+      r.rep.inRange = false;
+      for (var i = 0; i < 3; i++) {
+        expect((await r.claim(f: f())).outcome, ClaimOutcome.loginSilent);
+      }
+      expect(r.server.startedKinds, hasLength(1));
+      r.rep.inRange = true;
+      expect((await r.claim(f: f())).outcome, ClaimOutcome.verified);
+      expect(r.server.startedKinds, hasLength(1));
+      expect(unused, isEmpty);
+    });
+
+    test('the login waits for a request that is already out: the radio has one place for both', () async {
+      final r = await _Rig.make();
+      addTearDown(r.close);
+      final q = RemoteRequestQueue();
+      addTearDown(q.close);
+      final other = Completer<void>();
+      final first = q.submit<void>(kind: RemoteKind.status, target: r.rep.keyHex, run: (_) => other.future);
+      final f = RepeaterClaimFlow(
+          radio: r.link, client: r.server, driverKey: 'DRIVERKEY', store: r.store, now: r.clock.now, wait: r.clock.wait,
+          oneAtATime: (k, job) => q.submit(kind: RemoteKind.login, target: k, run: (_) => job()));
+      final claim = r.claim(f: f);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(r.frames(Cmd.sendLogin), isEmpty);
+      other.complete();
+      await first;
+      expect((await claim).outcome, ClaimOutcome.verified);
+      expect(r.frames(Cmd.sendLogin), hasLength(1));
     });
 
     test('repeater out of range: the same "no answer"', () async {

@@ -38,6 +38,9 @@ abstract class ChatTabProvider {
   /// Unread messages (muted and system conversations excluded), shown as the badge on the Chat tab (D19).
   int get unreadMessages;
 
+  /// The radio whose chats are listed; null before one was ever connected.
+  String? get radioId => null;
+
   /// True when there are no conversations at all (the host then shows its own first-run empty state).
   bool get isEmpty;
 
@@ -101,6 +104,8 @@ class DebugFixtureChat implements ChatTabProvider {
   Listenable get changes => ChangeNotifier();
   @override
   int get unreadMessages => 2;
+  @override
+  String? get radioId => null;
   @override
   bool get isEmpty => false;
   @override

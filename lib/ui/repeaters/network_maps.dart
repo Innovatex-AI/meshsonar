@@ -13,6 +13,7 @@ import '../network/keep_loaded.dart';
 import '../network/nodes/node_links.dart';
 import '../network/nodes/node_routes.dart' show openNetworkNode;
 import '../network/nodes/node_ui.dart' show readableName;
+import '../network/nodes/repeater_facts_view.dart' show neighbourWords;
 import '../network/packets/packet_detail_screen.dart' show NetworkPacketScreen;
 import '../nodes/node_ref.dart' show nameHidesPosition;
 import '../region/region_common.dart' show groupInt;
@@ -127,11 +128,14 @@ class RepeaterMaps extends StatelessWidget {
     final la = hidden ? null : d.position?.lat ?? lat, lo = hidden ? null : d.position?.lon ?? lon;
     final links = nodeLinks(context, page, regionSlug: regionSlug);
     final all = page.paths ?? const <NodePathRow>[], rows = pathsThrough(all, d.key);
+    // The number the repeater's own page shows: linked in 7 days and seen in the last 2. The map holds the others too, so they are named.
+    final (count, countLine) = neighbourWords(const RepeaterFacts().withPage(page));
+    final number = int.tryParse((count ?? '').replaceAll(',', '')) != null;
     final placed = links.any((l) => l.onMap.point != null);
     final place = placeOnly(d.label, la, lo, d.key, tiles);
     return Column(key: const Key('repeater-maps'), crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
       if (showNeighbours) ...[
-        mapsTitle(context, !showPaths ? 'Neighbors on the map' : links.isEmpty ? 'Neighbors' : 'Neighbors (${groupInt(links.length)})', key: 'maps-neighbours'),
+        mapsTitle(context, !showPaths ? 'Neighbors on the map' : links.isEmpty || !number ? 'Neighbors' : 'Neighbors ($count)', key: 'maps-neighbours'),
         if (placed)
           NeighbourMap(
             name: d.label,
@@ -145,6 +149,7 @@ class RepeaterMaps extends StatelessWidget {
           ?place,
           mapsNote(context, links.isEmpty ? (page.neighbours == null && page.reach == null ? 'Its neighbors did not load. Open this page again in a moment.' : 'No neighbors heard yet.') : 'None of its neighbors has a known position.', key: 'maps-neighbours-none'),
         ],
+        if (showPaths && links.isNotEmpty && (!number || countLine.contains('not seen'))) mapsNote(context, number ? countLine : '${count ?? ''}. $countLine', key: 'maps-neighbours-unseen'),
       ],
       if (showPaths && pathsTitle)
         mapsTitle(context, rows.isEmpty ? 'Paths through' : 'Paths through (${groupInt(pathsThroughCount(all, d.key, matchedPaths: page.matchedPaths))})', key: 'maps-paths'),

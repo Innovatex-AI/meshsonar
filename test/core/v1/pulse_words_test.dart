@@ -19,6 +19,11 @@ void main() {
     expect(w.detail, 'Last heard ${at(DateTime.utc(2026, 12, 22, 20, 51, 32))}. It was heard in 150 of the 168 hours before. Other nodes in the region are still heard.');
   });
 
+  test('the end of a quiet repeater is that it was heard again', () {
+    expect(pulseEndWord(ev('repeater_silent', 'T', 'D', const {})), 'Heard again');
+    expect(pulseEndWord(ev('traffic_spike', 'T', 'D', const {})), 'Ended');
+  });
+
   test('traffic up and down', () {
     const d = '3661 transmissions (copies on distinct paths, relays included) of 518 distinct packets in the hour from 00:00 UTC against a usual 669 transmissions (median of the same hour over 14 days), mostly channel messages.';
     final hour = DateTime.utc(2026, 12, 23);
