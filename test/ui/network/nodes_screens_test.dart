@@ -433,7 +433,7 @@ void main() {
         client: MockClient((r) async => r.url.path == '/v1/nodes/$hilltop' ? json(jsonEncode(j)) : json('{"error":{"code":"not_found","message":"none","requestId":"r"}}', 404)));
     await t.pumpWidget(app(const NetworkNodeScreen(baseUrl: base, regionSlug: 'cmh', nodeKey: hilltop, mapTiles: false)));
     await settle(t);
-    expect(find.descendant(of: find.byKey(const Key('fact-neighbours')), matching: find.text('Not known yet')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('fact-neighbours')), matching: find.text('None now')), findsOneWidget); // the example was last heard more than 2 days ago
     for (final id in ['fact-share', 'fact-hours', 'fact-traffic-chart', 'fact-carries', 'fact-share-days']) {
       expect(find.byKey(Key(id)), findsNothing, reason: id);
     }

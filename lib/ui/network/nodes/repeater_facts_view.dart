@@ -14,6 +14,7 @@ import '../../../core/units.dart' show Units;
 import '../../../core/v1/insights_api.dart';
 import '../../../core/v1/nodes_api.dart';
 import '../../design/adaptive_tiles.dart' show largeAccessibilityText;
+import '../../my_repeaters/my_repeaters_common.dart' show hubUrlOf;
 import '../../region/region_common.dart' show groupInt;
 import '../../theme.dart';
 import '../packets/packet_ui.dart' show snrText;
@@ -47,7 +48,76 @@ String sharedIdText(RepeaterFacts f) => 'Its 1-byte Short ID is also used by ${f
   return n == null || out == null ? (n, null) : (math.max(0, n - out), out);
 }
 
+/// The neighbor count and the line under it, the same words everywhere. [heardAt]: when the repeater itself was last heard. One not heard
+/// for 2 days has no neighbors now; the count is then what it had before.
+(String?, String) neighbourWords(RepeaterFacts f, {DateTime? heardAt, DateTime? now}) {
+  final n = f.neighbours, at = heardAt ?? f.lastHeardAt;
+  if (at != null && (now ?? DateTime.now()).difference(at) > const Duration(hours: 48)) return ('None now', (n ?? 0) == 0 ? '' : '${groupInt(n!)} before it went quiet');
+  if (n == null) return (null, 'Not counted');
+  if (n == 0) return ('0', 'None seen in 7 days');
+  final (seen, unseen) = neighbourCounts(f);
+  return (
+    groupInt(seen!),
+    unseen == null
+        ? ''
+        : unseen == 0
+            ? 'All seen in the last 2 days'
+            : '${groupInt(unseen)} ${seen == 0 ? '' : 'more '}not seen in 2 days',
+  );
+}
+
 String rankText(RepeaterFacts f) => f.regionRank == null || f.regionRankOf == null ? '' : '${ordinal(f.regionRank!)} of ${groupInt(f.regionRankOf!)}';
+
+/// "3.90 V, 27 h ago", or "No reading".
+String batteryWords(RepeaterFacts f, {DateTime? now}) =>
+    f.batteryMv == null ? 'No reading' : ['${(f.batteryMv! / 1000).toStringAsFixed(2)} V', if (f.batteryAt != null) relativeTime(f.batteryAt, now: now)].join(', ');
+
+/// Asks the server once for the facts of [nodeKey] and builds with them; null until they are there, and when they do not come.
+class RepeaterFactsLoader extends StatefulWidget {
+  final String nodeKey;
+  final Widget Function(BuildContext context, RepeaterFacts? facts) builder;
+  const RepeaterFactsLoader({super.key, required this.nodeKey, required this.builder});
+
+  @override
+  State<RepeaterFactsLoader> createState() => _RepeaterFactsLoaderState();
+}
+
+class _RepeaterFactsLoaderState extends State<RepeaterFactsLoader> {
+  RepeaterFacts? _facts;
+  String? _asked;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    unawaited(_load());
+  }
+
+  @override
+  void didUpdateWidget(RepeaterFactsLoader old) {
+    super.didUpdateWidget(old);
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final key = widget.nodeKey.toLowerCase();
+    if (key == _asked) return;
+    _asked = key;
+    _facts = null;
+    if (key.length != 64) return;
+    final api = nodesApiFactory(hubUrlOf(context));
+    try {
+      final got = (await api.v1.get('nodes/$key/checkup', RepeaterFacts.fromJson)).data;
+      if (mounted && key == _asked) setState(() => _facts = got);
+    } catch (_) {
+      // Offline, or a repeater the network does not know: the card keeps what it has.
+    } finally {
+      api.close();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _facts);
+}
 
 // ---------------------------------------------------------------- tiles
 
@@ -142,18 +212,15 @@ class RepeaterFactTiles extends StatelessWidget {
             lines: [if (f.relayed7d != null) '${groupInt(f.relayed7d!)} ${f.relayed7d == 1 ? 'packet' : 'packets'} in 7 days'],
             chart: days.length < 2 || days.every((n) => n == 0) ? null : DayBars(days),
           );
-    final (seen, unseen) = neighbourCounts(f);
+    final (count, countLine) = neighbourWords(f, now: now);
     final neighbours = FactTile(
       key: const Key('fact-neighbours'),
       title: 'Neighbors',
-      value: seen == null ? 'Not known yet' : groupInt(seen),
-      missing: seen == null,
+      value: count ?? countLine,
+      missing: count == null,
       lines: [
-        if (f.neighbours == 0)
-          'None seen in 7 days'
-        else if (unseen != null)
-          unseen == 0 ? 'All seen in the last 2 days' : '${groupInt(unseen)} ${seen == 0 ? '' : 'more '}not seen in 2 days',
-        if (f.strongestName != null && (f.neighbours ?? 0) > 0) 'Strongest ${readableName(f.strongestName!)}${f.strongestSnrDb == null ? '' : ', ${snrText(f.strongestSnrDb)}'}',
+        if (count != null && countLine.isNotEmpty) countLine,
+        if (f.strongestName != null && (f.neighbours ?? 0) > 0 && count != 'None now') 'Strongest ${readableName(f.strongestName!)}${f.strongestSnrDb == null ? '' : ', ${snrText(f.strongestSnrDb)}'}',
       ],
     );
     final share = f.regionShare24h == null

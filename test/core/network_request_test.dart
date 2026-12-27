@@ -76,6 +76,29 @@ void main() {
       expect(networkHubSections.map((s) => s.label).toList(), ['Regions', 'Channel log', 'Analytics', 'Tools']);
     });
 
+    test('a link to what is open beside a website list, or on its map, is a link to that thing', () {
+      final k = 'fe' * 32;
+      for (final u in ['https://cmh.meshsonar.com/nodes?sel=$k', 'https://meshsonar.com/nodes?region=cmh&role=repeater&sel=$k', 'https://cmh.meshsonar.com/map?panel=repeater:$k&lat=40&lon=-83&z=9']) {
+        expect(p(u), NetworkRequest.node(k, region: 'cmh'), reason: u);
+      }
+      expect(p('https://meshsonar.com/nodes/$k?region=cmh'), NetworkRequest.node(k, region: 'cmh'), reason: 'the link Andy clicked');
+      expect(p('https://cmh.meshsonar.com/channels?ch=public')!.channelId, 'public');
+    });
+
+    test('a page the app cannot show as it was shared, and a link meant for the website, is left to the website', () {
+      for (final u in [
+        'https://cmh.meshsonar.com/nodes?q=hill',
+        'https://cmh.meshsonar.com/nodes?sel=fefd',
+        'https://cmh.meshsonar.com/nodes/fefd602b',
+        'https://cmh.meshsonar.com/map?lat=40&lon=-83&z=9',
+        'https://cmh.meshsonar.com/map?panel=cell:8b2a',
+        'https://cmh.meshsonar.com/observers/compare?a=x&b=y',
+        'https://meshsonar.com/nodes/${'fe' * 32}?region=cmh&web=1',
+      ]) {
+        expect(p(u), isNull, reason: u);
+      }
+    });
+
     test('the live map of one packet keeps the contract form /map?panel=live&packet=', () {
       final r = p('https://cmh.meshsonar.com/map?panel=live&packet=$hash&t=2026-11-20T10:00:00Z')!;
       expect(r, NetworkRequest.mapPacket(hash, region: 'cmh', at: DateTime.utc(2026, 11, 20, 10)));

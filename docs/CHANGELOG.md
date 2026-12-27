@@ -3,6 +3,26 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.29+168] — 2026-12-26 — One account on all your devices, links that open in the right place, Android tablets
+
+- Android: a Bluetooth connect that Android drops in the first moment is tried again by itself, up to three times. It showed "Couldn't connect" and wanted a second tap.
+- Tablets: the "Android may drop your radio" line and its buttons stand above the taskbar. They lay under it.
+- Chat: a message that fails stays in full above the text box. Its retry button made it taller and pushed it half under.
+- Tablets: after a change of radio the open chat of the other radio closes. It stayed beside the new radio's list, and writing there said "This channel was deleted".
+- Tablets and phones with a button bar: the last button of a sheet, such as "Ping again", no longer stands under the bar.
+- Contacts: a repeater's neighbor count is the one of its own page. It also counted the ones not seen for 2 days.
+- "What changed": a repeater that went quiet and is back says "Heard again" with the time. It said "Ended".
+- My repeaters: neighbors not seen for 2 days read "2 more not seen in 2 days", as on the repeater's page.
+- Map: a repeater's card says "Last ping heard" for the newest ping a driver got from it. "Last heard" stood beside a newer time on its own page.
+- A repeater not heard for 2 days shows "None now" for its neighbors, and how many it had before.
+- Map: a repeater's card shows its battery, packets passed on, share of the region and neighbors, the same figures as its page.
+- Clocks: "Not set, over 1 year off" for clocks nobody set. It said "No clock seen".
+- Drives: "1 ping" for one ping in the week's line.
+- Repeater page: "All seen in the last 2 days" stands only when every neighbor has a time.
+- Ping: a repeater that does not answer a wider search says that it answers only people who are logged in. It said what is true for a person's radio.
+- Links open where they belong: in the browser on a Mac, in the app on a phone, and always on the thing they name. A link clicked in the phone's browser stays in that browser.
+- Account: your radios, stars, muted repeaters, units and clock are the same on all your devices. Removing or claiming a radio on one shows on the others at once.
+
 ## [1.0.28+167] — 2026-12-26 — Repeater pages show facts
 
 - A repeater's page opens with five facts: battery, last heard and by which observer, packets passed on in 24 hours, neighbors, and its share of the region's traffic. Below them:

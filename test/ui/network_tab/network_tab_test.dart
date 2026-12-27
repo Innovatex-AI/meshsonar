@@ -22,6 +22,7 @@ import 'package:meshsonar/ui/network/channels/channels_section.dart';
 import 'package:meshsonar/ui/network/network_header.dart';
 import 'package:meshsonar/ui/network/network_sections.dart';
 import 'package:meshsonar/ui/network/network_share.dart';
+import 'package:meshsonar/ui/network/nodes/node_screen.dart';
 import 'package:meshsonar/ui/network/tools/tools_section.dart';
 import 'package:meshsonar/ui/network/packets/packet_detail_screen.dart';
 import 'package:meshsonar/ui/region/region_report_export_sheet.dart';
@@ -684,6 +685,24 @@ void main() {
       await tester.pageBack();
       await tester.pump(const Duration(milliseconds: 600));
       expect(find.byKey(const Key('network-packets-list')), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
+    });
+
+    testWidgets('a node link opens that node: with no region it is looked up in every region, and a region the app does not list is no obstacle', (tester) async {
+      useV1Fixtures();
+      final k = 'fe' * 32;
+      searchApiFactory = (b) => SearchApi(b, client: MockClient((r) async => http.Response(
+          '{"data":{"query":"$k","results":[{"kind":"node","match":"key","url":"https://bos.meshsonar.com/nodes/$k","region":"bos","node":{"key":"$k","name":"Hill","role":"repeater"}}],"truncated":{}},"meta":{"apiVersion":"1.0"}}',
+          200, headers: {'content-type': 'application/json'})));
+      addTearDown(() => searchApiFactory = (b) => SearchApi(b));
+      final h = await pumpNetwork(tester);
+      for (final (link, region) in [('https://meshsonar.com/nodes/$k', 'bos'), ('https://den.meshsonar.com/nodes/$k', 'den'), ('https://cmh.meshsonar.com/nodes?sel=$k', 'cmh')]) {
+        h.incomingLinks.add(Uri.parse(link));
+        await frames(tester);
+        final page = tester.widget<NetworkNodeScreen>(find.byType(NetworkNodeScreen));
+        expect((page.nodeKey, page.regionSlug), (k, region), reason: link);
+        await popPages(tester);
+      }
       await tester.pump(const Duration(seconds: 2));
     });
 

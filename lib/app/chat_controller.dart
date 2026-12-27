@@ -337,7 +337,10 @@ class ChatController extends ChangeNotifier {
       final m = e.message.toString();
       if (m.contains('empty')) return const SendAttempt.failed('Type a message first.');
       if (m.contains('unknown contact')) return const SendAttempt.failed('This contact is no longer on the radio. Add it again from Contacts.');
-      if (m.contains('unknown channel')) return const SendAttempt.failed('This channel was deleted.');
+      if (m.contains('unknown channel')) {
+        final there = store.channels.getById(int.tryParse(ConvKey.body(convKey)) ?? -1) != null;
+        return SendAttempt.failed(there ? 'This channel belongs to another radio. Connect that radio to write here.' : 'This channel was deleted.');
+      }
       return SendAttempt.failed('Could not send: $m');
     } catch (e) {
       debugPrint('chat: message not saved: $e');

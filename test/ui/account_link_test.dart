@@ -45,6 +45,24 @@ Future<LinkHarness> open(WidgetTester tester, {bool linked = false, bool key = t
 }
 
 void main() {
+  testWidgets('empty My radios on a phone that is not linked: linking brings the radios of another device', (tester) async {
+    useTallScreen(tester);
+    final h = LinkHarness()..approveKey();
+    await h.state.init();
+    await tester.pumpWidget(MeshSonarApp(state: h.state));
+    await tester.pump();
+    final nav = Navigator.of(tester.element(find.byType(Scaffold).first));
+    nav.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: LinkForMyRadios())));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('link-for-my-radios-button')), findsOneWidget);
+    nav.pop();
+    await tester.pumpAndSettle();
+    h.lc.linked = true;
+    nav.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: LinkForMyRadios())));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('link-for-my-radios')), findsNothing, reason: 'linked: nothing to say');
+  });
+
   testWidgets('a ready phone not on an account: says so and offers Link to my account', (tester) async {
     await open(tester);
     expect(tester.widget<Text>(find.byKey(const Key('account-status'))).data, 'Ready: drives upload as KD8XYZ');
@@ -77,12 +95,12 @@ void main() {
     expect(h.openedUrls.last.path, '/me/devices');
     expect(h.openedUrls.last.queryParameters['code'], startsWith('bbbbbbbb-1111-4111-8111-000000000001.'));
     expect(find.byKey(const Key('link-waiting')), findsOneWidget);
-    // Signed in on the website: Check now says Linked.
+    // Signed in on the website, here or in another device's browser: the open page says Linked by itself.
     h.lc.linked = true;
-    await tester.tap(find.byKey(const Key('link-check')));
+    await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('link-done')), findsOneWidget);
-    expect(find.text('This phone and its drives now show under My phones on meshsonar.com.'), findsOneWidget);
+    expect(find.text('Your radios, stars and drives are now the same here and on meshsonar.com.'), findsOneWidget);
   });
 
   testWidgets('Link to my account on a server without phone codes: says so, opens nothing', (tester) async {

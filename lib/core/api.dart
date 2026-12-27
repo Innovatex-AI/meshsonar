@@ -268,6 +268,9 @@ class SiteConfig {
   /// POST repeater-readings (meshcore-insights 0238).
   bool get repeaterReadings => capabilities.contains('repeaterReadings');
 
+  /// `GET/POST account-sync` (`capabilities.accountSync`, meshcore-insights 0300): stars and choices kept on the account.
+  bool get accountSync => capabilities.contains('accountSync');
+
   /// `GET network-repeaters?updated_since=` (`capabilities.networkRepeatersDelta`).
   bool get networkRepeatersDelta => capabilities.contains('networkRepeatersDelta');
 

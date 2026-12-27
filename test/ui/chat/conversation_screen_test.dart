@@ -445,6 +445,43 @@ void main() {
       expect(find.byKey(const Key('conv-jump')), findsNothing);
     });
 
+    testWidgets('a message that fails while it is the newest stays in full above the text box (real Android tablet, 12-26)', (tester) async {
+      setSize(tester);
+      kit.bob();
+      final key = ConvKey.dm(bobKey);
+      await kit.connect();
+      late ChatMessage m;
+      for (var i = 0; i < 30; i++) {
+        kit.clockMs += 1000;
+        m = kit.service.send(radioId: radioA, convKey: key, text: 'line $i');
+        kit.service.cancel(m.id);
+        kit.store.messages.update(m.id, state: MessageState.acked);
+      }
+      await open(tester, key);
+      await tester.pumpAndSettle();
+      final p = tester.state<ScrollableState>(find.descendant(of: find.byKey(const Key('conv-list')), matching: find.byType(Scrollable)).first).position;
+      expect(p.pixels, p.maxScrollExtent);
+      final before = p.maxScrollExtent;
+      kit.clockMs += 1000;
+      final last = kit.service.send(radioId: radioA, convKey: key, text: 'the last one');
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      // The keyboard is open and everything has settled: the radio gives up on a message long after it was sent.
+      tester.view.viewInsets = FakeViewPadding(bottom: 336 * tester.view.devicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 5));
+      final sent = p.maxScrollExtent;
+      expect(sent, greaterThan(before));
+      expect(p.pixels, sent);
+      kit.service.cancel(last.id);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byKey(Key('retry-${last.id}')), findsOneWidget);
+      expect(p.maxScrollExtent, greaterThan(sent), reason: 'the retry button makes the bubble taller');
+      expect(p.pixels, p.maxScrollExtent);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
     for (final keyboard in [false, true]) {
       testWidgets('a message written on the radio itself comes into view${keyboard ? ', keyboard open' : ''} (real iPhone, 12-26)', (tester) async {
         setSize(tester);

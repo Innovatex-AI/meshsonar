@@ -34,7 +34,10 @@ String websiteName(AppState s) {
 class AccountLinkState {
   final bool linked;
   final String driverId;
-  const AccountLinkState({required this.linked, required this.driverId});
+
+  /// The account's callsign, when it has one.
+  final String? account;
+  const AccountLinkState({required this.linked, required this.driverId, this.account});
 }
 
 /// The phone's link state, read from `driver-devices`; null when there is no key or the server could not say.
@@ -42,7 +45,7 @@ Future<AccountLinkState?> readAccountLink(AppState s) async {
   if (!s.hasKey) return null;
   try {
     final DriverDevices d = await s.loadDriverDevices();
-    return AccountLinkState(linked: d.linked, driverId: d.driver.id);
+    return AccountLinkState(linked: d.linked, driverId: d.driver.id, account: d.accountName);
   } catch (_) {
     return null;
   }
@@ -66,6 +69,98 @@ bool phoneKeyDead(AppState s) =>
       DriverKeyStatus.rejected || DriverKeyStatus.revoked || DriverKeyStatus.unknown => true,
       _ => false,
     };
+
+/// Keeps an open page the same as the other devices: reads the account's radios and stars when the page opens and every 20 seconds
+/// while it is the page in front.
+class FollowAccount extends StatefulWidget {
+  final Widget child;
+  const FollowAccount({super.key, required this.child});
+  static const every = Duration(seconds: 20);
+  @override
+  State<FollowAccount> createState() => _FollowAccountState();
+}
+
+class _FollowAccountState extends State<FollowAccount> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _read());
+    _timer = Timer.periodic(FollowAccount.every, (_) {
+      final front = WidgetsBinding.instance.lifecycleState;
+      if (front != null && front != AppLifecycleState.resumed) return;
+      if (mounted && (ModalRoute.of(context)?.isCurrent ?? true)) _read();
+    });
+  }
+
+  void _read() {
+    if (!mounted) return;
+    final s = AppScope.maybeOf(context);
+    if (s != null && s.hasKey) unawaited(s.refreshAccount());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+/// On an empty My radios or My repeaters: a phone that is not linked says that linking brings what another device has.
+/// Shows nothing on a linked phone, without a key, or when the server cannot be asked.
+class LinkForMyRadios extends StatefulWidget {
+  const LinkForMyRadios({super.key});
+  @override
+  State<LinkForMyRadios> createState() => _LinkForMyRadiosState();
+}
+
+class _LinkForMyRadiosState extends State<LinkForMyRadios> {
+  AccountLinkState? _link;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+  }
+
+  Future<void> _check() async {
+    if (!mounted) return;
+    final s = AppScope.maybeOf(context);
+    if (s == null) return;
+    final r = await readAccountLink(s);
+    if (!mounted || r == null) return;
+    if (r.linked && _link?.linked == false) unawaited(s.accountLinked());
+    setState(() => _link = r);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_link == null || _link!.linked) return const SizedBox.shrink();
+    return Padding(
+      key: const Key('link-for-my-radios'),
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('Have radios on another device? Link this ${deviceWordOf(context)} to your account and they show here.',
+            style: Theme.of(context).textTheme.bodyMedium),
+        const SizedBox(height: 8),
+        FilledButton.icon(
+          key: const Key('link-for-my-radios-button'),
+          style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+          onPressed: () async {
+            await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LinkAccountScreen(driverId: _link?.driverId)));
+            if (mounted) unawaited(_check());
+          },
+          icon: const Icon(Icons.link),
+          label: const Text('Link to my account'),
+        ),
+      ]),
+    );
+  }
+}
 
 class AccountCard extends StatefulWidget {
   const AccountCard({super.key});
@@ -162,6 +257,7 @@ class _AccountCardState extends State<AccountCard> with WidgetsBindingObserver {
     setState(() => _checking = true);
     final r = await readAccountLink(s);
     if (!mounted) return;
+    if (r?.linked == true && _link?.linked == false) unawaited(s.accountLinked());
     setState(() {
       _checking = false;
       if (r != null) _link = r;
@@ -175,7 +271,8 @@ class _AccountCardState extends State<AccountCard> with WidgetsBindingObserver {
     final st = s.settings;
     final muted = t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant);
     final linked = _link?.linked == true;
-    return Padding(
+    return FollowAccount(
+        child: Padding(
       key: const Key('account-card'),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -224,7 +321,7 @@ class _AccountCardState extends State<AccountCard> with WidgetsBindingObserver {
             Row(children: [
               Icon(Icons.check_circle, size: 18, color: MeshSonarColors.of(context).snrStrong),
               const SizedBox(width: 6),
-              Expanded(child: Text('Linked. This phone\'s drives show on the website.', key: const Key('account-linked'), style: t.textTheme.bodyMedium)),
+              Expanded(child: Text('Linked to your account${_link?.account == null ? '' : ' (${_link!.account})'}. Your radios and stars are the same on all your devices.', key: const Key('account-linked'), style: t.textTheme.bodyMedium)),
             ]),
             const SizedBox(height: 8),
             OutlinedButton.icon(
@@ -235,7 +332,7 @@ class _AccountCardState extends State<AccountCard> with WidgetsBindingObserver {
               label: Text('My phones on ${websiteName(s)}'),
             ),
           ] else ...[
-            Text('Optional. Link this phone to see and manage its drives on ${websiteName(s)}.', key: const Key('account-not-linked'), style: muted),
+            Text('Optional. Link this ${deviceWordOf(context)} to have the same radios, stars and drives on all your devices and on ${websiteName(s)}.', key: const Key('account-not-linked'), style: muted),
             const SizedBox(height: 10),
             FilledButton.icon(
               key: const Key('account-link'),
@@ -252,7 +349,7 @@ class _AccountCardState extends State<AccountCard> with WidgetsBindingObserver {
           ],
         ],
       ]),
-    );
+    ));
   }
 }
 
@@ -271,14 +368,26 @@ class _LinkAccountScreenState extends State<LinkAccountScreen> with WidgetsBindi
   bool _linked = false;
   String? _error;
 
+  /// Asks every few seconds while this page is open: the link may be finished on another device's browser. Stops with the code's 10 minutes.
+  Timer? _poll;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
   }
 
+  void _watch() {
+    _poll?.cancel();
+    _poll = Timer.periodic(const Duration(seconds: 5), (t) {
+      if (_linked || t.tick > 120) return t.cancel();
+      unawaited(_recheck());
+    });
+  }
+
   @override
   void dispose() {
+    _poll?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -289,8 +398,10 @@ class _LinkAccountScreenState extends State<LinkAccountScreen> with WidgetsBindi
   }
 
   Future<void> _recheck() async {
-    final r = await readAccountLink(AppScope.read(context));
-    if (!mounted || r == null) return;
+    final s = AppScope.read(context);
+    final r = await readAccountLink(s);
+    if (!mounted || r == null || _linked) return;
+    if (r.linked) unawaited(s.accountLinked());
     setState(() => _linked = r.linked);
     if (r.linked) showAppToast(context, 'Linked to your account', kind: AppToastKind.success);
   }
@@ -310,6 +421,7 @@ class _LinkAccountScreenState extends State<LinkAccountScreen> with WidgetsBindi
       _error = problem;
       if (problem == null) _sent = true;
     });
+    if (problem == null) _watch();
   }
 
   @override
@@ -332,7 +444,7 @@ class _LinkAccountScreenState extends State<LinkAccountScreen> with WidgetsBindi
                       const SizedBox(height: 12),
                       Text('Linked', textAlign: TextAlign.center, style: t.textTheme.headlineSmall),
                       const SizedBox(height: 8),
-                      Text('This phone and its drives now show under My phones on ${websiteName(s)}.', textAlign: TextAlign.center, style: muted),
+                      Text('Your radios, stars and drives are now the same here and on ${websiteName(s)}.', textAlign: TextAlign.center, style: muted),
                       const SizedBox(height: 20),
                       FilledButton(
                         key: const Key('link-done'),
@@ -345,8 +457,8 @@ class _LinkAccountScreenState extends State<LinkAccountScreen> with WidgetsBindi
                       Text('How it works', style: t.textTheme.titleMedium),
                       const SizedBox(height: 8),
                       _Step(n: 1, text: 'MeshSonar opens ${websiteName(s)}.'),
-                      const _Step(n: 2, text: 'Sign in with your email, Apple, Google, Discord or GitHub. New here? Signing in makes your account.'),
-                      const _Step(n: 3, text: 'This phone links by itself. Come back here and it says Linked.'),
+                      const _Step(n: 2, text: 'Sign in with your email, Apple, Google, Discord or GitHub. Have an account? Sign in the way you did before. New here? Signing in makes your account.'),
+                      _Step(n: 3, text: 'This ${deviceWordOf(context)} links by itself. Come back here and it says Linked.'),
                       const SizedBox(height: 16),
                       if (_error != null) ErrorBanner(_error!, key: const Key('link-error')),
                       if (!s.hasKey) ...[

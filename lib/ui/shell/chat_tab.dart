@@ -81,6 +81,9 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
   final _searchFocus = FocusNode();
   final _fixture = DebugFixtureChat();
   Widget? _pane;
+
+  /// The radio whose chat [_pane] shows. Another radio has its own chats: the pane closes when the radio changes.
+  String? _paneRadio;
   ShellController? _shell;
   int _seenReselect = 0;
 
@@ -208,12 +211,18 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
             }
             return _scrollView(context, p);
           }
+          if (_pane != null && _paneRadio != p.radioId) {
+            _pane = null;
+          }
           final selected = switch (_pane?.key) {
             ValueKey<String>(value: final v) when v.startsWith('pane-') => v.substring(5),
             _ => null,
           };
           return ConversationPaneScope(
-            show: (w) => setState(() => _pane = w),
+            show: (w) => setState(() {
+              _pane = w;
+              _paneRadio = p.radioId;
+            }),
             child: Row(
               children: [
                 SizedBox(width: sidebarWidth, child: _scrollView(context, p, selectedKey: selected)),

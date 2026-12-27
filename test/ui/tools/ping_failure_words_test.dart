@@ -12,6 +12,7 @@ void main() {
     expect(pingFailureBody(none(PingMethod.discovery), type: ContactType.companion), contains('shares telemetry'));
   });
   test('a repeater: not heard; a room: says when it answers', () {
+    expect(pingFailureBody(none(PingMethod.discovery), type: ContactType.repeater), endsWith('a repeater answers a wider search only from people who are logged in.'));
     expect(pingFailureBody(none(PingMethod.trace), type: ContactType.repeater), startsWith('Not heard.'));
     expect(pingFailureBody(none(PingMethod.trace), type: ContactType.room), contains('a room answers only'));
   });

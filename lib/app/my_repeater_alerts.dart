@@ -29,6 +29,10 @@ class MyRepeaterAlerts extends ChangeNotifier {
   /// The phone's notification permission word ([PushChannel.status]): tells "refused" from "Apple did not answer".
   final Future<String> Function() pushStatus;
 
+  /// Told of a mute or a quiet time chosen on this phone (not of [takeAccount]): both are kept on the account (lib/app/account_sync.dart).
+  void Function(String key, bool muted)? onMuted;
+  void Function(int min)? onQuietMin;
+
   /// Gets a driver key when the phone has none yet (AppState.ensureKey); true when there is one.
   final Future<bool> Function() ensureKey;
 
@@ -68,6 +72,7 @@ class MyRepeaterAlerts extends ChangeNotifier {
   String? get error => _error;
   DateTime? get syncedAt => _syncedAt;
   bool get supported => pushSupported();
+  Set<String> get muted => Set.unmodifiable(_muted);
   bool isMuted(String key) => _muted.contains(key.toLowerCase());
   bool watches(String key) => _enabled && !isMuted(key);
 
@@ -154,7 +159,7 @@ class MyRepeaterAlerts extends ChangeNotifier {
   Future<void> removeFromList(String key) async {
     await load();
     final k = key.toLowerCase();
-    _muted.remove(k);
+    if (_muted.remove(k)) onMuted?.call(k, false);
     if (_list.any((x) => x.key == k)) await setList([for (final x in _list) if (x.key != k) x]);
   }
 
@@ -191,14 +196,41 @@ class MyRepeaterAlerts extends ChangeNotifier {
   Future<void> setQuietMin(int min) async {
     if (!quietChoicesMin.contains(min) || min == _quietMin) return;
     _quietMin = min;
+    onQuietMin?.call(min);
     notifyListeners();
     await _save();
     if (_enabled) await sync();
   }
 
+  /// The account's mutes and quiet time, chosen on any device.
+  Future<void> takeAccount(Set<String> mutes, int? quietMin) async {
+    await load();
+    final quiet = quietMin != null && quietChoicesMin.contains(quietMin) ? quietMin : _quietMin;
+    if (setEquals(mutes, _muted) && quiet == _quietMin) return;
+    _muted
+      ..clear()
+      ..addAll(mutes);
+    _quietMin = quiet;
+    notifyListeners();
+    await _save();
+    if (_enabled) await sync();
+  }
+
+  /// Follows the account while My repeaters is closed: a repeater that is no longer starred or claimed ([keep]) leaves the list, one claimed on
+  /// another device ([claimed]) joins it.
+  Future<void> follow({required Set<String> keep, required List<WatchEntry> claimed}) async {
+    await load();
+    final have = {for (final e in _list) e.key};
+    await setList([
+      for (final e in _list) if (keep.contains(e.key)) e,
+      for (final e in claimed) if (!have.contains(e.key.toLowerCase())) e,
+    ]);
+  }
+
   Future<void> setMuted(String key, bool muted) async {
     final k = key.toLowerCase();
     if (muted ? !_muted.add(k) : !_muted.remove(k)) return;
+    onMuted?.call(k, muted);
     notifyListeners();
     await _save();
     if (_enabled) await sync();

@@ -166,4 +166,34 @@ void main() {
     expect(busy.enabled, isFalse);
     expect(busy.error, 'Too many changes. Try again later.');
   });
+
+  test('the account: its mutes and quiet time are taken over and sent on, without being told back; own changes are told', () async {
+    final a = make();
+    await a.setList([(key: k1, label: 'Hilltop'), (key: k2, label: 'Westside')]);
+    await a.setEnabled(true);
+    final told = <String>[];
+    a.onMuted = (k, m) => told.add('$k $m');
+    a.onQuietMin = (m) => told.add('$m');
+    await a.takeAccount({k2}, 720);
+    final b = jsonDecode(calls.last.body) as Map;
+    expect(b['quietMin'], 720);
+    expect([for (final r in b['repeaters'] as List) r['key']], [k1]);
+    expect(told, isEmpty);
+    final n = calls.length;
+    await a.takeAccount({k2}, 720);
+    expect(calls.length, n, reason: 'nothing changed, nothing sent');
+    await a.setMuted(k2, false);
+    await a.setQuietMin(60);
+    expect(told, ['$k2 false', '60']);
+  });
+
+  test('follows the account while closed: one removed on another device leaves, one claimed there joins, the last one too', () async {
+    final a = make();
+    await a.setList([(key: k1, label: 'Hilltop')]);
+    await a.setEnabled(true);
+    await a.follow(keep: {k2}, claimed: [(key: k2, label: 'Westside')]);
+    expect([for (final r in (jsonDecode(calls.last.body) as Map)['repeaters'] as List) r['key']], [k2]);
+    await a.follow(keep: {}, claimed: []);
+    expect((jsonDecode(calls.last.body) as Map)['repeaters'], isEmpty);
+  });
 }

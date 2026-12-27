@@ -5,6 +5,9 @@ import '../../radio/path_tools.dart' show meshId;
 import '../time_format.dart';
 import 'network_api.dart' show PulseEvent;
 
+/// What the end of [e] means: a repeater that went quiet was heard again.
+String pulseEndWord(PulseEvent e) => e.kind == 'repeater_silent' ? 'Heard again' : 'Ended';
+
 ({String title, String detail}) pulseWords(PulseEvent e, {DateTime? now}) {
   final v = e.evidence;
   int? n(String k) => v[k] is num ? (v[k] as num).round() : null;
