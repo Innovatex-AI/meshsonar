@@ -105,11 +105,14 @@ List<MapPackEntry> sortMapPacks(List<MapPackEntry> packs, {double? lat, double? 
 }
 
 /// The radio's firmware feed folder. [boardId] is the MeshSonar board id (Wi-Fi /info `board`, MS_FW_BOARD); without it
-/// the MeshCore board name from DEVICE_INFO decides (`Heltec V4 R8 TFT` -> R8, any other `Heltec V4...` -> V4).
+/// the MeshCore board name from DEVICE_INFO decides (`Heltec V4 R8 TFT` -> R8, any other `Heltec V4...` -> V4). Stock
+/// MeshCore gives the same names, so ask only for a radio whose version says MeshSonar (MeshSonarFw).
 String? msBoardSlug({String? boardId, String? boardName}) {
   final id = boardId?.trim().toLowerCase() ?? '';
   if (RegExp(r'^[a-z0-9_\-]+$').hasMatch(id)) return id.replaceAll('_', '-');
-  final n = boardName?.toLowerCase() ?? '';
+  final n = boardName?.trim().toLowerCase() ?? '';
+  if (n == 'lilygo t-deck') return 'lilygo-tdeck';
+  if (n == 'elecrow thinknode m9') return 'thinknode-m9';
   if (!n.contains('heltec') || !n.contains('v4')) return null;
   return RegExp(r'\br8\b').hasMatch(n) ? 'heltec-v4-r8-touch' : 'heltec-v4-touch';
 }
