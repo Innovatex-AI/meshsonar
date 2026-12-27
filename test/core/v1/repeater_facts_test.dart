@@ -60,6 +60,20 @@ void main() {
     expect((own.neighbours, own.neighboursNotSeen2d), (20, 2), reason: 'the server counts first');
   });
 
+  test('the strongest neighbor: the best average signal of those seen in the last 2 days, as the server picks it', () {
+    final now = DateTime.utc(2026, 12, 26, 22);
+    NeighbourRow n(String? name, double? snr, int hours) => NeighbourRow(node: PacketNode(key: '$name$snr', name: name), avgSnr: snr, lastAt: now.subtract(Duration(hours: hours)));
+    final page = NodePage(detail: NodeDetail(key: 'k'), neighbours: [n('Far', 9, 72), n(null, 8, 1), n('Near', 2, 1), n('Weak', -4, 1), n('Silent', null, 1)]);
+    final f = const RepeaterFacts().withPage(page, now: now);
+    expect((f.strongestName, f.strongestSnrDb), ('Near', 2.0));
+    final older = const RepeaterFacts(neighbours: 5).withPage(page, now: now);
+    expect((older.strongestName, older.strongestSnrDb), ('Near', 2.0), reason: 'a server that counts them but does not name one');
+    final own = const RepeaterFacts(neighbours: 5, neighboursNotSeen2d: 1, strongestName: 'SolarShed', strongestSnrDb: 5.5).withPage(page, now: now);
+    expect((own.strongestName, own.strongestSnrDb), ('SolarShed', 5.5), reason: 'the server comes first');
+    final none = const RepeaterFacts(neighbours: 5, neighboursNotSeen2d: 5).withPage(page, now: now);
+    expect((none.strongestName, none.strongestSnrDb), (null, null), reason: 'the server says nobody: nothing is filled in');
+  });
+
   test('hours: seven calendar days, not covered is null, silent is 0', () {
     final t0 = DateTime.utc(2026, 12, 20, 5);
     final days = heardDays([(t0, 3, 1), (t0.add(const Duration(hours: 2)), 70, 60), (t0.add(const Duration(days: 1)), 1, null)]);

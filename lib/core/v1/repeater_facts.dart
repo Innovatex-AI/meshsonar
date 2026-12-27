@@ -145,8 +145,9 @@ class RepeaterFacts {
     if (latest != null && (heard == null || !latest.lastAt!.isBefore(heard))) (heard, by) = (latest.lastAt, latest.observer.name);
     final rows = [for (final n in p.neighbours ?? const <NeighbourRow>[]) if (n.node != null) n];
     NeighbourRow? best;
+    // The same pick as the server's: the best average signal among the repeaters seen in the last 2 days.
     for (final n in rows) {
-      if (n.avgSnr != null && (best == null || n.avgSnr! > best.avgSnr!)) best = n;
+      if (n.avgSnr != null && n.node!.name != null && seenLately(n, now: now) && (best == null || n.avgSnr! > best.avgSnr!)) best = n;
     }
     final line = p.activity?.timeline ?? const <(DateTime, int, int?)>[];
     return RepeaterFacts(
@@ -158,8 +159,8 @@ class RepeaterFacts {
       relayed7d: relayed7d ?? (line.any((r) => r.$3 != null) ? line.fold<int>(0, (n, r) => n + (r.$3 ?? 0)) : null),
       neighbours: neighbours ?? (p.neighbours == null ? null : rows.length),
       neighboursNotSeen2d: neighbours != null ? neighboursNotSeen2d : rows.isEmpty || rows.any((n) => n.lastAt == null) ? null : rows.where((n) => !seenLately(n, now: now)).length,
-      strongestName: strongestName ?? best?.node?.name,
-      strongestSnrDb: strongestName == null ? best?.avgSnr : strongestSnrDb,
+      strongestName: neighboursNotSeen2d == null ? strongestName ?? best?.node?.name : strongestName,
+      strongestSnrDb: neighboursNotSeen2d == null && strongestName == null ? best?.avgSnr : strongestSnrDb,
       regionPackets24h: regionPackets24h,
       regionPackets7d: regionPackets7d,
       regionShare24h: regionShare24h,
