@@ -34,7 +34,7 @@ import '../region/region_common.dart' show groupInt;
 import '../repeaters/own_map.dart';
 import '../settings/account_card.dart' show FollowAccount, LinkForMyRadios;
 import 'my_repeaters_common.dart';
-import '../network/nodes/repeater_facts_view.dart' show DayBars, neighbourCounts, rankText, sharePercent;
+import '../network/nodes/repeater_facts_view.dart' show DayBars, neighbourWords, rankText, sharePercent;
 
 class MyRepeatersScreen extends StatefulWidget {
   /// Test seam for "heard 4 min ago".
@@ -427,12 +427,12 @@ class MyRepeaterTile extends StatelessWidget {
     final volts = own ? ck!.volts : (f.batteryMv == null ? null : f.batteryMv! / 1000);
     final factsNewer = f.lastHeardAt != null && (r.lastHeardAt == null || !f.lastHeardAt!.isBefore(r.lastHeardAt!));
     final heard = factsNewer ? f.lastHeardAt : r.lastHeardAt;
-    final (seen, unseen) = neighbourCounts(f);
+    final (count, countLine) = neighbourWords(f, heardAt: heard, now: now);
     final p24 = f.relayed24h ?? r.relays24h, p7 = f.relayed7d ?? r.relays7d;
     return [
       ('Battery', volts == null ? '' : '${volts.toStringAsFixed(2)} V', volts == null ? 'No reading' : ago(own ? ck!.at : f.batteryAt)),
       ('Last heard', ago(heard), heard == null ? 'Not heard yet' : f.hoursHeard7d == null || (f.hoursKnown7d ?? 0) == 0 ? '' : '${groupInt(f.hoursHeard7d!)} of ${groupInt(f.hoursKnown7d!)} hours'),
-      ('Neighbors', seen == null ? '' : groupInt(seen), seen == null ? 'Not known yet' : f.neighbours == 0 ? 'None seen in 7 days' : unseen == null ? '' : unseen == 0 ? 'All seen in 2 days' : '${groupInt(unseen)} ${seen == 0 ? '' : 'more '}not seen in 2 days'),
+      ('Neighbors', count ?? '', count == null && facts == null ? 'Not known yet' : countLine),
       if (f.trafficShared)
         ('Passed on, 24 h', '', 'Not counted, its Short ID is shared')
       else
