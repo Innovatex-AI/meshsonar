@@ -137,7 +137,7 @@ class MapStills {
     final rec = ui.PictureRecorder(), canvas = Canvas(rec)..scale(scale);
     canvas
       ..clipRect(Rect.fromLTWH(0, 0, v.w, v.h))
-      ..drawColor(basemapBackgroundColor(source, dark: dark) ?? (dark ? const Color(0xFF111111) : const Color(0xFFF2F2F2)), BlendMode.src);
+      ..drawColor(basemapBackgroundColor(source, dark: dark) ?? (dark ? MeshSonarColors.dark : MeshSonarColors.light).mapBackground, BlendMode.src);
     final side = 360 / n * v.k, factor = side / 256;
     final renderer = vtr.Renderer(theme: basemapTheme(source, dark: dark));
     for (final (i, (x, y)) in want.indexed) {
@@ -147,7 +147,7 @@ class MapStills {
         ..save()
         ..translate(v.w / 2 + (360 * x / n - 180 - v.cx) * v.k, v.h / 2 - (180 - 360 * y / n - v.cy) * v.k)
         ..scale(factor);
-      renderer.render(canvas, t, zoomScaleFactor: factor, zoom: math.max(zoom, tz.toDouble()), rotation: 0);
+      renderer.render(_WholeNames(canvas), t, zoomScaleFactor: factor, zoom: math.max(zoom, tz.toDouble()), rotation: 0);
       canvas.restore();
       await Future<void>.delayed(Duration.zero); // let the screen draw between tiles
     }
@@ -179,6 +179,45 @@ class MapStills {
       return null;
     }();
   }
+}
+
+/// Leaves out a name that would be cut off at the edge of the still or of its tile; everything else is drawn as it comes.
+class _WholeNames implements Canvas {
+  final Canvas _to;
+  _WholeNames(this._to);
+
+  @override
+  void drawParagraph(ui.Paragraph paragraph, Offset offset) {
+    final m = Matrix4.fromFloat64List(_to.getTransform());
+    final at = MatrixUtils.transformRect(m, offset & Size(paragraph.longestLine, paragraph.height));
+    final room = _to.getDestinationClipBounds().inflate(1);
+    if (at.left >= room.left && at.top >= room.top && at.right <= room.right && at.bottom <= room.bottom) _to.drawParagraph(paragraph, offset);
+  }
+
+  // What the tile renderer draws with.
+  @override
+  void save() => _to.save();
+  @override
+  void restore() => _to.restore();
+  @override
+  void translate(double dx, double dy) => _to.translate(dx, dy);
+  @override
+  void scale(double sx, [double? sy]) => _to.scale(sx, sy);
+  @override
+  void rotate(double radians) => _to.rotate(radians);
+  @override
+  void clipRect(Rect rect, {ui.ClipOp clipOp = ui.ClipOp.intersect, bool doAntiAlias = true}) => _to.clipRect(rect, clipOp: clipOp, doAntiAlias: doAntiAlias);
+  @override
+  void drawPath(Path path, Paint paint) => _to.drawPath(path, paint);
+  @override
+  void drawRect(Rect rect, Paint paint) => _to.drawRect(rect, paint);
+  @override
+  void drawImageRect(ui.Image image, Rect src, Rect dst, Paint paint) => _to.drawImageRect(image, src, dst, paint);
+  @override
+  void drawAtlas(ui.Image atlas, List<RSTransform> transforms, List<Rect> rects, List<Color>? colors, BlendMode? blendMode, Rect? cullRect, Paint paint) =>
+      _to.drawAtlas(atlas, transforms, rects, colors, blendMode, cullRect, paint);
+  @override
+  dynamic noSuchMethod(Invocation call) => super.noSuchMethod(call);
 }
 
 /// [StillOf] for the shared picture ([dark] or not) and, as JPEG, for the PDF.

@@ -54,9 +54,9 @@ class ReportFmt {
   String dist(double? m) => m == null
       ? none
       : m < 160
-          ? (units.distanceImperial ? '${(m / 0.3048 / 10).round() * 10} ft' : '${(m / 5).round() * 5} m')
+          ? (units.distanceImperial ? '${(metresToFeet(m) / 10).round() * 10} ft' : '${(m / 5).round() * 5} m')
           : '${far(m)} $unit';
-  String short(double m) => units.distanceImperial ? '${intText(m / 0.3048)} ft' : '${intText(m)} m';
+  String short(double m) => units.distanceImperial ? '${intText(metresToFeet(m))} ft' : '${intText(m)} m';
   double speed(double mps) => units.speedValue(mps);
   double height(double m) => units.heightValue(m);
   String speedText(double? mps) => mps == null ? none : '${speed(mps).round()} $speedUnit';

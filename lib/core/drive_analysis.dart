@@ -18,6 +18,7 @@ import 'heard.dart';
 import 'model.dart';
 import 'privacy_zones.dart';
 import 'signal_scale.dart';
+import 'units.dart' show mileMarksM;
 
 /// Below this the car counts as stopped, m/s.
 const double stoppedBelowMps = 1;
@@ -251,7 +252,7 @@ class DriveAnalysis {
     DateTime? from,
     DateTime? to,
     String? onlyRepeater,
-    List<double> distanceEdgesM = const [0, 1609.344, 3218.688, 4828.032, 8046.72],
+    List<double> distanceEdgesM = mileMarksM,
     List<double> speedEdgesMps = const [0, 1, 6.7056, 13.4112, 20.1168],
     bool checksIncomplete = false,
   }) {

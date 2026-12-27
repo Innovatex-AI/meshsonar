@@ -547,11 +547,10 @@ Iterable<Echo> heardAt(DrivePing p) => [
 
 /// Group edges in round numbers of the person's units; the distance groups grow with the farthest reply.
 ({List<double> distance, List<double> speed}) groupEdges(Units u, double farthestM) {
-  const mph = 0.44704, kmh = 1 / 3.6;
   final unit = u.metresPerLongUnit, step = const [1, 2, 5, 10, 20, 50, 100].firstWhere((s) => farthestM <= 5 * s * unit, orElse: () => 100);
   return (
     distance: [for (final x in const [0, 1, 2, 3, 5]) x * step * unit],
-    speed: u.speedImperial ? const [0, 1, 15 * mph, 30 * mph, 45 * mph] : const [0, 1, 25 * kmh, 50 * kmh, 75 * kmh],
+    speed: [0, 1, for (final v in u.speedImperial ? const [15, 30, 45] : const [25, 50, 75]) u.speedToMps(v)],
   );
 }
 
