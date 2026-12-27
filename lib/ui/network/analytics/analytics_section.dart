@@ -44,6 +44,7 @@ const List<AnalyticsTab> analyticsTabs = [
   AnalyticsTab('topology', 'Key repeaters', 'Which repeaters carry the traffic, and which ones the mesh depends on'),
   AnalyticsTab('neighbor-graph', 'Who hears whom', 'Repeaters that hear each other, as a drawing'),
   AnalyticsTab('route-patterns', 'Common paths', 'The paths packets take most, hop by hop'),
+  AnalyticsTab('across', 'Across regions', 'Links that cross a region line, and the regions on both sides'),
   AnalyticsTab('distance', 'Distance', 'How far links reach, and the longest ones'),
   AnalyticsTab('repeater-metrics', 'Repeaters compared', 'What to fix first, then every repeater side by side'),
   AnalyticsTab('rf-health', 'Noise and airtime', 'Noise floor, battery and airtime at each observer'),
@@ -74,7 +75,7 @@ const List<(String header, List<String> slugs)> analyticsGroups = [
   ('Yours', [analyticsMyRepeatersSlug, analyticsMyMessagesSlug]),
   // The website's tabs and their order (src/components/analyzer/analytics/tabs.ts); the names are the same on both.
   ('Signal and channels', ['rf-signal', 'channels']),
-  ('Links', ['topology', 'neighbor-graph', 'route-patterns', 'distance']),
+  ('Links', ['topology', 'neighbor-graph', 'route-patterns', 'across', 'distance']),
   ('Repeaters', ['repeater-metrics', 'rf-health', 'clock-health']),
   ('Short IDs', ['hash-stats', 'hash-issues']),
   ('Nodes', ['nodes', 'scopes']),
