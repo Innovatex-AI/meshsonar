@@ -411,7 +411,11 @@ class V1Client {
     final err = V1Error.tryParse(res.statusCode, body, headers: res.headers);
     if (err != null) {
       _markLive();
-      throw err;
+      // Only the packet pages have a window and a filter, which the server's sentence asks to change.
+      final choices = url.pathSegments.any((p) => p == 'packets');
+      throw err.code == 'query_timeout' && !choices
+          ? V1Error(status: err.status, code: err.code, message: 'The server took too long to answer. Try again in a minute.', retryAfter: err.retryAfter, requestId: err.requestId)
+          : err;
     }
     // No v1 error body: an old server that has no such route (404/405/501), or a plain failure.
     if (res.statusCode == 404 || res.statusCode == 405 || res.statusCode == 501) throw _noV1(url, res.statusCode);

@@ -6,6 +6,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 ## [1.0.33+172] — 2026-12-27 — Drives of the whole account on every device
 
 - Drives: Your progress counts the week of the whole account, the same on every device, and one line opens the drives that are not stored on this one. A tablet showed its own single drive as if there were no others.
+- When the server is slow, a page without a window or a filter says so in plain words. It asked to narrow a window that is not there.
 
 ## [1.0.32+171] — 2026-12-27 — Small faults found on the real devices
 
