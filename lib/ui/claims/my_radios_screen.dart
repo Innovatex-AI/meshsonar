@@ -26,6 +26,7 @@ import 'claim_proof_label.dart';
 import 'claim_repeater_screen.dart';
 import 'claim_repeaters_screen.dart';
 import 'claim_widgets.dart';
+import 'manage_spot.dart';
 import '../design/app_surfaces.dart';
 import '../design/adaptive_tiles.dart';
 
@@ -615,6 +616,8 @@ class _EditRadioSheetState extends State<EditRadioSheet> {
             const SizedBox(height: Gap.s),
             if (isManagedRepeater(widget.claim)) ...[
               Text('On the map', style: t.textTheme.titleSmall),
+              if (_shown && widget.claim.positionPublic != false && widget.claim.offMap == null)
+                ManageSpot(pubkey: widget.claim.pubkey, name: widget.claim.label, role: widget.claim.nodeType == ClaimNodeType.room ? 'room' : 'repeater'),
               RadioGroup<bool>(
                 groupValue: _shown,
                 onChanged: (v) => setState(() => _shown = v ?? _shown),
