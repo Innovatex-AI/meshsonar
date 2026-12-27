@@ -14,6 +14,7 @@ import '../../core/v1/search_api.dart';
 import '../app.dart';
 import '../design/app_surfaces.dart' show showAppSheet;
 import '../design/adaptive_tiles.dart';
+import 'other_regions.dart';
 
 /// A full-width search field: a tap opens the search sheet with the keyboard up. The region header uses its search
 /// icon instead (build 71); this field is the global search of "All regions" ([region] null, [hubUrl] the hub).
@@ -281,12 +282,12 @@ class _NetworkSearchSheetState extends State<NetworkSearchSheet> {
             key: const Key('network-search-empty'),
             padding: const EdgeInsets.only(top: 24),
             child: Column(children: [
-              Text('Nothing matches "${r.query}".', textAlign: TextAlign.center, style: t.textTheme.bodyLarge),
+              Text(widget.region == null ? 'Nothing matches "${r.query}".' : 'Nothing in ${widget.region!.name} matches "${r.query}".', textAlign: TextAlign.center, style: t.textTheme.bodyLarge),
               const SizedBox(height: 4),
               Text(
                   widget.region == null
                       ? 'Check the spelling, or try fewer letters.'
-                      : 'Check the spelling, or try fewer letters. This searches ${widget.region!.name} only: pick All regions to search everywhere.',
+                      : 'Check the spelling, or try fewer letters.',
                   textAlign: TextAlign.center,
                   style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
             ]),
@@ -321,10 +322,20 @@ class _NetworkSearchSheetState extends State<NetworkSearchSheet> {
             leading: Icon(_icon(h.kind)),
             title: Text(h.title, maxLines: 2, overflow: TextOverflow.ellipsis),
             // Every row says what it is ("Node", "Region"), then the detail the search gave.
-            subtitle: Text([_kindWord(h.kind), if (h.subtitle != null && h.subtitle!.trim().isNotEmpty) h.subtitle!].join(' · '), maxLines: 2, overflow: TextOverflow.ellipsis),
+            // Over every region it also says where that is.
+            subtitle: Text([_kindWord(h.kind), if (widget.region == null && h.kind != SearchKind.region && h.region != null) regionNameOf(context, h.region!), if (h.subtitle != null && h.subtitle!.trim().isNotEmpty) h.subtitle!].join(' · '),
+                maxLines: 2, overflow: TextOverflow.ellipsis),
             trailing: h.request == null ? null : const Icon(Icons.chevron_right),
             enabled: h.request != null,
             onTap: h.request == null ? null : () => Navigator.of(context).pop(h),
+          ),
+        if (r != null && widget.region != null)
+          OtherRegionHits(
+            regionUrl: widget.region!.url,
+            regionSlug: widget.region!.slug,
+            query: r.query,
+            alone: r.hits.isEmpty,
+            onOpen: (h) => Navigator.of(context).pop(h),
           ),
       ],
     );

@@ -223,7 +223,7 @@ class SearchApi {
 
   /// `/v1/search` for [query] (2 to 64 characters), else [localSearch] over [local]. Throws [V1Error] only for a
   /// server answer that is an error other than "offline" (bad_param, rate_limited).
-  Future<SearchRead> search(String query, {LocalSearchIndex local = LocalSearchIndex.empty, int perKind = 5}) async {
+  Future<SearchRead> search(String query, {LocalSearchIndex local = LocalSearchIndex.empty, int perKind = 5, String? kinds}) async {
     final q = query.trim();
     if (q.length < 2) return SearchRead(query: q, hits: const []);
     final qq = q.length > 64 ? q.substring(0, 64) : q;
@@ -237,7 +237,7 @@ class SearchApi {
               if (e.value == true && e.key is String) searchKindOf(e.key as String)
         };
         return SearchRead(query: qq, hits: hits, truncated: tr);
-      }, query: {'q': qq, 'perKind': '$perKind'});
+      }, query: {'q': qq, 'perKind': '$perKind', 'kinds': ?kinds});
       // A stored copy (offline) is still the server's answer for this query.
       return env.data;
     } on V1NotLive {
@@ -249,6 +249,32 @@ class SearchApi {
   }
 
   void close() => v1.close();
+}
+
+/// The address that knows every region, from a region's own (`https://cmh.meshsonar.com` gives `https://meshsonar.com`);
+/// null for an address that is no region's (a test server, an IP address).
+String? everyRegionUrl(String regionUrl) {
+  final u = Uri.tryParse(regionUrl);
+  final parts = u?.host.split('.') ?? const <String>[];
+  if (u == null || parts.length != 3 || parts.any((p) => p.isEmpty)) return null;
+  return u.replace(host: parts.skip(1).join('.'), path: '').toString();
+}
+
+/// The nodes that match [query] and belong to another region than [region]. A repeater near a border is filed under one
+/// region only, and people look for it in the next one. Null when it could not be asked (offline, an error).
+Future<List<SearchHit>?> searchOtherRegions(String regionUrl, String query, {required String region}) async {
+  final base = everyRegionUrl(regionUrl);
+  if (base == null || query.trim().length < 2) return null;
+  final api = searchApiFactory(base);
+  try {
+    final r = await api.search(query, kinds: 'node', perKind: 20);
+    if (r.local) return null;
+    return [for (final h in r.hits) if (h.kind == SearchKind.node && h.region != null && h.region != region && h.request != null) h];
+  } on V1Error {
+    return null;
+  } finally {
+    api.close();
+  }
 }
 
 /// Tests replace this to inject a fake HTTP client.
