@@ -3,7 +3,7 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [1.0.29+168] — 2026-12-26 — Found on a real Android tablet
+## [1.0.29+168] — 2026-12-26 — Android tablets, links that open in the right place
 
 - Android: a Bluetooth connect that Android drops in the first moment is tried again by itself, up to three times. It showed "Couldn't connect" and wanted a second tap.
 - Tablets: the "Android may drop your radio" line and its buttons stand above the taskbar. They lay under it.
@@ -13,6 +13,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - Drives: "1 ping" for one ping in the week's line.
 - Repeater page: "All seen in the last 2 days" stands only when every neighbor has a time.
 - Ping: a repeater that does not answer a wider search says that it answers only people who are logged in. It said what is true for a person's radio.
+- Links open where they belong: in the browser on a Mac, in the app on a phone, and always on the thing they name. A link clicked in the phone's browser stays in that browser.
 
 ## [1.0.28+167] — 2026-12-26 — Repeater pages show facts
 
