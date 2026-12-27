@@ -3,6 +3,11 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.31+170] — 2026-12-27 — Manage your repeater
+
+- Manage a repeater you claimed, from My radios or from the bar of its page: show it on the map where the repeater says it is, or hide its position.
+- A repeater that is gone: Take down leaves maps, lists and search. It returns if it is heard again, or with Put back.
+
 ## [1.0.30+169] — 2026-12-27 — A new drive report, search across regions, phones by model
 
 - Drive report, new from the ground up: answered pings, signal, distance, noise, speed and elevation as charts on one timeline, with the map colored by the one you pick.
