@@ -339,6 +339,10 @@ void main() {
       expect(msBoardSlug(boardId: 'heltec_v4_r8_touch'), 'heltec-v4-r8-touch');
       expect(msBoardSlug(boardName: 'Heltec V4 R8 TFT'), 'heltec-v4-r8-touch');
       expect(msBoardSlug(boardName: 'Heltec V4.3 TFT'), 'heltec-v4-touch');
+      expect(msBoardSlug(boardId: 'lilygo_tdeck'), 'lilygo-tdeck');
+      expect(msBoardSlug(boardName: 'LilyGo T-Deck'), 'lilygo-tdeck');
+      expect(msBoardSlug(boardName: 'Elecrow ThinkNode M9'), 'thinknode-m9');
+      expect(msBoardSlug(boardName: 'LilyGo T-Deck Pro'), isNull);
       expect(msBoardSlug(boardName: 'RAK 4631'), isNull);
       expect(msFirmwareFeedUrl('heltec-v4-touch').toString(), 'https://meshsonar.com/firmware/heltec-v4-touch/stable.json');
     });
