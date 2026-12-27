@@ -288,7 +288,7 @@ Files: profile `lib/core/power_profile.dart` (`PowerSettings`, `PowerProfile`, `
 
 - **Rules.** The observer is never switched off by a mode, only how often it uploads; the radio's own message alert stays instant in every mode; a drive ended by "End a drive left open" is saved, never deleted.
 - **Diagnostics > Power counters** (`diagnostics-power-counters`, information row with Refresh): since the app started, GPS minutes by accuracy, screen-on, compass, map frames, radio commands, radio message checks, internet requests and timer wake-ups, each with a per-hour rate (no rate under one minute). Stays on the phone.
-- **Drive report battery line** (`report-battery-line`, under the hero): "Battery: 82% → 61% (−21% in 1 h 40 min, −12.6%/h), mode Balanced" from the Phone battery samples (first to last); no per-hour rate under 10 minutes; hidden with fewer than 2 samples (category off or a very short drive). The mode is the one in force at drive start (Saver while Low Power Mode overrode), recorded locally in `sessions/<id>/power_mode.txt` (never uploaded or exported; drives before build 70 have no mode). The same line is in the text and PDF exports when it has loaded.
+- **Drive report**: "Phone battery 25% to 40%" under Radio, phone and weather, from the Phone battery samples; left out without samples.
 
 ## Chat (Chats tab, 1.0.22 messaging plan r2)
 
@@ -879,58 +879,46 @@ Stats definitions (`DriveStats.of`):
 
 ## Drive report
 
-(`ui/report/*`, maths in `core/drive_report.dart` + `core/drive_report_rf.dart`) Opened from the Drive screen card
-after Stop, from drive detail ("Report") and from the drive card menu. It's computed once per open. **Export**
-(app bar menu `report-export`: `report-export-text`, `report-export-csv`, `report-export-pdf`; buttons
-`report-share-button`, `report-csv-button`) shares a plain-text summary (`.txt`, in the person's units and saying
-which), ONE CSV file (`core/drive_report_export.dart`: first column `table` = `pings`, `cells`, `repeaters`,
-`snr-by-distance`, `heard-by-speed`; SI units in the column names, UTC ISO times; the menu says "Contains your exact
-track") or a **PDF** (`core/drive_report_pdf.dart`: summary, SNR / noise floor charts drawn as vector graphics with
-their numbers in words, distance and speed bars, TX power, GPS, the repeaters table and the grid-cells table; the menu
-says "Contains where you drove (grid cells)"; units as set, phone local time with the zone named; Barlow embedded,
-characters it lacks shown as "?" and said in the footer). PDF and CSV are disabled for a drive with no pings.
+Files: `core/report/*` (figures, words, charts, map scenes, picture, PDF, spreadsheet; pure Dart), `core/drive_analysis.dart`
+(the measurements), `app/drive_report_loader.dart`, `ui/report/*`. Opened from the Drive card after Stop, a drive's page and
+menu, and a drive that is only on the server. The website draws the same report from the same rules
+(`src/components/me/drive-report/` and `drive-analysis.ts` in meshcore-insights): change both, in the same words.
 
-Build 77 (round 5 section 6): the report's headline is the drive's verdict (Good / Patchy / Poor / Nothing answered /
-Listen-only), distance joins the stat row, the radio charts fold into one-line "Radio details" readings that open their
-chart, and colour has one meaning: percent heard is its own teal scale (0 % is the neutral No reply), distance bars take
-the colour of their own signal, the noise line is neutral and turns to the warning colour only when the noise is high;
-the PDF matches and is in UTC. Before build 77: sections: **hero** (distance in km and mi, date, duration, antenna; grids mapped, % pings heard, repeaters),
-**highlights**, a **grid map** of cells coloured by heard % (red = 0%, then blue → teal → green), with new cells
-outlined and heard repeaters with known positions marked. Then **the drive** numbers, **signal over the drive** (SNR
-chart and heard strip), **noise floor** (line with the -100 dBm interference line; "Your radio did not report a noise
-floor for this drive." when there is none), **reply strength** (strongest reply RSSI per ping), **transmit power** (one
-line, or its change points), **how echoes came back** (hops), **signal by distance** (mean direct-link SNR per band),
-**heard by speed**, **GPS accuracy** (median, 90%, fixes worse than 50 m), the **repeater leaderboard** (`NEW`,
-`not on CMAT` tags) and **best / dead spot**. Every chart is a `ChartFrame` (`ui/charts/`): a Chart / Table switch and
-a semantics label carrying the numbers; times are the phone's local time; distances and speeds follow Settings > Units.
+**Where the data comes from** (`report_source.dart`). The phone's own record has every ping and works offline. The server's
+answer, when there is one, adds repeater names and places, weather, new map cells and the routes of the floods. Its names
+are used first, so app and website show the same.
 
-Metric definitions (`DriveReport.compute`):
+**Pages.** The overview: six tiles, the map (colored by signal, replies, noise, speed or elevation), one timeline with signal,
+noise floor, speed and elevation, then signal, both ways, distance and speed, ping types, routes, a map per repeater, the
+repeater list, and radio, phone and weather. A repeater, the ping types and the routes each have their own page. A line in a
+repeater's map runs from the repeater to every hexagon where it was heard; the color is the median signal there.
 
-| Metric | Definition |
+**Customize** picks the sections, what to compare with (last drive, last ten, nothing) and the part of the drive to show.
+It is kept on the phone (`report_choices.dart`).
+
+**Share** makes a picture for texts, a PDF (a map for each repeater, a page for each, or the list only) or a spreadsheet, and
+hands over the drive file for uploading it again. The first and last 500 m are hidden unless the person turns that off, and
+privacy zones always are. A hidden place gives no position, hexagon, distance, elevation or single reading, in any of the
+three; totals still count it. The drive file has the exact track and says so.
+
+| Word or figure | Definition |
 |---|---|
-| Grid cell | Same as CMAT: `(floor(lat / 0.002), floor(lon / 0.0025))`, ≈ 220 m × 210 m in central Ohio. **tx pings only.** |
-| Grids mapped / with coverage | Distinct cells with ≥ 1 tx ping / with ≥ 1 heard tx ping |
-| New grids | Cells no earlier drive on this phone pinged in. "Earlier" means drives that started before this one. |
-| Heard % | Heard tx pings ÷ tx pings |
-| Distance | Ping-to-ping haversine sum (as above) |
-| Avg speed | Distance ÷ (last ping time − first ping time) |
-| Top speed | Highest GPS-reported `speed_mps`. With none reported, the fastest ping-to-ping segment at least 5 s long, ignoring jumps > 70 m/s. |
-| Best SNR | Highest per-ping best SNR |
-| Cell best SNR | Highest per-ping best SNR in the cell. This uses **all** echoes; CMAT's map uses direct echoes only. |
-| Repeater times heard | Pings on which it was heard (echo or neighbour), once per ping |
-| Repeater farthest | Greatest distance from a ping position at which it was heard (known positions only) |
-| New repeater | Id not heard on any earlier drive. Prefixes of different lengths match each other. |
-| Not on CMAT | Not resolved from CMAT's repeater list. Only flagged when that list is loaded. |
-| Hops | Echo counts: direct (1), 2, 3+ (and unknown) |
-| Best spot | Heard cell with the highest best SNR, then highest heard % |
-| Dead spot | Cell with unanswered pings and the lowest heard %, then the most unanswered |
-| Highlights | First drive ("every grid is new"), or N new grids; new repeaters (if there are earlier drives); farthest repeater; repeaters not on CMAT |
-| Noise floor | `noise_floor_dbm` of every ping (tx and rx) that carried one; median, range |
-| Reply RSSI | Per tx ping, the strongest `rssi_dbm` of its echoes or the neighbour reply |
-| TX power | `tx_dbm` change points (first value, then each change) |
-| Signal by distance | Direct links only (echo hops = 1, or a neighbour reply's local SNR) from repeaters with a known position, in the server's repeater-reach bands 0-1, 1-2, 2-5, 5-10, 10-20, 20+ km (an edge belongs to the band above). Multi-hop echoes are left out: their SNR is the last hop's, not the named repeater's. |
-| Heard by speed | Tx pings with a speed, bands 0-5, 5-15, 15-25, 25+ m/s; heard ÷ pings |
-| GPS accuracy | `gps_accuracy_m` of every ping: median, nearest-rank 90th percentile, count above 50 m |
+| Flood | A ping on `#wardriving` that repeaters pass on |
+| Nearby check | A zero-hop discovery; one nobody answered counts as sent |
+| Overheard | A packet the phone heard that was no reply. One reading per repeater every 25 m or 30 s, the best one, so it has no answered rate |
+| Pings answered | Floods and nearby checks with a reply, of all sent |
+| Signal | Median of the best direct SNR of each answered ping. A reply through another repeater counts as an answer, but its SNR is that repeater's and is never used |
+| Both ways | Nearby checks only: they measure the SNR at both ends |
+| Repeaters | Those whose ID fits one known repeater. The others are counted as "more by short ID only", never guessed |
+| Farthest | Longest distance to a repeater heard direct with a known place |
+| Hexagon | H3 resolution 9, about 0.2 miles across, with the median SNR of its direct readings |
+| New map cells | From the server, for drives it has |
+| Moving time | Time between pings with the car moving; a gap of more than 5 minutes is not counted |
+| Reached an observer / Repeated nearby / No repeat recorded | The farthest a flood got, from what the observers, the phone and the radio received. The driver's own phone and a radio riding along are not observers |
+| Different routes | Distinct orders of repeaters over all floods |
+
+Drives from before December 19, 2026 did not keep the checks nobody answered. The report says so, and such drives are not used
+for a comparison, because their share would look better than it was. A figure that is not known reads "–".
 
 ## Settings (Settings tab)
 
@@ -1273,8 +1261,8 @@ meshsonar-infra planning `stream-7-data-collection.md`.
 - **Radio chip temperature**: the companion's "self" telemetry (CMD_SEND_TELEMETRY_REQ with 3 reserved bytes, answered
   by PUSH_CODE_TELEMETRY_RESPONSE with CayenneLPP), channel-1 LPP_TEMPERATURE = the board's MCU temperature (ESP32 and
   nRF52 boards; others send none). Read once a minute with the other radio stats (`mcu_temp_c`); everything else in
-  that answer (environment sensors, the board's GPS position) is skipped and never stored. The drive report charts it
-  (°C / °F) and shows noise floor and SNR by 5-degree band.
+  that answer (environment sensors, the board's GPS position) is skipped and never stored. The drive report shows its
+  range (°C / °F).
 - **Privacy manifest and App Store answers** (`ios/Runner/PrivacyInfo.xcprivacy`, `Info.plist`): the manifest lists
   exactly what the categories collect and nothing else. Precise Location = drive positions plus altitude and course
   (motion); Other Data = packet headers and barometer pressure; Performance Data = phone battery; Other Diagnostic Data =
@@ -1312,35 +1300,15 @@ meshsonar-infra planning `stream-7-data-collection.md`.
   `category=all`, and the packet headers), with the server's counts; the hourly limit (429: "try again in an
   hour"), an unknown key, no key, no connection and an older server (button disabled, with the reason) are all said in
   words. A separate action, never the default, deletes the context saved on this phone. The drives stay.
-- **Weather** (the switch plus the drive report block below): the Weather switch is the `session.enrich.weather` flag of a v1.2 upload (live in the switch's status when the upload server says `driveEnv` and accepts v1.2); the server looks up Open-Meteo for an uploaded drive
+- **Weather** (the switch plus the drive report lines below): the Weather switch is the `session.enrich.weather` flag of a v1.2 upload (live in the switch's status when the upload server says `driveEnv` and accepts v1.2); the server looks up Open-Meteo for an uploaded drive
   (about a 5 km cell, UTC hour) and the app shows its answer; the phone contacts no weather service and shows no
   coordinate.
-- **Drive report, Weather**: always present, never silent. The server is only asked when `driveEnv` is true (upload
-  server first, then the viewed region), the driver key is approved, the Weather category is on and the drive has
-  uploaded; otherwise the block says which of these is missing (`AppState.driveWeatherGate`) or, for a drive not yet
-  uploaded, that weather is added after upload (the server waits until the drive has been quiet for 2 hours, then
-  runs every 30 minutes: expect 2 to 3 hours after the drive ends). The weather choice is also re-sent for drives the
-  server holds with the other choice (uploaded as plain v1, or Weather switched on or off since; drives under 60 days). Asked
-  once when the block scrolls into view (`GET drive-env`, `lib/core/drive_env_cache.dart`): a `ready` answer is kept
-  on disk for 1 hour (and is dropped when the server's weather is erased or the Weather switch goes off), `pending` / `disabled` / `unavailable` are asked again only after 5 minutes, at most 50 asks a
-  minute, and a failed ask shows the stored copy as "Offline - as of ...". Content: summary tiles (temperature, dew
-  point, humidity, wind with the compass point it comes from, precipitation, cloud, station pressure), charts with
-  the Chart / Table switch (temperature and dew point, wind, air pressure) and one closed "Charts and hourly values" line. Pressure compares
-  the weather model's station pressure ("model value for about a 5 km cell") with the phone barometer ("cabin
-  pressure") and says the mean difference over the hours both have. Units follow the per-quantity choices
-  (temperature, speed, pressure, precipitation mm / in with distance). States: not looked up yet (the server checks
-  every 30 minutes after a drive has been quiet for 2 hours), partly looked up, off for this drive, nothing to look up
-  (nothing publicly visible - the start / end trim can cause it - or older than 60 days), offline, 404 (server does not
-  know the drive), 429 and other errors with Retry. The line "Weather data by Open-Meteo.com (CC BY 4.0)" links to
-  open-meteo.com and sits directly under any values; it is also in About and THIRD_PARTY_NOTICES.md. **Exports**: the text
-  summary, the CSV (a `weather` table, SI units, UTC hours, empty cell = the source gave none) and the PDF (a Weather
-  section with the facts and the hourly table in the person's units, local hours) include the same hourly values when
-  the answer is `ready`; with no weather (pending, off, offline with nothing stored, no key, not uploaded) they carry
-  no weather section and say nothing about it. Each repeats the Open-Meteo line and says the values are model values
-  for a cell of about 5 km, not measured at the car (`core/drive_weather_export.dart`).
-- **Drive report**: "Phone and radio context" section: air pressure (hPa / inHg, labelled phone barometer, cabin
-  pressure), GPS altitude (m / ft), phone battery %, radio battery V, radio uptime, airtime %, packets sent / heard,
-  storage, error flags in words, phone and radio details. "No phone or radio context was recorded" for older drives.
+- **Drive report, Weather**: temperature, humidity and wind over the drive, from the server's answer for the drive. Without
+  weather (not uploaded yet, switched off, older than 60 days) the lines are left out. The server looks it up once a drive has
+  been quiet for 2 hours, every 30 minutes. "Weather data by Open-Meteo.com (CC BY 4.0)" stands under the values in the
+  report and the PDF; the licence asks for it. It is also in About and THIRD_PARTY_NOTICES.md.
+- **Drive report, Radio, phone and weather**: packets and errors, air time, radio temperature, phone battery, GPS accuracy,
+  radio, settings, antenna, firmware and app. A line without data is left out.
 - **Simulator**: answers every stats command, so a simulator drive records radio health.
 
 ## Uploads
@@ -1423,7 +1391,7 @@ The drive card and drive detail write a Drive Format v1 JSON file (see [DATA_MOD
 to the temp folder and open the platform share sheet (`share_plus`). The server takes at most 5,000 pings per upload,
 so a drive with more is written as several files (`...-part1of3.json`, ...), each a complete upload body for the same
 session, shared in one sheet; the recorded drive context rides in part 1 only. A drive of 5,000 pings or fewer is the
-single file it always was. The drive report shares a `.txt` file and its text.
+single file it always was.
 
 ## When the phone, the radio or the server misbehaves
 
