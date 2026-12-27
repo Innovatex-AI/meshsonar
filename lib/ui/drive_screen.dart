@@ -354,6 +354,9 @@ class _DriveScreenState extends State<DriveScreen> with TickerProviderStateMixin
                   // The credit pill sits at one fixed spot just above the Dock's resting height (Round 1 decision 5); it never
                   // rides up with the panel.
                   creditClearance: floating ? 16 + mq.viewPadding.bottom : g.dockExtent + stripH,
+                  hostCard: floating && !replaced
+                      ? Rect.fromLTRB(cardLeft, box.maxHeight - (_clearance ?? panel.extent.value) - stripH, cardLeft + cardWidth!, box.maxHeight - g.navBar)
+                      : null,
                   rotatable: panel.detent == PanelDetent.immersive,
                   panelHost: _transient,
                   // Floating card: the transient panel is a card too, stacked on top of the Drive card. Phone: Layers and the
@@ -435,12 +438,13 @@ class _MapPane extends StatelessWidget {
   final DriveMapModel model;
   final double topClearance, bottomClearance;
   final double? creditClearance;
+  final Rect? hostCard;
   final bool rotatable;
   final bool collapseCapsule;
   final MapPanelHostController panelHost;
   final double? panelInset;
   /// The map's "…" (map actions) button: hidden while the Drive panel is Open (it pushed the button column into the status capsule).
-  const _MapPane({required this.state, required this.model, required this.panelHost, this.panelInset, this.collapseCapsule = false, this.topClearance = 0, this.bottomClearance = 0, this.creditClearance, this.rotatable = false});
+  const _MapPane({required this.state, required this.model, required this.panelHost, this.panelInset, this.collapseCapsule = false, this.topClearance = 0, this.bottomClearance = 0, this.creditClearance, this.hostCard, this.rotatable = false});
 
   /// The legend as the map's transient panel (a second tap on the chip closes it): the one Legend panel of every map.
   void _toggleLegend() {
@@ -502,6 +506,7 @@ class _MapPane extends StatelessWidget {
           topClearance: topClearance,
           bottomClearance: bottomClearance,
           creditClearance: creditClearance,
+          hostCard: hostCard,
           panelHost: panelHost,
           panelInset: panelInset,
           repeaterLabel: s.repeaterLabel,

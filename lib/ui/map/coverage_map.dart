@@ -410,6 +410,9 @@ class CoverageMap extends StatefulWidget {
   /// as it is when no transient panel is open (a map with no panel of its own).
   final double? creditClearance;
 
+  /// A card of the host's own that floats over the map (the Drive card of a tablet), in the map's coordinates: names keep out of it.
+  final Rect? hostCard;
+
   /// The map's one transient panel slot (design/anchored_sheet.dart): the inspector, a tapped observer, and whatever the
   /// host shows through this controller (layers, legend). Null = the map keeps its own.
   final MapPanelHostController? panelHost;
@@ -517,6 +520,7 @@ class CoverageMap extends StatefulWidget {
     this.topClearance = 0,
     this.bottomClearance = 0,
     this.creditClearance,
+    this.hostCard,
     this.panelHost,
     this.panelInset,
     this.baseStyle = BaseMapStyle.chart,
@@ -2970,7 +2974,7 @@ class _CoverageMapState extends State<CoverageMap> {
     try {
       final mapBox = context.findRenderObject();
       if (mapBox is! RenderBox || !mapBox.hasSize) return const [];
-      final out = <Rect>[];
+      final out = <Rect>[if (widget.hostCard case final card?) card.inflate(4)];
       for (final k in [_stackKey, _buttonsKey, _creditKey, ..._slotKeys.values]) {
         final c = k.currentContext;
         if (c == null || !c.mounted) continue;

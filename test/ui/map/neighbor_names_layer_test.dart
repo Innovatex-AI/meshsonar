@@ -58,6 +58,34 @@ void main() {
     expect(find.text('Dayton, OH'), findsOneWidget);
   });
 
+  testWidgets('a name the host\'s floating card would cover is not drawn half', (t) async {
+    t.view.physicalSize = const Size(1000, 1300);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    const square = [LatLng(39.5, -84.5), LatLng(39.5, -83.5), LatLng(40.5, -83.5), LatLng(40.5, -84.5)];
+    Widget map(Rect? card) => MaterialApp(
+      theme: meshSonarTheme(Brightness.light),
+      home: Scaffold(
+        body: CoverageMap(
+          pings: const [],
+          showTiles: false,
+          fallbackCenter: const LatLng(40, -84),
+          hostCard: card,
+          neighborBorders: const [(name: 'Dayton, OH', rings: [square])],
+        ),
+      ),
+    );
+    await t.pumpWidget(map(null));
+    await t.pump();
+    final name = t.getRect(find.text('Dayton, OH'));
+    await t.pumpWidget(map(Rect.fromLTRB(0, name.top, name.center.dx, name.bottom))); // over its left half
+    await t.pump();
+    expect(find.text('Dayton, OH'), findsNothing);
+    await t.pumpWidget(map(Rect.fromLTRB(0, name.bottom + 40, name.center.dx, name.bottom + 200))); // clear of it
+    await t.pump();
+    expect(find.text('Dayton, OH'), findsOneWidget);
+  });
+
   test('a name an edge would cut moves inside; one whose spot is taken or off the screen is not there', () {
     const screen = Size(400, 800), size = Size(100, 24);
     final bounds = labelBoundsFor(screen, const EdgeInsets.only(top: 100, bottom: 200));
