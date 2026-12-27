@@ -579,17 +579,17 @@ class ClockHealthPanel extends StatelessWidget {
               InsightFigure(id: 'wrong', label: 'Clock wrong', value: groupInt(wrong)),
               if (c['no_clock'] != null) InsightFigure(id: 'no-clock', label: 'No clock seen', value: groupInt(c['no_clock']!)),
             ]),
-            _note(context, 'A wrong clock puts the wrong time on its adverts and messages. Its owner can set it.'),
+            _note(context, 'A wrong clock puts the wrong time on its adverts and messages.'),
             if (rows.isEmpty)
               Padding(padding: const EdgeInsets.only(top: Gap.l), child: Text('No node has a wrong clock.', key: const Key('insights-clocks-none'), style: t.textTheme.bodyMedium))
             else ...[
-              _heading(context, 'Worst first'),
+              _heading(context, 'Farthest off first'),
               for (final r in rows)
                 Semantics(
                   key: Key('insights-clocks-${r.node.key.substring(0, r.node.key.length < 8 ? r.node.key.length : 8)}'),
                   container: true,
                   button: true,
-                  label: '${readableName(r.node.name)}, ${nodeRoleLabel(r.node.role)}: ${clockSeverityLabel(r.severity)}${r.skewS == null ? '' : ', ${clockSkewText(r.skewS!)}'}.',
+                  label: '${readableName(r.node.name)}, ${nodeRoleLabel(r.node.role)}${r.skewS == null ? '' : ': ${clockSkewText(r.skewS!)}'}.',
                   excludeSemantics: true,
                   child: InkWell(
                     onTap: () => openNetworkNode(context, baseUrl: baseUrl, regionSlug: regionSlug, nodeKey: r.node.key),
@@ -602,7 +602,7 @@ class ClockHealthPanel extends StatelessWidget {
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Text(readableName(r.node.name), style: t.textTheme.bodyMedium),
                               if (r.skewS != null) Text(clockSkewText(r.skewS!), style: t.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-                              Text('${nodeRoleLabel(r.node.role)} · ${clockSeverityLabel(r.severity)}', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+                              Text(nodeRoleLabel(r.node.role), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
                             ]),
                           ),
                           Icon(Icons.chevron_right, size: 18, color: t.colorScheme.onSurfaceVariant),

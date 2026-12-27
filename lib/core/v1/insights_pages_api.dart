@@ -265,16 +265,6 @@ String clockSkewText(double s) {
   return '${(a / (86400 * 365)).round()} years $dir';
 }
 
-/// Plain words for a clock severity.
-String clockSeverityLabel(String s) => switch (s) {
-      'absurd' => 'Clock not set',
-      'critical' => 'Far off',
-      'warning' => 'A little off',
-      'ok' => 'Right',
-      'no_clock' => 'No clock seen',
-      _ => 'Not known yet',
-    };
-
 class InsightsPagesApi {
   final V1Client v1;
   InsightsPagesApi(String baseUrl, {V1Client? client}) : v1 = client ?? V1Client(baseUrl);

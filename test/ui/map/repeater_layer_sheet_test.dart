@@ -261,7 +261,7 @@ void main() {
       expect(find.text('Last heard'), findsOneWidget);
       expect(find.text('Active'), findsOneWidget);
       expect(find.text('+6.5 dB'), findsOneWidget);
-      expect(find.text('A'), findsOneWidget);
+      expect(find.text('Signal grade'), findsNothing);
       expect(find.text('12'), findsOneWidget);
       expect(find.text('CC'), findsOneWidget);
       expect(find.text('MeshSonar region roster (CMH)'), findsOneWidget);

@@ -233,22 +233,26 @@ void main() {
     await t.pumpWidget(app(const NetworkNodeScreen(baseUrl: base, regionSlug: 'cmh', nodeKey: hilltop)));
     await settle(t);
     expect(find.byKey(const Key('node-title')), findsOneWidget);
-    for (final id in ['health', 'activity', 'types', 'snr', 'heard-by', 'neighbours', 'clock', 'battery', 'radio', 'hash', 'adverts']) {
+    for (final id in ['snr', 'heard-by', 'neighbours', 'paths', 'battery', 'hash', 'adverts']) {
       expect(find.byKey(Key('node-section-$id')), findsOneWidget, reason: id);
     }
-    expect(find.text('98%'), findsOneWidget, reason: 'Heard (7 d)');
-    expect(find.text('Heard (7 d)'), findsOneWidget);
+    // Andy 12-26: the owner's facts first, no verdict, no grade.
+    for (final id in ['battery', 'heard', 'traffic', 'neighbours']) {
+      expect(find.byKey(Key('fact-$id')), findsOneWidget, reason: id);
+    }
+    expect(find.byKey(const Key('fact-share')), findsNothing, reason: 'the server does not send the share here: the tile is left out');
+    for (final w in ['Health', 'Usefulness', 'Check-up', 'Needs a look', 'Healthy']) {
+      expect(find.text(w), findsNothing, reason: w);
+    }
     expect(find.textContaining('Uptime'), findsNothing);
     // Build 76: what people look for comes first (name, kind and state, last heard, position, actions, key on one line);
     // nothing is said twice; every other part is one closed row that a tap opens.
     expect(find.byKey(const Key('node-name')), findsOneWidget);
-    expect(find.byKey(const Key('node-heard')), findsOneWidget);
-    expect(find.text('Status'), findsNothing, reason: 'the state is in the header, not again under Health');
-    expect(find.text('Last heard'), findsNothing);
-    expect(t.widget<Text>(find.byKey(const Key('node-key'))).data, '${hilltop.substring(0, 8)}…${hilltop.substring(58)}');
-    expect(t.getSize(find.byKey(const Key('node-key-copy'))).height, greaterThanOrEqualTo(44));
-    expect(t.getTopLeft(find.byKey(const Key('node-actions'))).dy, lessThan(t.getTopLeft(find.byKey(const Key('node-section-health'))).dy));
-    for (final id in ['activity', 'types', 'snr', 'heard-by', 'neighbours', 'clock', 'battery', 'radio', 'hash', 'adverts']) {
+    expect(find.text('Status'), findsNothing, reason: 'the state is in the header');
+    expect(find.text('Last heard'), findsOneWidget, reason: 'its tile');
+    expect(t.getTopLeft(find.byKey(const Key('node-facts'))).dy, lessThan(t.getTopLeft(find.byKey(const Key('node-actions'))).dy));
+    expect(t.getTopLeft(find.byKey(const Key('node-actions'))).dy, lessThan(t.getTopLeft(find.byKey(const Key('fact-hours'))).dy));
+    for (final id in ['snr', 'heard-by', 'neighbours', 'paths', 'battery', 'hash', 'adverts']) {
       expect(find.descendant(of: find.byKey(Key('node-section-$id')), matching: find.byType(ExpansionTile)), findsOneWidget, reason: '$id is a closed row');
     }
     expect(find.text('4.8 dB · 7.9 km · both ways · 640 packets'), findsNothing, reason: 'the neighbor list starts closed');
@@ -257,15 +261,21 @@ void main() {
     expect(find.textContaining('Riverside RPT or Quarry Hill RPT'), findsWidgets);
     // Neighbors and Reach were the same links twice: one list, with the direction.
     expect(find.byKey(const Key('node-section-reach')), findsNothing);
-    expect(find.text('Neighbors (3)'), findsOneWidget, reason: 'over its map');
+    expect(find.text('Neighbors on the map'), findsOneWidget);
+    expect(find.text('Neighbor list (0)'), findsOneWidget, reason: 'the recorded answer is weeks old: nobody seen in the last 2 days');
+    expect(find.byKey(const Key('node-neighbours-before')), findsOneWidget);
     expect(find.text('4.8 dB · 7.9 km · both ways · 640 packets'), findsOneWidget);
     expect(find.text('8 dB · 3.6 km · one way · 210 packets'), findsOneWidget);
     // The server matched no other count, so the title is the paths in the list that go through it.
     expect(find.text('Paths through (2)'), findsOneWidget);
+    await openSection(t, 'paths');
     expect(find.text('Old Mill RPT › Hilltop RPT'), findsOneWidget);
     await openSection(t, 'hash');
     expect(find.text('Short ID in packets'), findsOneWidget);
     expect(find.text('First seen'), findsOneWidget);
+    expect(t.widget<Text>(find.byKey(const Key('node-key'))).data, '${hilltop.substring(0, 8)}…${hilltop.substring(58)}');
+    expect(t.getSize(find.byKey(const Key('node-key-copy'))).height, greaterThanOrEqualTo(44));
+    expect(find.byKey(const Key('node-clock')), findsOneWidget);
     await t.drag(find.byKey(const Key('node-page')), const Offset(0, 3000));
     await settle(t);
 
@@ -414,19 +424,19 @@ void main() {
     expect(plainServerText('No observers report to this region yet.'), 'No observers report to this region yet.');
   });
 
-  testWidgets('node page: a 24 h share the server sends over 1 shows as 100%, and its note carries no internal code', (t) async {
+  testWidgets('node page: with only the detail read, unknown facts say so and never 0; the note carries no internal code', (t) async {
     tall(t);
     final j = jsonDecode(fixture('node-detail')) as Map<String, dynamic>;
-    (((j['data'] as Map)['health'] as Map)['uptime'] as Map)['h24'] = 1.042; // 25 hourly buckets over a 24 h base
     // A note shows only while data is really missing (pending or failed); a "partial" footer is not printed (Round 2 W7).
     (j['meta'] as Map)['status'] = {'state': 'pending', 'reason': 'Some figures are missing: relay figures. Radio and clock arrive with AZ-1.5 to AZ-1.8.'};
     nodesApiFactory = (b) => NodesApi(b,
         client: MockClient((r) async => r.url.path == '/v1/nodes/$hilltop' ? json(jsonEncode(j)) : json('{"error":{"code":"not_found","message":"none","requestId":"r"}}', 404)));
     await t.pumpWidget(app(const NetworkNodeScreen(baseUrl: base, regionSlug: 'cmh', nodeKey: hilltop, mapTiles: false)));
     await settle(t);
-    expect(find.text('Heard (24 h)'), findsOneWidget);
-    expect(find.text('100%'), findsOneWidget);
-    expect(find.textContaining('104%'), findsNothing);
+    expect(find.descendant(of: find.byKey(const Key('fact-neighbours')), matching: find.text('Not known yet')), findsOneWidget);
+    for (final id in ['fact-share', 'fact-hours', 'fact-traffic-chart', 'fact-carries', 'fact-share-days']) {
+      expect(find.byKey(Key(id)), findsNothing, reason: id);
+    }
     expect(t.widget<Text>(find.byKey(const Key('node-status-note'))).data, 'Some figures are missing: relay figures.');
     expect(find.textContaining('AZ-'), findsNothing);
   });
@@ -470,7 +480,7 @@ void main() {
     await t.pumpWidget(app(const NetworkNodeScreen(baseUrl: base, regionSlug: 'cmh', nodeKey: kestrel)));
     await settle(t);
     expect(find.text('No advert with a position yet'), findsOneWidget);
-    expect(find.byKey(const Key('node-section-health')), findsOneWidget);
+    expect(find.byKey(const Key('node-section-heard')), findsOneWidget);
     for (final id in ['activity', 'snr', 'heard-by', 'neighbours', 'paths', 'reach', 'clock', 'battery', 'radio']) {
       expect(find.byKey(Key('node-section-$id')), findsNothing, reason: id);
     }
@@ -775,10 +785,15 @@ void main() {
     await openSection(t, 'battery');
   }
 
-  testWidgets('a repeater nobody has read says so, and how its owner reads it', (t) async {
-    await showBattery(t, {'latestMv': null, 'latestAt': null, 'status': 'unknown', 'series': []});
-    expect(find.text('No reading yet'), findsWidgets);
-    expect(find.byKey(const Key('node-battery-none')), findsOneWidget);
+  testWidgets('a repeater nobody has read says so on its tile, and who can read it', (t) async {
+    tall(t);
+    s.battery = {'latestMv': null, 'latestAt': null, 'status': 'unknown', 'series': []};
+    s.noDetailBattery = true;
+    await t.pumpWidget(app(const NetworkNodeScreen(baseUrl: base, regionSlug: 'cmh', nodeKey: hilltop)));
+    await settle(t);
+    expect(find.descendant(of: find.byKey(const Key('fact-battery')), matching: find.text('No reading')), findsOneWidget);
+    expect(find.text('Nobody has read it yet. Its owner can read it in the app.'), findsOneWidget);
+    expect(find.byKey(const Key('node-section-battery')), findsNothing, reason: 'said once');
   });
 
   testWidgets('battery and temperature with their history; a temperature read another time says when', (t) async {
@@ -787,7 +802,7 @@ void main() {
       'series': [['2026-12-25T15:20:43Z', 3821], ['2026-12-25T23:33:20Z', 3900]],
       'tempSeries': [['2026-12-25T14:44:13Z', -5.7], ['2026-12-25T15:20:43Z', -6.7]],
     });
-    expect(find.text('Battery and temperature'), findsOneWidget);
+    expect(find.byKey(const Key('node-temperature')), findsOneWidget);
     expect(find.byKey(const Key('chart-node-temperature')), findsOneWidget);
     expect(find.textContaining('-7 °C, '), findsOneWidget);
   });

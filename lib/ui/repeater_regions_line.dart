@@ -2,8 +2,7 @@
 // anonymous regions request (Tools > Discover regions and drives both ask; the server keeps the latest answer).
 // GET /api/cmh/repeater-regions?key= (lib/core/wardrive_api.dart repeaterRegions), public.
 //
-// Three states: the region names (and when they were checked), "No region set" in the warning colour when the repeater
-// answered only "*", or "Not checked yet". Shows nothing while loading and nothing when the fetch fails.
+// Three states: the region names (and when they were checked), "None set, it answers only to *", or "Not checked yet". Shows nothing while loading and nothing when the fetch fails.
 // Needs an AppScope unless [fetch] is given; without either it renders nothing.
 //
 // Keys: 'repeater-regions-line', 'repeater-regions-value', 'repeater-regions-note'.
@@ -12,7 +11,6 @@ import 'package:flutter/material.dart';
 import '../core/time_format.dart' show relativeTime;
 import '../core/wardrive_api.dart' show RepeaterRegions;
 import 'app.dart' show AppScope;
-import 'theme.dart';
 
 class RepeaterRegionsLine extends StatefulWidget {
   /// The repeater's public key, 64 hex.
@@ -26,7 +24,6 @@ class RepeaterRegionsLine extends StatefulWidget {
 
   const RepeaterRegionsLine({super.key, required this.repeaterKey, this.fetch, this.now});
 
-  static const String noRegionNote = 'It is not set to any region. Its owner can add one with "region put <name>", then "region save" (firmware 1.10 or newer).';
   static const String notCheckedNote = 'Drivers\u2019 apps ask repeaters they pass.';
 
   @override
@@ -92,9 +89,7 @@ class _RepeaterRegionsLineState extends State<RepeaterRegionsLine> {
     TextStyle? valueStyle = t.textTheme.bodyMedium;
     String? note;
     if (r.noRegion) {
-      value = 'No region set';
-      valueStyle = valueStyle?.copyWith(color: MeshSonarColors.of(context).warning, fontWeight: FontWeight.w600);
-      note = RepeaterRegionsLine.noRegionNote;
+      value = 'None set, it answers only to *';
     } else if (r.regions != null && named.isNotEmpty) {
       value = named.join(', ');
       final at = r.regionsAt;

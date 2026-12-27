@@ -94,8 +94,9 @@ void main() {
       final ys = [for (final k in order) t.getTopLeft(find.byKey(Key(k))).dy];
       expect(ys, [...ys]..sort());
       expect(find.textContaining('6 repeaters are single points of failure'), findsOneWidget);
-      expect(find.text('Problem'), findsOneWidget);
-      expect(find.text('Note'), findsOneWidget);
+      for (final w in ['Problem', 'Watch', 'Note']) {
+        expect(find.text(w), findsNothing, reason: 'no verdict beside a finding');
+      }
       // traffic: the model's figures from the same fixture, and the chip
       final traffic = TrafficRead.parse(fx('traffic') as Map<String, dynamic>);
       final f = trafficFigures(traffic);
@@ -144,14 +145,14 @@ void main() {
       }
     });
 
-    testWidgets('an empty findings list says nothing needs attention', (t) async {
+    testWidgets('an empty findings list says there are no findings', (t) async {
       await pump(
         t,
         api({
           'region-insights': withStatus('insights', {'reason': 'No findings for this region.'})..['rows'] = [],
         }),
       );
-      expect(find.text('Nothing needs attention'), findsOneWidget);
+      expect(find.text('No findings'), findsOneWidget);
       expect(find.text('No findings for this region.'), findsOneWidget);
     });
 

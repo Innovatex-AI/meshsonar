@@ -134,7 +134,6 @@ void main() {
       expect(kes.position, isNull);
       expect(kes.positionReason, 'not_advertised');
       final hill = p.rows.firstWhere((r) => r.key == hilltop);
-      expect(hill.usefulnessGrade, 'A');
       expect(hill.clockSeverity, 'ok');
     });
 

@@ -162,7 +162,6 @@ void main() {
       expect(clockSkewText(7200), '2 h fast');
       expect(clockSkewText(-86400 * 40), '40 days slow');
       expect(clockSkewText(-1.6e9), '51 years slow');
-      expect(clockSeverityLabel('absurd'), 'Clock not set');
       expect(packetTypeLabel('TXT_MSG'), 'Direct message');
       expect(packetTypeLabel('NEWKIND'), 'Other');
     });

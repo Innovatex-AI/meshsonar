@@ -50,6 +50,8 @@ const List<String> allowedLines = [
   'final kmh = dt <= 0 ? double.infinity : d / dt * 3.6;',
   'if (s != null && s.isFinite && s >= 0) return s * 3.6;',
   'return distanceM(p.lat, p.lon, f.lat, f.lon) / dt * 3.6;',
+  // A font size worked out from the width of one bar on the repeater page: about 3.6 characters fit, not a speed.
+  'ink.small.copyWith(fontSize: math.min(ink.small.fontSize!, w / 3.6))',
 ];
 
 final _raw = RegExp(r'(\}|\$\w+|\d) ?(km/h|kph|km|mph|mi|ft|m|hPa|mbar|inHg|mmHg|°C|°F|° ?C|° ?F)(?![\w:])');

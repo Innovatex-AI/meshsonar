@@ -32,7 +32,7 @@ void main() {
 
   test('an observer that hears little', () {
     final w = pulseWords(ev('observer_deaf', 'An observer hears 1% of its usual traffic', 'x', {'hour': '2026-12-23T16:00:00.000Z', 'expected': 221, 'observed': 1}), now: now);
-    expect(w.detail, contains('it heard 1 packet. Usual: 221. The rest of the region was normal, so check its antenna, power and connection.'));
+    expect(w.detail, contains('it heard 1 packet. Usual: 221. The rest of the region was as usual.'));
   });
 
   test('an observer that hears little is named, or has its short ID', () {

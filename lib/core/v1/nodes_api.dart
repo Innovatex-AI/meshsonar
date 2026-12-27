@@ -27,12 +27,14 @@ import '../region_repeaters_api.dart' show RegionRepeater, RegionRepeaters, Repe
 import '../repeater_detail_api.dart';
 import 'network_api.dart' show NetworkReadSource;
 import 'packet_models.dart' show PacketHop, PacketNode, PacketObserver, PacketPosition;
+import 'repeater_facts.dart';
 import 'seen_names.dart';
 import 'v1_client.dart';
 import '../hop_words.dart';
 
 export 'network_api.dart' show NetworkReadSource;
 export 'packet_models.dart' show PacketHop, PacketNode, PacketObserver, PacketPosition, HopConfidence;
+export 'repeater_facts.dart';
 export 'v1_client.dart';
 
 String? _s(Object? v) => v is String && v.isNotEmpty ? v : null;
@@ -166,8 +168,6 @@ class NodeRow {
   final DateTime? lastHeardAt, lastAdvertAt, firstSeen;
   final int? adverts7d, hashSize, relayed24h;
   final double? offlineAfterH;
-  final double? usefulnessScore;
-  final String? usefulnessGrade;
   final int? batteryMv;
   final String? batteryStatus;
   final double? clockSkewS;
@@ -189,8 +189,6 @@ class NodeRow {
     this.hashSize,
     this.relayed24h,
     this.offlineAfterH,
-    this.usefulnessScore,
-    this.usefulnessGrade,
     this.batteryMv,
     this.batteryStatus,
     this.clockSkewS,
@@ -203,7 +201,6 @@ class NodeRow {
   static NodeRow? tryParse(Object? j) {
     if (j is! Map || j['key'] is! String) return null;
     final key = (j['key'] as String).toLowerCase();
-    final u = j['usefulness'] is Map ? j['usefulness'] as Map : null;
     final b = j['battery'] is Map ? j['battery'] as Map : null;
     final c = j['clock'] is Map ? j['clock'] as Map : null;
     SeenNames.put(key, _s(j['name']));
@@ -223,8 +220,6 @@ class NodeRow {
       offlineAfterH: _d(j['offlineAfterH']),
       hashSize: _i(j['hashSize']),
       relayed24h: _i(j['relayed24h']),
-      usefulnessScore: u == null ? null : _d(u['score']),
-      usefulnessGrade: u == null ? null : _s(u['grade']),
       batteryMv: b == null ? null : _i(b['mv']),
       batteryStatus: b == null ? null : _s(b['status']),
       clockSkewS: c == null ? null : _d(c['skewS']),
@@ -251,7 +246,6 @@ class NodeRow {
         firstSeen: r.firstSeenAt,
         hashSize: r.hashSizeBytes,
         relayed24h: r.relays24h,
-        usefulnessGrade: r.signalGrade,
       );
 }
 
@@ -397,8 +391,6 @@ class NodeDetail {
   final NodeRadio? radio;
   final String? scopeDefault;
   final List<String> scopesDeclared;
-  final double? usefulnessScore;
-  final String? usefulnessGrade;
   final int? batteryMv;
   final String? batteryStatus;
   final DateTime? batteryAt;
@@ -433,8 +425,6 @@ class NodeDetail {
     this.radio,
     this.scopeDefault,
     this.scopesDeclared = const [],
-    this.usefulnessScore,
-    this.usefulnessGrade,
     this.batteryMv,
     this.batteryStatus,
     this.batteryAt,
@@ -456,7 +446,6 @@ class NodeDetail {
     if (d is! Map || d['key'] is! String) throw const FormatException('node detail has no key');
     final h = _m(d['hash']);
     final sc = d['scope'] is Map ? d['scope'] as Map : null;
-    final u = d['usefulness'] is Map ? d['usefulness'] as Map : null;
     final b = d['battery'] is Map ? d['battery'] as Map : null;
     final c = d['clock'] is Map ? d['clock'] as Map : null;
     final cl = d['claim'] is Map ? d['claim'] as Map : null;
@@ -482,8 +471,6 @@ class NodeDetail {
       radio: NodeRadio.tryParse(d['radio']),
       scopeDefault: sc == null ? null : _s(sc['default']),
       scopesDeclared: sc == null ? const [] : _strs(sc['declared']),
-      usefulnessScore: u == null ? null : _d(u['score']),
-      usefulnessGrade: u == null ? null : _s(u['grade']),
       batteryMv: b == null ? null : _i(b['mv']),
       batteryStatus: b == null ? null : _s(b['status']),
       batteryAt: b == null ? null : v1Time(b['at']),
@@ -522,7 +509,6 @@ class NodeActivity {
   final List<List<int>>? heatmap;
   final DateTime? heatmapEnd;
   final double? availabilityPct, snrMeanDb, relayPct;
-  final String? signalGrade;
   const NodeActivity({
     this.timeline = const [],
     this.snrTrend = const [],
@@ -533,7 +519,6 @@ class NodeActivity {
     this.availabilityPct,
     this.snrMeanDb,
     this.relayPct,
-    this.signalGrade,
   });
 
   bool get isEmpty => timeline.isEmpty && snrTrend.isEmpty && types.isEmpty && heatmap == null;
@@ -562,7 +547,6 @@ class NodeActivity {
       availabilityPct: _d(st['availabilityPct']),
       snrMeanDb: _d(st['snrMeanDb']),
       relayPct: _d(st['relayPct']),
-      signalGrade: _s(st['signalGrade']),
     );
   }
 }
@@ -661,51 +645,6 @@ class NodePathRow {
       sampleHash: _s(j['sampleHash']),
       from: _end(j['from']),
       to: _end(j['to']),
-    );
-  }
-}
-
-/// The repeater check-up (`GET /v1/nodes/{key}/checkup`, Dec 11 2026): one verdict and the findings behind it, worst first,
-/// each with its evidence and a fix. The same answer the website, CarPlay and the V4 show (rules: meshcore-insights
-/// src/lib/analyzer/checkup.ts).
-class CheckupFinding {
-  final String code, severity, title, detail;
-  final String? fix, see;
-  const CheckupFinding({required this.code, required this.severity, required this.title, required this.detail, this.fix, this.see});
-  static CheckupFinding? tryParse(Object? o) {
-    if (o is! Map) return null;
-    final code = _s(o['code']), title = _s(o['title']);
-    if (code == null || title == null) return null;
-    return CheckupFinding(code: code, severity: _s(o['severity']) ?? 'note', title: title, detail: _s(o['detail']) ?? '', fix: _s(o['fix']), see: _s(o['see']));
-  }
-}
-
-class NodeCheckup {
-  /// healthy | attention | down | unknown
-  final String verdict;
-  final String headline;
-  final List<CheckupFinding> findings;
-  final String? regionName;
-  /// The newest battery reading (mV) taken over the radio, and when (site 0223, 0238); null when nobody read it.
-  final int? batteryMv;
-  final DateTime? batteryAt;
-  const NodeCheckup({required this.verdict, required this.headline, this.findings = const [], this.regionName, this.batteryMv, this.batteryAt});
-  /// "3.91 V", or null.
-  String? get batteryText => batteryMv == null ? null : '${(batteryMv! / 1000).toStringAsFixed(2)} V';
-  static const verdictWord = {'healthy': 'Healthy', 'attention': 'Needs a look', 'down': 'Down', 'unknown': 'Not known yet'};
-  String get word => verdictWord[verdict] ?? verdict;
-  bool get isEmpty => headline.isEmpty && findings.isEmpty;
-  factory NodeCheckup.fromJson(Object? d) {
-    final m = _m(d);
-    final region = m['region'];
-    final facts = _m(m['facts']);
-    return NodeCheckup(
-      verdict: _s(m['verdict']) ?? 'unknown',
-      headline: _s(m['headline']) ?? '',
-      findings: [for (final f in _l(m['findings'])) ?CheckupFinding.tryParse(f)],
-      regionName: region is Map ? _s(region['name']) : null,
-      batteryMv: _i(facts['batteryMv']),
-      batteryAt: DateTime.tryParse(_s(facts['batteryAt']) ?? ''),
     );
   }
 }
@@ -826,8 +765,8 @@ class NodePage {
   final NodeClock? clock;
   final NodeBattery? battery;
 
-  /// The check-up (repeaters and rooms; null when the server has none).
-  final NodeCheckup? checkup;
+  /// The owner's facts as the server sends them (repeaters and rooms; null when it sent none). [RepeaterFacts.withPage] fills its gaps.
+  final RepeaterFacts? facts;
   final NetworkReadSource source;
   final DateTime? offlineAsOf;
   final RegionDataStatus? status;
@@ -846,7 +785,7 @@ class NodePage {
     this.reach,
     this.clock,
     this.battery,
-    this.checkup,
+    this.facts,
     this.source = NetworkReadSource.v1,
     this.offlineAsOf,
     this.status,
@@ -876,7 +815,6 @@ NodePage legacyNodePage(RepeaterDetailData d, String key, {DateTime? offlineAsOf
             heard7d: r.heardHoursPct == null ? null : r.heardHoursPct! / 100,
           ),
     hashSize: r?.hashSizeBytes,
-    usefulnessGrade: null,
   );
   final types = <String, int>{
     for (final t in d.packetTypes) _legacyTypeName(t.type): t.n,
@@ -887,7 +825,6 @@ NodePage legacyNodePage(RepeaterDetailData d, String key, {DateTime? offlineAsOf
     types: types,
     heatmap: d.heatmap != null && d.heatmap!.length == 7 ? d.heatmap : null,
     heatmapEnd: end,
-    signalGrade: r?.signalGrade,
   );
   return NodePage(
     detail: detail,
@@ -1298,7 +1235,7 @@ class NodesApi {
         sub('reach', NodeReach.fromJson),
         sub('clock', NodeClock.fromJson),
         sub('battery', NodeBattery.fromJson),
-        sub('checkup', NodeCheckup.fromJson),
+        sub('checkup', RepeaterFacts.fromJson),
       ]);
       final act = r[0] as V1Envelope<NodeActivity>?;
       final hb = r[1] as V1Envelope<List<HeardByRow>>?;
@@ -1307,7 +1244,7 @@ class NodesApi {
       final re = r[4] as V1Envelope<NodeReach>?;
       final cl = r[5] as V1Envelope<NodeClock>?;
       final ba = r[6] as V1Envelope<NodeBattery>?;
-      final cu = r[7] as V1Envelope<NodeCheckup>?;
+      final fa = r[7] as V1Envelope<RepeaterFacts>?;
       final covered = pa?.meta.raw['covered'];
       return NodePage(
         detail: env.data,
@@ -1323,7 +1260,7 @@ class NodesApi {
         reach: re?.data,
         clock: cl?.data,
         battery: ba?.data,
-        checkup: cu == null || cu.data.isEmpty ? null : cu.data,
+        facts: fa?.data,
         offlineAsOf: env.offlineAsOf,
         status: env.meta.status,
         sources: env.meta.sources,

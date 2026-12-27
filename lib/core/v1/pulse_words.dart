@@ -39,7 +39,7 @@ import 'network_api.dart' show PulseEvent;
       return (
         title: who == null ? e.title : e.title.replaceFirst(RegExp(r'^An observer\b'), who),
         detail: 'In the hour from ${timeOrShortDateTime(hour, now: now)} it heard ${_group(seen)} ${seen == 1 ? 'packet' : 'packets'}. '
-            'Usual: ${_group(usual)}. The rest of the region was normal, so check its antenna, power and connection.',
+            'Usual: ${_group(usual)}. The rest of the region was as usual.',
       );
   }
   return (title: e.title, detail: e.detail);

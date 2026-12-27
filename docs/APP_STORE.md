@@ -47,7 +47,7 @@ Google Play uses the same words: `docs/PLAY_STORE.md` section 3. Words already i
   • Channels, direct messages and rooms, with delivery status and Try again
   • Contacts, adverts, trace path and nearby discovery
   • Repeater admin: log in, read status and change settings
-  • My repeaters: health and neighbors for the repeaters you own, and an alert when one goes quiet
+  • My repeaters: battery, last heard, traffic and neighbors for the repeaters you own, and an alert when one goes quiet
 
   TOOLS
   • Planner: check a link between two points, see a radio's likely coverage, and find sites for a new repeater

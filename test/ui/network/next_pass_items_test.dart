@@ -107,10 +107,10 @@ Future<void> _pump(WidgetTester t, AnalyzeApi a) async {
 Map<String, Object?> _row(String code, String severity, String section, String title, String detail) =>
     {'code': code, 'severity': severity, 'section': section, 'title': title, 'detail': detail, 'refs': <String>[]};
 
-String _badgeOf(WidgetTester t, String code) {
-  final row = find.byKey(Key('finding:$code'));
-  final words = t.widgetList<Text>(find.descendant(of: row, matching: find.byType(Text))).map((e) => e.data).whereType<String>();
-  return words.firstWhere((w) => severityWord.values.contains(w));
+void _noVerdict(WidgetTester t) {
+  for (final w in ['Problem', 'Watch', 'Note', 'Warning']) {
+    expect(find.text(w), findsNothing, reason: 'a finding is said without a verdict');
+  }
 }
 
 void main() {
@@ -128,12 +128,7 @@ void main() {
       expect(find.textContaining('Packets per hour are well above the same hour last week.'), findsOneWidget);
       final icon = t.widget<Icon>(find.byKey(const Key('finding-icon:traffic_spike')));
       expect(icon.icon, Icons.trending_up);
-      expect(_badgeOf(t, 'traffic_spike'), 'Note');
-    });
-
-    testWidgets('a warn traffic_spike says Watch', (t) async {
-      await _pump(t, _api({'region-insights': _insightsWith([_row('traffic_spike', 'warn', 'traffic', 'Traffic 7x normal', 'Detail.')])}));
-      expect(_badgeOf(t, 'traffic_spike'), 'Watch');
+      _noVerdict(t);
     });
 
     test('every finding has an icon: by code, by section, then a default', () {
@@ -146,7 +141,7 @@ void main() {
   });
 
   group('item 4: repeaters_lost and repeaters_new do not assume warn', () {
-    testWidgets('an info repeaters_lost is a Note, sorted with the infos', (t) async {
+    testWidgets('an info repeaters_lost is sorted with the infos, and nothing wears a verdict', (t) async {
       await _pump(
           t,
           _api({
@@ -156,19 +151,11 @@ void main() {
               _row('silent_repeaters', 'warn', 'network', '2 repeaters heard but never relaying', 'Check them.'),
             ])
           }));
-      expect(_badgeOf(t, 'repeaters_lost'), 'Note');
-      expect(_badgeOf(t, 'repeaters_new'), 'Note');
-      expect(_badgeOf(t, 'silent_repeaters'), 'Watch');
-      expect(find.text('Watch'), findsOneWidget);
+      _noVerdict(t);
       // the warn comes first; the two infos keep the engine's own order
       final y = {for (final c in ['silent_repeaters', 'repeaters_new', 'repeaters_lost']) c: t.getTopLeft(find.byKey(Key('finding:$c'))).dy};
       expect(y['silent_repeaters']! < y['repeaters_new']!, isTrue);
       expect(y['repeaters_new']! < y['repeaters_lost']!, isTrue);
-    });
-
-    testWidgets('a warn repeaters_lost is still a Watch', (t) async {
-      await _pump(t, _api({'region-insights': _insightsWith([_row('repeaters_lost', 'warn', 'network', '3 repeaters went quiet', 'x')])}));
-      expect(_badgeOf(t, 'repeaters_lost'), 'Watch');
     });
 
     test('sorting follows the severity sent, never the code', () {
@@ -263,7 +250,7 @@ void main() {
       expect(ys, [...ys]..sort(), reason: 'newest first');
       expect(find.byKey(const ValueKey('pulse-item-p1')), findsNothing, reason: 'only the newest 3');
       // above the findings
-      expect(t.getTopLeft(find.byKey(const Key('what-changed'))).dy, lessThan(t.getTopLeft(find.text('What needs attention')).dy));
+      expect(t.getTopLeft(find.byKey(const Key('what-changed'))).dy, lessThan(t.getTopLeft(find.byKey(const Key('an-findings'))).dy));
       // links: a Network link is a tappable row; a foreign link is not
       final p2 = t.widget<ListTile>(find.byKey(const ValueKey('pulse-item-p2')));
       final p3 = t.widget<ListTile>(find.byKey(const ValueKey('pulse-item-p3')));

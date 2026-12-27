@@ -69,7 +69,7 @@ void main() {
       await tester.tap(find.text('Privacy rules applied before anything is public'));
       await tester.pumpAndSettle();
       expect(find.textContaining('MS: and 10 random characters'), findsOneWidget);
-      for (final h in ['Hexagons', 'Repeater check-up', 'Did my message get out?']) {
+      for (final h in ['Hexagons', 'Repeater figures', 'Did my message get out?']) {
         expect(find.text(h), findsOneWidget, reason: h);
       }
     });
