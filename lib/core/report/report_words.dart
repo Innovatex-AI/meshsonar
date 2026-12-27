@@ -200,7 +200,7 @@ List<Tile> repeaterTiles(ReportRepeater r, ReportFmt f) {
         : (label: 'Signal', value: snrText(s.medianOverheardSnr), unit: s.medianOverheardSnr == null ? '' : 'dB', lines: const ['Overheard only']),
     s.bothWays.isNotEmpty
         ? (label: 'It heard you', value: snrText(s.itHeardYou), unit: 'dB', lines: ['Best ${snrText(s.bothWays.map((b) => b.$2).reduce(math.max))} dB', plural(s.bothWays.length, 'nearby check')])
-        : (label: 'It heard you', value: none, unit: '', lines: const ['Not measured', 'No check answered']),
+        : (label: 'It heard you', value: none, unit: '', lines: r.readings.any((x) => x.kind == ReadingKind.check) ? const ['Not kept with its checks'] : const ['Not measured', 'No check answered']),
     (label: 'Heard in', value: intText(r.hexes.length), unit: r.hexes.length == 1 ? 'hexagon' : 'hexagons', lines: ['${intText(good)} good or better', 'on this drive']),
     r.position != null
         ? (label: 'Farthest', value: f.distTile(s.farthestM).value, unit: f.distTile(s.farthestM).unit, lines: ['Nearest ${f.dist(s.nearestM)}', 'Heard direct'])
