@@ -322,7 +322,7 @@ class ReportTable extends StatelessWidget {
                   onTap: onTap,
                   child: pad(
                     i < words
-                        ? Text(x.text, style: reportLead(context).copyWith(color: i == 0 && quiet ? null : c.onSurface))
+                        ? Text(_breakable(x.text), semanticsLabel: x.text, style: reportLead(context).copyWith(color: i == 0 && quiet ? null : c.onSurface))
                         : Row(mainAxisSize: MainAxisSize.min, children: [
                             if (x.dot != null) ...[InkDot(x.dot!), const SizedBox(width: 6)],
                             Text(x.text, style: reportNumber(context)),
@@ -337,6 +337,9 @@ class ReportTable extends StatelessWidget {
     );
   }
 }
+
+/// A long repeater name breaks after a dot or a slash, not in the middle of a word.
+String _breakable(String s) => s.replaceAllMapped(RegExp(r'[./](?=\S)'), (m) => '${m[0]}\u200B');
 
 /// A long table that starts short. [rows] is only asked for the rows shown.
 class LongTable extends StatefulWidget {

@@ -96,6 +96,8 @@ List<BarRow> hexesBySignal(ReportRepeater r) => [
         }(),
     ];
 List<BarRow> tallyRows(Tally t, int n) => [for (final x in t.take(n)) BarRow(x.label, x.n.toDouble(), intText(x.n))];
+/// A count beside repeater names: the names get most of the width, so they stay whole.
+Drawing tallyBars(double w, Tally t, int n) => bars(w, tallyRows(t, n), label: w * 0.7, size: w < 320 ? 12 : 13);
 List<BarRow> reachRows(RouteFigures r) => [
       _share('Reached an observer', r.reached, r.floods.length),
       _share('Repeated nearby', r.repeated, r.floods.length, Ink.b),
@@ -200,9 +202,10 @@ Drawing signalByDistance(double w, double h, ReportModel m, ReportFmt f) {
 Drawing bothWays(double w, ReportModel m, int n, {double size = 12, double row = 25}) {
   final byId = {for (final r in m.named) r.id: r}, rows = [for (final s in m.analysis.measuredBothWays.take(n)) ?byId[s.id]];
   if (rows.isEmpty) return Drawing.none;
-  final ax = _snrAxis([for (final r in rows) ...[r.stats.youHeardIt!, r.stats.itHeardYou!]]), lab = math.min(190.0, w * 0.46), height = rows.length * row;
+  final ax = _snrAxis([for (final r in rows) ...[r.stats.youHeardIt!, r.stats.itHeardYou!]]), lab = math.min(w * 0.6, rows.fold<double>(0, (m, r) => math.max(m, textWidth(r.label, size))) + 2), height = rows.length * row;
   double x(double v) => lab + 8 + (v - ax.lo) / (ax.hi - ax.lo) * (w - lab - 24);
-  final out = <Shape>[for (final t in ax.ticks) ...[lineShape(x(t), 0, x(t), height), TextShape(x(t), height + 15, '${_num(t)} dB', anchor: Anchor.middle)]];
+  final roomy = x(10) - x(0) > 40;
+  final out = <Shape>[for (final t in ax.ticks) ...[lineShape(x(t), 0, x(t), height), TextShape(x(t), height + 15, roomy || t == ax.ticks.last ? '${_num(t)} dB' : _num(t), anchor: Anchor.middle)]];
   for (final (i, r) in rows.indexed) {
     final y = i * row + row / 2, a = x(r.stats.youHeardIt!), b = x(r.stats.itHeardYou!), off = (a - b).abs() < 11 ? 4.5 : 0.0;
     out
@@ -327,13 +330,23 @@ Shape _reading(double x, double y, Reading r) =>
 /// What kind of reading, in words; [short] fits a phone's table.
 String whatOf(Reading r, {bool short = false}) => switch (r.kind) { ReadingKind.flood => short ? 'Flood' : 'Flood reply', ReadingKind.check => short ? 'Check' : 'Nearby check', ReadingKind.overheard => 'Overheard' };
 
+/// The part of the drive where the repeater was heard, at least ten minutes of it: a repeater heard for five minutes would
+/// otherwise be a speck on the axis of a long drive.
+(DateTime, DateTime) heardSpan(ReportRepeater r, ReportModel m) {
+  final a = r.readings.first.t, b = r.readings.last.t, long = b.difference(a).inMilliseconds;
+  final pad = Duration(milliseconds: math.max(long * 0.05, (600000 - long) / 2).round()), from = a.subtract(pad), to = b.add(pad);
+  return (from.isBefore(m.start) ? m.start : from, to.isAfter(m.end) ? m.end : to);
+}
+
 Drawing repeaterOverTime(double w, double h, ReportRepeater r, ReportModel m, ReportFmt f) {
   if (r.readings.isEmpty) return Drawing.none;
-  final g = _snrGrid(w, h, [for (final x in r.readings) ...[x.snr ?? 0, x.itHeardYou ?? 0]], 24), span = math.max(1, m.end.difference(m.start).inMilliseconds);
-  double x(DateTime t) => _padL + 6 + t.difference(m.start).inMilliseconds / span * (w - _padL - 18);
+  final g = _snrGrid(w, h, [for (final x in r.readings) ...[x.snr ?? 0, x.itHeardYou ?? 0]], 24);
+  final (from, to) = heardSpan(r, m);
+  final span = math.max(1, to.difference(from).inMilliseconds);
+  double x(DateTime t) => _padL + 6 + t.difference(from).inMilliseconds / span * (w - _padL - 18);
   return Drawing(w, h, [
     ...g.shapes,
-    for (final t in _timeTicks(m.start, m.end, w - _padL)) TextShape(x(t), h - 6, f.time(t), anchor: Anchor.middle),
+    for (final t in _timeTicks(from, to, w - _padL)) TextShape(x(t), h - 6, f.time(t), anchor: Anchor.middle),
     for (final over in const [true, false])
       for (final q in r.readings)
         if (q.snr != null && (q.kind == ReadingKind.overheard) == over) _reading(x(q.t), g.y(q.snr!), q),
