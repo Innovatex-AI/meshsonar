@@ -424,9 +424,22 @@ class RepeaterClaimFlow extends _FlowBase {
     required super.driverKey,
     required this.store,
     this.timing = const ClaimTiming(),
+    this.forgetRoute,
+    this.oneAtATime,
+    Map<String, ClaimChallenge>? unused,
     super.now,
     super.wait,
-  });
+  }) : _unused = unused ?? {};
+
+  /// Runs a login in the radio's request queue. The radio has ONE place for a login or a request to a repeater, so a second one sent meanwhile
+  /// takes it over and the repeater's answer is lost. Null = no queue.
+  final Future<RemoteLogin> Function(String pubkey, Future<RemoteLogin> Function() job)? oneAtATime;
+
+  /// Login challenges the server gave and no login has used yet, by repeater key. "Try again" takes the same one: the server gives five an hour.
+  final Map<String, ClaimChallenge> _unused;
+
+  /// Forgets the radio's saved path to a repeater (CMD_RESET_PATH), so the next login floods. Null = one try only.
+  final Future<void> Function(String pubkey)? forgetRoute;
 
   String? _password;
   String? _pubkey;
@@ -505,7 +518,11 @@ class RepeaterClaimFlow extends _FlowBase {
       _emit(_s(ClaimStep.starting, 'Asking the server…'));
       final ClaimChallenge ch;
       try {
-        ch = await _cancellable(client.claimStart(driverKey, key, ClaimKind.login));
+        final kept = _unused.remove(key);
+        ch = kept != null && kept.expiresAt.difference(now()) > const Duration(minutes: 3)
+            ? kept
+            : await _cancellable(client.claimStart(driverKey, key, ClaimKind.login));
+        _unused[key] = ch;
       } on ClaimAlreadyYours catch (a) {
         return _end(ClaimOutcome.alreadyYours, 'This repeater is already yours. Nothing was changed on it and no password was needed.', claim: a.claim);
       } on CmatException catch (e) {
@@ -517,7 +534,7 @@ class RepeaterClaimFlow extends _FlowBase {
       final RemoteLogin login;
       try {
         await _cancellable(radio.ensureContact(key, nodeType: AdvType.repeater, name: _nodeName));
-        login = await _cancellable(radio.login(key, _password!));
+        login = await _login(key);
         loggedIn = true;
       } on ClaimRadioException catch (e) {
         return _end(_loginOutcome(e), _loginMessage(e));
@@ -528,6 +545,7 @@ class RepeaterClaimFlow extends _FlowBase {
             'The repeater let you in as a guest, not as admin. Claiming needs the ADMIN password. Nothing was changed.');
       }
 
+      _unused.remove(key);
       _emit(_s(ClaimStep.completing, 'Telling the server you control this repeater…'));
       final NodeClaim claim;
       try {
@@ -559,7 +577,7 @@ class RepeaterClaimFlow extends _FlowBase {
       _emit(_s(ClaimStep.loggingIn, 'Logging in to the repeater over the mesh…'));
       try {
         await _cancellable(radio.ensureContact(key, nodeType: AdvType.repeater));
-        final login = await _cancellable(radio.login(key, _password!));
+        final login = await _login(key);
         if (!login.isAdmin) {
           _restore = RestoreState.failed;
           return _end(ClaimOutcome.notAdmin, 'That password only logged in as a guest. Use the ADMIN password.');
@@ -579,6 +597,28 @@ class RepeaterClaimFlow extends _FlowBase {
         await radio.logout(key);
       } catch (_) {}
     }
+  }
+
+  /// Along the radio's saved path; when nothing comes back once more by flood, which finds a new path, as the admin page's login does.
+  Future<RemoteLogin> _login(String key) async {
+    final password = _password!;
+    Future<RemoteLogin> send() {
+      Future<RemoteLogin> job() => radio.login(key, password);
+      return _cancellable(oneAtATime == null ? job() : oneAtATime!(key, job));
+    }
+
+    try {
+      return await send();
+    } on ClaimRadioException catch (e) {
+      if (e.kind != ClaimRadioError.silent || forgetRoute == null) rethrow;
+    }
+    _emit(_s(ClaimStep.loggingIn, 'No answer yet. Trying again through all repeaters…'));
+    try {
+      await _cancellable(forgetRoute!(key));
+    } on _Cancelled {
+      rethrow;
+    } catch (_) {/* the second try goes along the path the radio has */}
+    return send();
   }
 
   ClaimOutcome _loginOutcome(ClaimRadioException e) => switch (e.kind) {
