@@ -7,6 +7,8 @@
 // A region no packet feed covers says so plainly (NoPacketFeedCard) instead of an empty list.
 // No polling here: the list loads when shown and on pull to refresh (battery rules).
 // The constructor is FIXED (stream A builds the section strip against it).
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/v1/channels_api.dart';
@@ -14,6 +16,7 @@ import '../../../core/time_format.dart';
 import '../../region/region_common.dart' show RegionOfflineAsOf, RegionOfflineEmpty, groupInt;
 import '../../theme.dart';
 import '../keep_loaded.dart';
+import '../nodes/node_ui.dart' show UpdatedLine;
 import '../packets/packet_ui.dart' show NoPacketFeedCard, PacketNote, plainServerText;
 import 'channel_reader.dart';
 import 'channel_search.dart';
@@ -119,7 +122,9 @@ class _ChannelsSectionState extends State<ChannelsSection> with KeepLoaded<Chann
             key: const Key('channels-list'),
             physics: const AlwaysScrollableScrollPhysics(),
             children: [
-              if (p.offlineAsOf != null) Padding(padding: const EdgeInsets.symmetric(horizontal: Gap.l), child: RegionOfflineAsOf(asOf: p.offlineAsOf!, onRetry: _reload)),
+              if (p.offlineAsOf != null) Padding(padding: const EdgeInsets.symmetric(horizontal: Gap.l), child: RegionOfflineAsOf(asOf: p.offlineAsOf!, onRetry: _reload))
+              else
+                UpdatedLine(at: loadedAt, onReturn: () => unawaited(reload(quiet: true)), onRefresh: _reload),
               if (!noFeed)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.s),

@@ -232,13 +232,15 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
     final a = _alerts;
     // One that was just removed leaves at once, before the list is read again.
     final rows = [for (final r in _rows) if (keys.contains(r.key)) r];
+    Future<void> refresh() async {
+      await AppScope.maybeOf(this.context)?.refreshAccount();
+      if (!mounted) return;
+      await _load();
+      if (a != null && a.enabled) await a.sync();
+    }
+
     return RefreshIndicator(
-      onRefresh: () async {
-        await AppScope.maybeOf(context)?.refreshAccount();
-        if (!mounted) return;
-        await _load();
-        if (a != null && a.enabled) await a.sync();
-      },
+      onRefresh: refresh,
       child: ListView(
         key: const Key('my-repeaters'),
         physics: const AlwaysScrollableScrollPhysics(),
@@ -247,7 +249,7 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
           if (rows.isNotEmpty) _Summary(rows: rows, now: widget.clock()),
           KeyedSubtree(
             key: const Key('my-repeaters-updated'),
-            child: UpdatedLine(at: _loadedAt, clock: widget.clock, onReturn: () => unawaited(_load(quiet: true)), padding: const EdgeInsets.only(top: Gap.xs)),
+            child: UpdatedLine(at: _loadedAt, clock: widget.clock, onReturn: () => unawaited(_load(quiet: true)), onRefresh: refresh, padding: EdgeInsets.zero),
           ),
           const SizedBox(height: Gap.m),
           if (rows.any((r) => r.lat != null)) ...[

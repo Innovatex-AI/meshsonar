@@ -74,7 +74,10 @@ class SiteLook {
 
   /// A 24-hour clock (the phone's choice); null: not sent.
   final bool? h24;
-  const SiteLook({required this.dark, required this.utc, this.imperial, this.h24});
+
+  /// Minutes between two reads of an open page; null: not sent.
+  final int? refresh;
+  const SiteLook({required this.dark, required this.utc, this.imperial, this.h24, this.refresh});
 
   /// What a page got before build 77 (the site then draws its embedded pages dark, in its own time).
   static const SiteLook none = SiteLook(dark: true, utc: false);
@@ -86,26 +89,26 @@ class SiteLook {
 
   @override
   bool operator ==(Object other) =>
-      other is SiteLook && other.dark == dark && other.utc == utc && other.imperial == imperial && other.h24 == h24;
+      other is SiteLook && other.dark == dark && other.utc == utc && other.imperial == imperial && other.h24 == h24 && other.refresh == refresh;
   @override
-  int get hashCode => Object.hash(dark, utc, imperial, h24);
+  int get hashCode => Object.hash(dark, utc, imperial, h24, refresh);
 }
 
 /// The query keys the app adds to an embedded page and takes off again for the browser.
-const Set<String> siteEmbedKeys = {'embed', 'theme', 'tz', 'units', 'clock'};
+const Set<String> siteEmbedKeys = {'embed', 'theme', 'tz', 'units', 'clock', 'refresh'};
 
 /// True when [u] carries `embed=1` and, with [look], every key of that look too.
 bool hasEmbed(Uri u, [SiteLook? look]) {
   final q = u.queryParameters;
   if (q['embed'] != '1') return false;
-  return look == null || (q['theme'] == look.theme && q['tz'] == look.tz && q['units'] == look.units && q['clock'] == look.clock);
+  return look == null || (q['theme'] == look.theme && q['tz'] == look.tz && q['units'] == look.units && q['clock'] == look.clock && q['refresh'] == look.refresh?.toString());
 }
 
 /// [u] with `embed=1` in its query and, with [look], `theme=`, `tz=` and (when known) `units=` and `clock=` (other
 /// keys kept, in their order).
 Uri withEmbed(Uri u, [SiteLook? look]) {
   if (hasEmbed(u, look)) return u;
-  final q = {...u.queryParametersAll}..removeWhere((k, _) => k == 'units' || k == 'clock');
+  final q = {...u.queryParametersAll}..removeWhere((k, _) => k == 'units' || k == 'clock' || k == 'refresh');
   return u.replace(queryParameters: {
     ...q,
     'embed': ['1'],
@@ -113,6 +116,7 @@ Uri withEmbed(Uri u, [SiteLook? look]) {
     if (look != null) 'tz': [look.tz],
     if (look?.units != null) 'units': [look!.units!],
     if (look?.clock != null) 'clock': [look!.clock!],
+    if (look?.refresh != null) 'refresh': ['${look!.refresh}'],
   });
 }
 

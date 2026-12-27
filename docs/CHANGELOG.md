@@ -3,6 +3,10 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.31+170] — 2026-12-27 — Refresh when you want it
+
+- Every page with live figures shows when it was updated, a refresh button, and how often it reads by itself: 1, 2, 5, 10, 15 or 30 minutes, or 1 hour. The choice is the same on all your devices and on the website. Nothing is read while the app is in the background or the page is covered.
+
 ## [1.0.30+169] — 2026-12-27 — A new drive report, search across regions, phones by model
 
 - Drive report, new from the ground up: answered pings, signal, distance, noise, speed and elevation as charts on one timeline, with the map colored by the one you pick.

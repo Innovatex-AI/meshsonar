@@ -157,7 +157,7 @@ class _MyRepeatersPanelState extends State<MyRepeatersPanel> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.xl),
         children: [
-          KeyedSubtree(key: const Key('my-repeaters-updated'), child: UpdatedLine(at: _loadedAt, clock: widget.clock, onReturn: () => unawaited(_load(quiet: true)), padding: EdgeInsets.zero)),
+          KeyedSubtree(key: const Key('my-repeaters-updated'), child: UpdatedLine(at: _loadedAt, clock: widget.clock, onReturn: () => unawaited(_load(quiet: true)), onRefresh: _load, padding: EdgeInsets.zero)),
           // Overhaul 12-13: one My repeaters screen (the owner's facts, alerts, every region); this panel is only their traffic here.
           Align(
             alignment: Alignment.centerLeft,
