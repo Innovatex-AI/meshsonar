@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:meshsonar/ui/map/coverage_map.dart';
 import 'package:meshsonar/ui/map/layers/region_borders_layer.dart';
 import 'package:meshsonar/ui/map/layers/repeater_name_labels.dart' show labelBoundsFor, rectInside;
+import 'package:meshsonar/ui/theme.dart';
 
 void main() {
   testWidgets('each region with a border has its name in the middle of it; one without a border has none', (t) async {
@@ -22,6 +24,38 @@ void main() {
     expect(find.text('Nowhere'), findsNothing);
     final at = t.getCenter(find.text('Dayton, OH')), mid = t.getCenter(find.byType(FlutterMap));
     expect((at - mid).distance, lessThan(4));
+  });
+
+  testWidgets('on the phone\'s own map, with nothing to say above the panel, the names are drawn', (t) async {
+    t.view.physicalSize = const Size(440, 956);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    const square = [LatLng(39.5, -84.5), LatLng(39.5, -83.5), LatLng(40.5, -83.5), LatLng(40.5, -84.5)];
+    Widget map(double clearance) => MaterialApp(
+      theme: meshSonarTheme(Brightness.light),
+      home: Scaffold(
+        body: CoverageMap(
+          pings: const [],
+          showTiles: false,
+          fallbackCenter: const LatLng(40, -84),
+          onLayers: () {},
+          bottomClearance: clearance,
+          creditClearance: 150,
+          topLeading: const Text('Region'),
+          topTrailing: const Text('Radio'),
+          bottom: const Align(alignment: Alignment.bottomLeft, child: SizedBox.shrink()),
+          neighborBorders: const [(name: 'Dayton, OH', rings: [square])],
+        ),
+      ),
+    );
+    await t.pumpWidget(map(150));
+    await t.pump();
+    await t.pumpWidget(map(160)); // the slots have been laid out once: their boxes are read now
+    await t.pump();
+    final rects = (t.state(find.byType(CoverageMap)) as dynamic).debugOverlayRects() as List<Rect>;
+    expect(rects, isNotEmpty);
+    expect(rects.every((r) => r.isFinite), isTrue);
+    expect(find.text('Dayton, OH'), findsOneWidget);
   });
 
   test('a name an edge would cut moves inside; one whose spot is taken or off the screen is not there', () {

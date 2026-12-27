@@ -3,6 +3,10 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.34+173] — 2026-12-27 — Neighbors too: the names are back
+
+- Map, Neighbors too: the names of the regions around yours are drawn again. 1.0.33 drew none on a phone: an empty box above the panel counted as if it covered the whole map.
+
 ## [1.0.33+172] — 2026-12-27 — Drives of the whole account on every device
 
 - Drives: Your progress counts the week of the whole account, the same on every device, and one line opens the drives that are not stored on this one. A tablet showed its own single drive as if there were no others.

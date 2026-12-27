@@ -2976,7 +2976,9 @@ class _CoverageMapState extends State<CoverageMap> {
         if (c == null || !c.mounted) continue;
         final o = c.findRenderObject();
         if (o is! RenderBox || !o.hasSize || !o.attached) continue;
-        out.add(MatrixUtils.transformRect(o.getTransformTo(mapBox), Offset.zero & o.size).inflate(4));
+        // An empty slot has a zero transform: its box is NaN on all sides, and NaN "overlaps" every name on the map.
+        final r = MatrixUtils.transformRect(o.getTransformTo(mapBox), Offset.zero & o.size);
+        if (r.isFinite) out.add(r.inflate(4));
       }
       return out;
     } catch (_) {
