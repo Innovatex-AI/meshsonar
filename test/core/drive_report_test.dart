@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:h3_ffi/h3_ffi.dart';
+import 'package:meshsonar/core/drive_stats.dart' show DriveStats;
 import 'package:meshsonar/core/drive_analysis.dart';
 import 'package:meshsonar/core/driver_account.dart';
 import 'package:meshsonar/core/heard.dart';
@@ -134,6 +135,18 @@ void main() {
       expect(compareText(m, d, Compare.none), isNull);
       expect(reportTiles(m, d, fmt, Compare.several).last.lines[1], '3 new map cells');
     });
+    test('draws a repeater over the time it was heard, ten minutes at least and never past the drive', () {
+      final r = m.named.first;
+      ReportRepeater some(int a, int b) => ReportRepeater(stats: r.stats, label: r.label, known: true, position: r.position, readings: r.readings.sublist(a, b), hexes: r.hexes, hiddenReadings: 0, relayedReplies: 0);
+      final (from, to) = heardSpan(some(8, 10), m);
+      expect(to.difference(from), const Duration(minutes: 10));
+      expect(heardSpan(some(0, 2), m).$1, m.start);
+    });
+    test('keeps long repeater names whole in a narrow card', () {
+      const name = 'OH.FRA.WORTHINGTON.PARK';
+      final d = tallyBars(264, const [(label: name, n: 3)], 5);
+      expect([for (final s in d.shapes) if (s is TextShape) s.s], contains(name));
+    });
     test('covers only the part of the drive that was picked', () {
       final part = build(d, from: at(10), to: at(19));
       expect((part.sent.length, part.points.first.alongM), (10, 0));
@@ -142,6 +155,8 @@ void main() {
       final o = data([for (final p in drive(DateTime.utc(2026, 12, 10, 20))) if (!p.noAnswer) p]), old = build(o);
       expect(old.checksIncomplete, isTrue);
       expect(old.analysis.all, const Answered(13, 20));
+      final st = DriveStats.of(DriveSession(id: 'o', startedAt: o.startedAt), o.pings);
+      expect((st.heard, st.txPings, st.distanceM), (13, 20, old.analysis.distanceM), reason: 'the drives list says the same');
       expect(old.analysis.byBand.reduce((a, b) => a + b), 20);
       expect(old.analysis.bySpeed.fold(0, (a, b) => a + b.sent), 20);
       expect([for (final c in typeRows(old.types, fmt)[1].cells) c.text], ['13', '–', '–']);
@@ -158,6 +173,11 @@ void main() {
         final pages = await reportPdf(input(d, x, f: const ReportFmt(Units.metric), choices: const ReportChoices(off: {}, repeaters: RepeaterPages.pages)));
         expect(words(pages).join(' '), isNot(matches('NaN|null|Infinity')));
       }
+    });
+    test('a repeater\'s card, page and list give the same signal; a card of overheard packets says so', () {
+      final r = m.named.first, card = repeaterCard(r, fmt).snr, page = repeaterTiles(r, fmt).firstWhere((x) => x.label == 'Signal').value;
+      expect(card, '$page dB');
+      expect(page, snrText(r.stats.medianReplySnr));
     });
     test('the hexagons are the website\'s, and a repeater\'s map draws a line to each', () {
       final r = m.named.single, s = repeaterScene(m, r);

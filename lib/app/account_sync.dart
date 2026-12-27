@@ -18,7 +18,7 @@ import '../core/account_sync_api.dart';
 import '../core/v1/favourites_store.dart';
 
 /// Ids of the choices kept on the account.
-const String settingUnits = 'units', settingClock = 'clock', settingAlertQuiet = 'alertQuietMin';
+const String settingUnits = 'units', settingClock = 'clock', settingRefresh = 'refresh', settingAlertQuiet = 'alertQuietMin';
 
 class AccountSync extends ChangeNotifier {
   final File? file;

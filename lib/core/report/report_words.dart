@@ -128,6 +128,9 @@ const String incompleteText = 'A drive this old did not keep the nearby checks n
 const String typesText = 'Floods go through the whole mesh. Nearby checks ask only the repeaters in range. Overheard is other traffic your radio picked up.';
 const String overheardText = 'Overheard keeps the best reading per repeater every 25 meters or 30 seconds, so time parked adds many. It was not asked for, so it has no answered rate.';
 const String mapsText = 'A line runs from the repeater to every hexagon where you heard it. Color is the median signal there.';
+
+/// Under the repeater maps: what the figure on each card is.
+const String cardsText = '$mapsText The dB figure is the median of its replies.';
 const String sharedIdText = 'Two repeaters share this ID, so there is no position to draw lines from. The hexagons show where you heard it.';
 const String noPlaceText = 'Its position is not known, so there are no lines to draw. The hexagons show where you heard it.';
 const String bothWaysText = 'Median SNR of nearby checks, which measure both ends.';
@@ -196,8 +199,12 @@ List<Tile> repeaterTiles(ReportRepeater r, ReportFmt f) {
   ];
 }
 
+/// One repeater's signal is the median of its replies everywhere: list, page, card and PDF. Overheard packets stand in only
+/// when it never replied, and the card says so.
+double? signalOf(ReportRepeater r) => r.stats.medianReplySnr ?? r.stats.medianOverheardSnr;
+
 ({String snr, String hexagons, String far}) repeaterCard(ReportRepeater r, ReportFmt f) =>
-    (snr: '${snrText(r.mapSnr)} dB', hexagons: plural(r.hexes.length, 'hexagon'), far: r.position != null ? f.dist(r.stats.farthestM) : 'position unknown');
+    (snr: '${snrText(signalOf(r))} dB${r.stats.medianReplySnr == null ? ' overheard' : ''}', hexagons: plural(r.hexes.length, 'hexagon'), far: r.position != null ? f.dist(r.stats.farthestM) : 'position unknown');
 
 /// What the readout above "Along the drive" says about one ping.
 List<String> readout(ReportModel m, ReportPoint x, ReportFmt f) {

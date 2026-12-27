@@ -52,10 +52,10 @@ class MyRepeaterOwnerCard extends StatelessWidget {
                       !a.enabled
                           ? 'This ${deviceWordOf(context)} gets a notification, even with the app closed. Each device has its own switch.'
                           : !watching
-                              ? 'Off for this one.'
+                              ? 'Off for this repeater on this ${deviceWordOf(context)}.'
                               : w?.quietAfterMin != null
-                                  ? 'After ${quietWords(w!.quietAfterMin!)} without being heard anywhere.'
-                                  : 'After ${quietWords(a.quietMin)} without being heard anywhere.',
+                                  ? 'On this ${deviceWordOf(context)}, after ${quietWords(w!.quietAfterMin!)} without being heard anywhere.'
+                                  : 'On this ${deviceWordOf(context)}, after ${quietWords(a.quietMin)} without being heard anywhere.',
                       style: muted,
                     ),
                     value: watching,

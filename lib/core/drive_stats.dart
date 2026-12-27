@@ -1,5 +1,6 @@
 // Numbers about one saved drive, computed from its pings: distance, duration, heard %, SNR, repeaters.
 // Pure functions (no widgets) so the drives list, the detail screen and tests share one definition.
+import 'drive_analysis.dart' show countedPings, missedChecksNotKept;
 import 'heard.dart' show RepeaterLookup, canonicalHeardIds, heardIdsOf;
 import 'dart:math' as math;
 
@@ -30,6 +31,9 @@ class DriveStats {
   final int pings;
   final int txPings;
   final int heard;
+
+  /// An older drive that did not keep its missed checks: [txPings] is its floods only.
+  final bool missedNotKept;
   final double distanceM;
   final Duration? duration;
   final double? bestSnr;
@@ -51,6 +55,7 @@ class DriveStats {
     required this.pings,
     required this.txPings,
     required this.heard,
+    this.missedNotKept = false,
     required this.distanceM,
     required this.duration,
     required this.bestSnr,
@@ -63,7 +68,8 @@ class DriveStats {
 
   int? get heardPercent => txPings == 0 ? null : (100 * heard / txPings).round();
 
-  /// [lookup]: the known repeaters, so one heard under a short and a long ID counts once ([canonicalHeardIds]), as in the
+  /// [pings]: every ping of the drive with its unanswered checks (`allPingsOf`), so the counts and the distance are the drive
+  /// report's. [lookup]: the known repeaters, so one heard under a short and a long ID counts once ([canonicalHeardIds]), as in the
   /// drive report.
   static DriveStats of(DriveSession session, List<DrivePing> pings, {RepeaterLookup? lookup}) {
     final sorted = List.of(pings)..sort((a, b) => a.ts.compareTo(b.ts));
@@ -73,8 +79,8 @@ class DriveStats {
       dist += haversineM(a.lat, a.lon, b.lat, b.lon);
     }
 
-    final tx = sorted.where((p) => p.kind == PingKind.tx).toList();
-    final heard = tx.where((p) => !p.heardNothing).length;
+    final tx = countedPings(sorted);
+    final heard = tx.where((p) => !p.unanswered).length;
 
     // Per-ping best SNR (a ping's strongest echo), for best/median.
     final snrs = <double>[];
@@ -120,13 +126,14 @@ class DriveStats {
       pings: sorted.length,
       txPings: tx.length,
       heard: heard,
+      missedNotKept: missedChecksNotKept(sorted),
       distanceM: dist,
       duration: dur,
       bestSnr: snrs.isEmpty ? null : snrs.last,
       medianSnr: median,
       multiHopEchoes: multiHop,
       repeaters: reps,
-      timeline: [for (final p in tx) !p.heardNothing],
+      timeline: [for (final p in tx) !p.unanswered],
       timelineSnr: [for (final p in tx) pingBestById[p.id]],
     );
   }
@@ -154,7 +161,7 @@ enum DriveVerdictKind {
   /// Pings sent, none heard.
   nothing,
 
-  /// Only listened (no ping sent): heard % does not apply.
+  /// No ping to count (only listened, or an old drive with checks only): heard % does not apply.
   listenOnly,
 
   /// No pings at all.
@@ -177,8 +184,9 @@ class DriveVerdict {
 
   /// [pings]: every ping of the drive; [txPings]: pings sent; [heard]: sent pings something answered; [pingSnr]: the
   /// best reply SNR of each sent ping (null = not heard or not measured). The strength word comes from their median.
-  static DriveVerdict of({required int pings, required int txPings, required int heard, Iterable<double?> pingSnr = const []}) {
+  static DriveVerdict of({required int pings, required int txPings, required int heard, Iterable<double?> pingSnr = const [], bool missedNotKept = false}) {
     if (pings == 0) return const DriveVerdict(DriveVerdictKind.empty, 'No pings recorded');
+    if (txPings == 0 && missedNotKept) return const DriveVerdict(DriveVerdictKind.listenOnly, 'Missed checks not kept');
     if (txPings == 0) return const DriveVerdict(DriveVerdictKind.listenOnly, 'Listen-only drive');
     if (heard == 0) return const DriveVerdict(DriveVerdictKind.nothing, 'Nothing answered');
     final f = heard / txPings;
@@ -195,5 +203,5 @@ class DriveVerdict {
   }
 
   /// From a drive's stats.
-  static DriveVerdict ofStats(DriveStats s) => of(pings: s.pings, txPings: s.txPings, heard: s.heard, pingSnr: s.timelineSnr);
+  static DriveVerdict ofStats(DriveStats s) => of(pings: s.pings, txPings: s.txPings, heard: s.heard, pingSnr: s.timelineSnr, missedNotKept: s.missedNotKept);
 }

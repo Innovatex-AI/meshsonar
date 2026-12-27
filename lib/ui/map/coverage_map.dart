@@ -356,6 +356,9 @@ class CoverageMap extends StatefulWidget {
   /// The viewed region's border rings (the definition's `borders` layer, region_borders_layer.dart); empty = none.
   final List<List<LatLng>> regionBorders;
 
+  /// The regions around the viewed one, named (shown with their repeaters); empty = none.
+  final List<NeighborBorder> neighborBorders;
+
   /// The legend card (legend_card.dart), shown under the top-leading chips; null = none.
   final Widget? legend;
 
@@ -496,6 +499,7 @@ class CoverageMap extends StatefulWidget {
     this.hexRes,
     this.mapKey,
     this.regionBorders = const [],
+    this.neighborBorders = const [],
     this.legend,
     this.takesFocusRequests = false,
     this.focusTarget = 'drive',
@@ -2367,6 +2371,8 @@ class _CoverageMapState extends State<CoverageMap> {
               'borders': () => [
                 if (layerState.isOn('borders') && widget.regionBorders.isNotEmpty)
                   RegionBordersLayer(key: const Key('region-borders-layer'), rings: widget.regionBorders),
+                if (widget.neighborBorders.isNotEmpty)
+                  RegionBordersLayer(key: const Key('neighbor-borders-layer'), rings: [for (final n in widget.neighborBorders) ...n.rings]),
               ],
               'measured': () => [
             if (widget.coverageV2 case final v2? when v2.drawTiles) ...[
@@ -2492,6 +2498,8 @@ class _CoverageMapState extends State<CoverageMap> {
                   pins: _observerPins(layerState),
                 ),
               ),
+            // over the repeaters, or a numbered group in the middle of a region hides its name
+            if (widget.neighborBorders.isNotEmpty) NeighborNamesLayer(key: const Key('neighbor-names-layer'), neighbors: widget.neighborBorders),
             ],
               'redundancy': () => [
                 if (layerState.isOn('redundancy') && widget.redundancyCells.isNotEmpty)

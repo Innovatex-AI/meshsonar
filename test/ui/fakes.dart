@@ -157,7 +157,7 @@ class FakeDriveStore implements DriveStore, DriveContextLedger, ContextSyncLedge
           session: s,
           pingCount: pingsBySession[s.id]!.length,
           txCount: pingsBySession[s.id]!.where((p) => p.kind == PingKind.tx).length,
-          heardCount: pingsBySession[s.id]!.where((p) => p.kind == PingKind.tx && !p.heardNothing).length,
+          heardCount: pingsBySession[s.id]!.where((p) => p.kind == PingKind.tx && !p.unanswered).length,
           syncedCount: synced[s.id]!.length,
           rejectedCount: (rejected[s.id] ?? const {}).length,
           sessionResendPending: resend.contains(s.id),

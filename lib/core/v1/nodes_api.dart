@@ -27,7 +27,7 @@ import '../region_overview_api.dart' show RegionDataState, RegionDataStatus, Reg
 import '../region_repeaters_api.dart' show RegionRepeater, RegionRepeaters, RepeaterActivity;
 import '../repeater_detail_api.dart';
 import 'network_api.dart' show NetworkReadSource;
-import 'packet_models.dart' show PacketHop, PacketNode, PacketObserver, PacketPosition;
+import 'packet_models.dart' show PacketHop, PacketNode, PacketObserver, PacketPosition, RegionRef, regionRefOf;
 import 'repeater_facts.dart';
 import 'seen_names.dart';
 import 'v1_client.dart';
@@ -582,6 +582,9 @@ class NeighbourRow {
   final DateTime? lastAt;
   final List<PacketNode> candidates;
   final List<String> kinds;
+
+  /// The bordering region it stands in; null in the page's own region.
+  final RegionRef? region;
   const NeighbourRow({
     this.node,
     this.prefix,
@@ -595,6 +598,7 @@ class NeighbourRow {
     this.lastAt,
     this.candidates = const [],
     this.kinds = const [],
+    this.region,
   });
 
   String get label => hopWords(name: node?.label, sure: confidence != 'likely', candidates: candidates.map((c) => c.label));
@@ -616,6 +620,7 @@ class NeighbourRow {
       lastAt: v1Time(j['lastAt']),
       candidates: [for (final c in _l(j['candidates'])) if (c is Map) ?PacketNode.tryParse(c['node'])],
       kinds: _strs(j['kinds']),
+      region: regionRefOf(j['region']) ?? n?.region,
     );
   }
 }

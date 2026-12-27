@@ -87,6 +87,11 @@ void main() {
     expect(days.first.hours.sublist(4, 9), [null, 3, 0, 70, 0]);
     expect(days.last.hours[5], 1);
     expect(days.last.hours[6], isNull);
+    // nobody in the region heard anything on the 20th: its empty hours are not counted, never "None"
+    final dark = heardDays([(t0, 3, 1), (t0.add(const Duration(hours: 2)), 0, 0), (t0.add(const Duration(days: 1)), 0, null)],
+        facts: [FactDay(DateTime.utc(days.first.day.year, days.first.day.month, 20), 0, regionPackets: 0)]);
+    expect(dark.first.hours.sublist(4, 9), [null, 3, null, null, null]);
+    expect(dark.last.hours[5], 0);
     expect(heardDays(const []), isEmpty);
     expect(heardDays([for (var h = 0; h < 24 * 9; h++) (t0.add(Duration(hours: h)), 1, null)]), hasLength(7));
   });
@@ -96,5 +101,7 @@ void main() {
     final o = InsightsOverview(typeMix: const [('REQ', 100, null), ('ADVERT', 100, null), ('GRP_TXT', 10, null)]);
     expect(carriedShares(a, o), [('Requests', .27), ('Channel messages', 0.0), ('Adverts', .16)]);
     expect(carriedShares(NodeActivity(types: const {'REQ': 1}, timeline: [(DateTime.utc(2026), 1, null)]), o), isEmpty, reason: 'relays not known');
+    // it shares its short ID: the types are its own adverts and a few more, not the 48 it passed on
+    expect(carriedShares(NodeActivity(types: const {'ADVERT': 9}, timeline: [(DateTime.utc(2026), 52, 48)]), o), isEmpty, reason: 'types of a part only');
   });
 }

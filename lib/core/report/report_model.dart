@@ -23,10 +23,6 @@ enum ReadingKind { flood, check, overheard }
 /// The size of the report's hexagons, about 0.2 miles across.
 const int reportHexRes = 9;
 
-/// Drives from before this day kept only the nearby checks that were answered. A share that counts them would look
-/// better than it was.
-final DateTime checksKeptFrom = DateTime.utc(2026, 12, 20);
-
 /// At least this long without moving at the end of a drive is shown as parked.
 const Duration parkedAfter = Duration(minutes: 5);
 
@@ -191,8 +187,6 @@ class ReportRepeater {
   /// Direct readings at hidden places, and replies that came through another repeater.
   final int hiddenReadings, relayedReplies;
 
-  /// The middle SNR of [readings], which is what its map shows.
-  final double? mapSnr;
   const ReportRepeater({
     required this.stats,
     required this.label,
@@ -202,7 +196,6 @@ class ReportRepeater {
     required this.hexes,
     required this.hiddenReadings,
     required this.relayedReplies,
-    required this.mapSnr,
   });
   String get id => stats.id;
   bool get named => stats.named;
@@ -393,7 +386,7 @@ class ReportModel {
       }
     }
     final edges = groupEdges(units, farthest ?? 0);
-    final checksIncomplete = all.isNotEmpty && all.first.ts.isBefore(checksKeptFrom) && !all.any((p) => p.noAnswer) && all.any((p) => kindOf(p) == ReadingKind.check);
+    final checksIncomplete = missedChecksNotKept(all);
     final analysis = DriveAnalysis.compute(
       pings: all,
       lookup: d.lookup,
@@ -465,7 +458,6 @@ class ReportModel {
             hexes: hexesOf(shown, h3, sf),
             hiddenReadings: mine.length - shown.length,
             relayedReplies: s.replies - mine.where((x) => x.r.kind != ReadingKind.overheard).length,
-            mapSnr: medianOf([for (final x in shown) ?x.snr]),
           );
         }(),
     ];

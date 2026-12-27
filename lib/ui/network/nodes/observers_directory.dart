@@ -3,7 +3,7 @@
 //
 // Three kinds are tracked and all are listed: MeshSonar observers (stations that report straight to MeshSonar), phone
 // observers, and outside feeds. Order: favourites, then online, then stale, then offline, newest report first.
-// Chips with counts narrow the list: All, Online, MeshSonar, Phone, Outside. "Updated X ago · pull to refresh" says
+// Chips with counts narrow the list: All, Online, MeshSonar, Phone, Outside. "Updated X ago" says
 // how old the list is (it loads when shown and on pull to refresh, never by polling: battery rules).
 // Server states: `/v1` live; not live (today's region observer list, with a note); offline (the stored copy with
 // "Offline - as of", or a no-connection view with Retry). A region nothing reports to shows the server's own sentence.
@@ -184,7 +184,7 @@ class _ObserversDirectoryViewState extends State<ObserversDirectoryView> with Ke
                   ),
                   _chips(context, all),
                   // An offline copy says its own age above; a fresh list says when it was loaded.
-                  if (p.offlineAsOf == null) KeyedSubtree(key: const Key('observers-updated'), child: UpdatedLine(at: p.loadedAt, clock: widget.clock, onReturn: () => unawaited(reload(quiet: true)))),
+                  if (p.offlineAsOf == null) KeyedSubtree(key: const Key('observers-updated'), child: UpdatedLine(at: p.loadedAt, clock: widget.clock, onReturn: () => unawaited(reload(quiet: true)), onRefresh: reload)),
                 ],
                 if (all.isEmpty)
                   Padding(

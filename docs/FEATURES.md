@@ -523,7 +523,8 @@ and ≥ 640 px) the map sits on the left and the controls on the right.
   `nearbyDrivers` (zero-hop checks spread by up to 4x). A region scope goes on every flood (`floodScope`, key = SHA-256("#name")[0:16]).
 - **Level 0 listening** (build 122): every drive records repeaters heard repeating any flood traffic (rx pings) and other drivers' discovery
   answers (full key); an overheard answer holds our own check for 30 s. Checks wait for 250 m of new ground after an answer; a miss
-  does not slow them down (build 123; 122 doubled the gap per miss, up to x8). A miss is a `noAnswer` DrivePing: never in local lists or maps (`DriveStore.pings` leaves it out), uploaded as
+  does not slow them down (build 123; 122 doubled the gap per miss, up to x8). A miss is a `noAnswer` DrivePing: a ping sent in every count (`countedPings`, core/drive_analysis.dart: drives list, week line, live
+  drive, ping log, report), left off the maps (`DriveStore.pings` leaves it out), uploaded as
   outcome "no_answer" only to a server with capability `noAnswer`.
 - **Repeater health** (build 122, `radio/repeater_probe.dart`): anonymous "regions" and "basic" requests, zero hop only, to repeaters that
   just answered a check, only when POST repeater-checks-due says they are due (3 days); results to POST repeater-checks.
@@ -1059,7 +1060,7 @@ public, notes, removing it). Recording, uploading and counting never check it: e
 
 - **Settings > Claimed radios** lists the radios this key manages (from `my-radios`): type, how it was verified (radio signature, or an
   observer hearing the code), position shown / hidden / as the radio sends it. Each card has Manage and Remove. Manage: name, position, notes (sends only the changed
-  fields, `PATCH claim`), on or off the maps, the short key and the proof. Remove asks first, ends the claim (`DELETE claim`; the data stays) and takes the radio's star and alert off, so it leaves My repeaters too. My repeaters has the same Remove on each row; a starred one goes without a question, with Undo. A link opens the website's `/me/radios`.
+  fields, `PATCH claim`), on or off the maps, the short key and the proof. A repeater or room server (site 0306, `isManagedRepeater`) instead shows **On the map**: a small map of where the server has it (`manage_spot.dart`), Where the repeater says, or Hidden; and **Take down** for one that is gone: it leaves maps, lists and search, and is back by itself when it is heard again (Put back undoes it; an admin's removal only an admin ends). MeshSonar never moves the dot: to move it, set the position on the repeater. The same sheet opens from **Manage** in the bar of the repeater's page. Remove asks first, ends the claim (`DELETE claim`; the data stays) and takes the radio's star and alert off, so it leaves My repeaters too. My repeaters has the same Remove on each row; a starred one goes without a question, with Undo. A link opens the website's `/me/radios`.
 - **Claim my radio** (needs a connected radio): `claim-start(sign)` with the radio's own public key, the radio signs the
   message (Ed25519, CMD_SIGN_*), `claim-complete`. No password.
 - **Claim a repeater** (needs a connected radio within reach of the repeater): `claim-start(advert)` gives a code; the radio logs

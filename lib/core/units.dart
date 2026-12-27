@@ -16,6 +16,10 @@ enum UnitsPreference {
   static UnitsPreference parse(Object? v) => UnitsPreference.values.firstWhere((e) => e.name == v, orElse: () => UnitsPreference.auto);
 }
 
+/// Minutes between two reads of an open page: the website's choices (src/lib/display-prefs.ts REFRESH_VALUES).
+const List<int> refreshChoices = [1, 2, 5, 10, 15, 30, 60];
+String refreshWord(int m) => m == 60 ? '1 hour' : '$m min';
+
 /// Clock: follow the phone (default), or always 12-hour or 24-hour (the site's Display > Clock: auto / 12 / 24).
 enum ClockPreference {
   auto,

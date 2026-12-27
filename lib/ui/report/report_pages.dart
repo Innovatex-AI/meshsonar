@@ -96,7 +96,7 @@ class _RepeaterReportPageState extends State<RepeaterReportPage> {
               Chart(label: 'You heard it at ${snrText(r.stats.youHeardIt)} dB, it heard you at ${snrText(r.stats.itHeardYou)} dB', draw: (w) => bars(w, bothWaysBars(r), max: 30)),
             ]),
           if (signal)
-            ReportCard(title: 'Signal along the drive', lead: 'SNR in dB.', children: [
+            ReportCard(title: 'Signal over time', lead: 'SNR in dB.', children: [
               ReportKey(readingKey(r)),
               Chart(label: 'SNR of each reading over the drive', draw: (w) => repeaterOverTime(w, 170, r, m, f)),
             ]),
@@ -179,7 +179,7 @@ class RoutesReportPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = v.m, f = v.f, r = m.routes!;
     void open(String id) => openReportPage(context, FloodReportPage(v: v, id: id));
-    Widget tally(String title, String lead, String label, Tally t) => ReportCard(title: title, lead: lead, children: [Chart(label: label, draw: (w) => bars(w, tallyRows(t, 6), label: w * 0.56))]);
+    Widget tally(String title, String lead, String label, Tally t) => ReportCard(title: title, lead: lead, children: [Chart(label: label, draw: (w) => tallyBars(w, t, 6))]);
     // the flood with the most to see
     final best = r.floods.reduce((a, b) => b.routes.length > a.routes.length ? b : a);
     return ReportPage(key: const Key('report-routes'), title: 'Routes', children: [

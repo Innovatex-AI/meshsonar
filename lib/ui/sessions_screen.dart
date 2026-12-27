@@ -10,6 +10,7 @@ import '../app/app_state.dart';
 import '../core/api.dart';
 import '../core/driver_summary.dart' show ServerDrive;
 import '../core/time_format.dart' as tf;
+import '../app/drive_report_loader.dart' show allPingsOf;
 import 'account/server_drive_screen.dart' show openServerDrive;
 import 'app.dart';
 import 'design/app_surfaces.dart';
@@ -47,7 +48,7 @@ class DriveStatsCache {
     final key = '${x.session.id}/${x.pingCount}/${x.session.endedAt}';
     return _loading[key] ??= () async {
       try {
-        final pings = await s.services.store.pings(x.session.id);
+        final pings = await allPingsOf(s.services.store, x.session.id);
         final st = DriveStats.of(x.session, pings, lookup: s.lookup);
         _cache[x.session.id] = (pings: x.pingCount, end: x.session.endedAt, stats: st);
         return st;
@@ -85,7 +86,7 @@ enum UploadBadgeKind {
 UploadBadgeKind uploadBadgeKind(AppState s, SessionSummary x) {
   final id = x.session.id;
   if (s.isSyncing(id) || (s.isSyncing('*') && x.hasSomethingToSync)) return UploadBadgeKind.uploading;
-  if (x.recordCount == 0 && !x.sessionResendPending) return UploadBadgeKind.empty;
+  if (x.pingCount == 0 && !x.sessionResendPending) return UploadBadgeKind.empty;
   // Rejected pings are never re-sent, so they don't count as waiting.
   if (!x.hasSomethingToSync) return UploadBadgeKind.uploaded;
   if (!s.keyApproved) return UploadBadgeKind.phoneOnly;
@@ -95,7 +96,7 @@ UploadBadgeKind uploadBadgeKind(AppState s, SessionSummary x) {
 
 /// Pings that can go up at all: rejected pings and pings in a privacy zone never do.
 int uploadablePings(SessionSummary x) {
-  final n = x.recordCount - x.rejectedCount - x.zoneHeldCount;
+  final n = x.pingCount - x.rejectedCount - x.zoneHeldCount;
   return n < 0 ? 0 : n;
 }
 
@@ -401,7 +402,7 @@ class _SessionCard extends StatelessWidget {
               // The verdict (Round 5 D-1): the same line as the detail header and the report headline. Before the
               // pings are read it is worked out from the counts, without the strength word.
               final verdict = st == null
-                  ? DriveVerdict.of(pings: summary.pingCount, txPings: summary.txCount, heard: summary.heardCount)
+                  ? DriveVerdict.of(pings: summary.pingCount, txPings: summary.txCount, heard: summary.heardCount, missedNotKept: summary.missedNotKept)
                   : DriveVerdict.ofStats(st);
               return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -638,8 +639,8 @@ Future<bool> confirmDeleteDrive(BuildContext context, SessionSummary x) async {
     context,
     title: 'Delete this drive?',
     message: unsynced > 0
-        ? '${unsynced >= x.recordCount ? 'It is' : 'Part of it is'} not uploaded yet and will be lost.'
-        : x.recordCount == 0 ? 'It has no pings.' : 'It is removed from this phone. Uploaded pings stay on the server.',
+        ? '${unsynced >= x.pingCount ? 'It is' : 'Part of it is'} not uploaded yet and will be lost.'
+        : x.pingCount == 0 ? 'It has no pings.' : 'It is removed from this phone. Uploaded pings stay on the server.',
     confirmLabel: 'Delete',
     destructive: true,
     confirmKey: const Key('confirm-delete'),

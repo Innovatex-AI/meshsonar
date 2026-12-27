@@ -232,13 +232,15 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
     final a = _alerts;
     // One that was just removed leaves at once, before the list is read again.
     final rows = [for (final r in _rows) if (keys.contains(r.key)) r];
+    Future<void> refresh() async {
+      await AppScope.maybeOf(this.context)?.refreshAccount();
+      if (!mounted) return;
+      await _load();
+      if (a != null && a.enabled) await a.sync();
+    }
+
     return RefreshIndicator(
-      onRefresh: () async {
-        await AppScope.maybeOf(context)?.refreshAccount();
-        if (!mounted) return;
-        await _load();
-        if (a != null && a.enabled) await a.sync();
-      },
+      onRefresh: refresh,
       child: ListView(
         key: const Key('my-repeaters'),
         physics: const AlwaysScrollableScrollPhysics(),
@@ -247,7 +249,7 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
           if (rows.isNotEmpty) _Summary(rows: rows, now: widget.clock()),
           KeyedSubtree(
             key: const Key('my-repeaters-updated'),
-            child: UpdatedLine(at: _loadedAt, clock: widget.clock, onReturn: () => unawaited(_load(quiet: true)), padding: const EdgeInsets.only(top: Gap.xs)),
+            child: UpdatedLine(at: _loadedAt, clock: widget.clock, onReturn: () => unawaited(_load(quiet: true)), onRefresh: refresh, padding: EdgeInsets.zero),
           ),
           const SizedBox(height: Gap.m),
           if (rows.any((r) => r.lat != null)) ...[
@@ -481,7 +483,7 @@ class MyRepeaterTile extends StatelessWidget {
     CardFigure fig(String label, String value, List<String?> lines) => (label: label, value: value, lines: [for (final l in lines) if (l != null && l.isNotEmpty) l]);
     return RepeaterGraphs(
       battery: volts == null
-          ? facts == null && loading ? fig('Battery', '', ['Loading']) : fig('Battery', 'No reading yet', ['The app reads it when you check the repeater.'])
+          ? facts == null && loading ? fig('Battery', '', ['Loading']) : fig('Battery', 'No reading', ['The app reads it when you check the repeater.'])
           : fig('Battery', '${volts.toStringAsFixed(2)} V', [['Read ${ago(own ? ck!.at : f.batteryAt)}', if (!own && f.batteryTempC != null) units.temperature(f.batteryTempC!)].join(', ')]),
       passedOn: f.heardOutside && f.relayed24h == null
           ? fig('Passed on, 24 hours', 'Not counted', ['None of our observers heard it in 7 days'])

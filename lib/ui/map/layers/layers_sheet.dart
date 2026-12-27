@@ -27,6 +27,7 @@ import '../../design/app_symbols.dart';
 import '../../design/app_widgets.dart' show AppSwitchTile;
 import '../../design/tokens.dart' show Hit;
 import '../../drive/drive_map_model.dart';
+import 'app_repeater_feed.dart' show AppStateRepeaterFeed;
 import 'layers_model.dart';
 import '../../theme.dart';
 import '../../../core/coverage_v2.dart' show CoverageMeta;
@@ -459,6 +460,8 @@ class _RepeaterScope extends StatelessWidget {
     final st = model.layerState;
     final on = st.isOn(kRosterLayerId) || st.isOn(kNetworkLayerId);
     final status = model.statusOf(kNetworkLayerId);
+    // with a region of its own the map adds the regions around it; without one, the whole country
+    final neighbors = AppStateRepeaterFeed.scopeRegion(AppScope.of(context)) != null;
     final canEverywhere = st.isOn(kNetworkLayerId) || status.enabled;
     final t = Theme.of(context);
     return Padding(
@@ -476,7 +479,7 @@ class _RepeaterScope extends StatelessWidget {
                 false: const Padding(padding: EdgeInsets.symmetric(horizontal: Gap.m, vertical: 6), child: Text('This region', key: Key('layers-scope-region'))),
                 true: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Gap.m, vertical: 6),
-                  child: Text('Everywhere', key: const Key('layers-scope-everywhere'), style: canEverywhere ? null : TextStyle(color: Theme.of(context).disabledColor)),
+                  child: Text(neighbors ? 'Neighbors too' : 'Everywhere', key: const Key('layers-scope-everywhere'), style: canEverywhere ? null : TextStyle(color: Theme.of(context).disabledColor)),
                 ),
               },
               onValueChanged: (v) {
@@ -489,7 +492,7 @@ class _RepeaterScope extends StatelessWidget {
       ),
         if (st.isOn(kNetworkLayerId)) _InlineKey(layerId: kNetworkLayerId, model: model),
         // "Everywhere": what it costs before it is on, then where it stands (the network layer's status).
-        if (canEverywhere && on && !st.isOn(kNetworkLayerId)) Padding(padding: const EdgeInsets.only(top: 4), child: Text('Everywhere shows every repeater in the country. It loads about 4 MB.', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant))),
+        if (canEverywhere && on && !st.isOn(kNetworkLayerId)) Padding(padding: const EdgeInsets.only(top: 4), child: Text(neighbors ? 'Neighbors too adds the regions around this one, with their borders and repeaters. It loads about 4 MB.' : 'Everywhere shows every repeater in the country. It loads about 4 MB.', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant))),
         if (status.detail != null && (st.isOn(kNetworkLayerId) || status.availability != LayerAvailability.ready))
           Text(status.detail!, key: const Key('layer-network-status'), style: t.textTheme.bodySmall?.copyWith(color: status.availability == LayerAvailability.failed ? t.colorScheme.error : t.colorScheme.onSurfaceVariant)),
         if (status.canRetry)

@@ -3,6 +3,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../../core/v1/nodes_api.dart';
+import '../../../core/v1/packet_models.dart' show RegionRef;
 import '../../map/still/still_nodes.dart' show StillNode, stillRepeatersOf;
 import '../../nodes/node_ref.dart' show nameHidesPosition;
 import '../../repeaters/neighbour_map.dart' show RepeaterNeighbour;
@@ -14,6 +15,9 @@ class NodeLink {
   final NeighbourRow? row;
   final ReachLink? reach;
   const NodeLink(this.onMap, {this.row, this.reach});
+
+  /// The bordering region it stands in; null in the page's own region.
+  RegionRef? get region => row?.region ?? reach?.node.region;
 }
 
 List<NodeLink> nodeLinks(BuildContext context, NodePage page, {required String regionSlug}) {

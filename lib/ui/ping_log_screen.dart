@@ -11,6 +11,8 @@ import 'package:flutter/material.dart';
 import '../app/app_state.dart';
 import '../core/api.dart';
 import '../core/heard.dart';
+import '../app/drive_report_loader.dart' show allPingsOf;
+import '../core/drive_analysis.dart' show countedPings;
 import '../core/model.dart';
 import '../core/time_format.dart' as tf;
 import 'app.dart';
@@ -61,7 +63,7 @@ class _PingLogScreenState extends State<PingLogScreen> {
     }
     if (_future == null || n != _loadedCount) {
       _loadedCount = n;
-      _future = s.services.store.pings(widget.sessionId!);
+      _future = allPingsOf(s.services.store, widget.sessionId!);
     }
   }
 
@@ -90,7 +92,7 @@ class _PingLogScreenState extends State<PingLogScreen> {
       body: PageColumn(child: SafeArea(
         top: false,
         child: live
-            ? _body(context, s, s.drivePings, live: true)
+            ? _body(context, s, s.loggedPings, live: true)
             : Builder(builder: (context) {
                 _ensureLoaded(s);
                 return FutureBuilder<List<DrivePing>>(
@@ -113,16 +115,16 @@ class _PingLogScreenState extends State<PingLogScreen> {
 
   Widget _body(BuildContext context, AppState s, List<DrivePing> pings, {required bool live}) {
     final newestFirst = List.of(pings)..sort((a, b) => b.ts.compareTo(a.ts));
-    final tx = newestFirst.where((p) => p.kind == PingKind.tx).toList();
-    final heardN = tx.where((p) => !p.heardNothing).length;
+    final tx = countedPings(newestFirst);
+    final heardN = tx.where((p) => !p.unanswered).length;
     final reps = live ? s.heard.repeaters : aggregateRepeaters(pings, s.lookup);
     // A live tracker only exists for the drive in progress; after Stop, aggregate the finished drive instead.
     final repeaters = (live && reps.isEmpty && pings.isNotEmpty) ? aggregateRepeaters(pings, s.lookup) : reps;
 
     final shown = switch (_filter) {
       PingFilter.all => newestFirst,
-      PingFilter.heard => newestFirst.where((p) => !p.heardNothing).toList(),
-      PingFilter.nothing => newestFirst.where((p) => p.heardNothing).toList(),
+      PingFilter.heard => newestFirst.where((p) => !p.unanswered).toList(),
+      PingFilter.nothing => newestFirst.where((p) => p.unanswered).toList(),
     };
 
     final header = Padding(
@@ -243,7 +245,7 @@ class PingLogRow extends StatelessWidget {
     final t = Theme.of(context);
     final mc = MeshSonarColors.of(context);
     final ids = repeatersHeard(ping);
-    final nothing = ping.heardNothing;
+    final nothing = ping.unanswered;
     final snr = bestSnr(ping);
     final color = mc.forPing(heard: !nothing, snr: snr);
     final title = ping.kind == PingKind.rx

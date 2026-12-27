@@ -242,7 +242,7 @@ Future<void> _repeaterPage(_Pages p, ReportRepeater r) async {
   }
   if (r.readings.isEmpty) return;
   p.columns([
-    (title: 'Signal along the drive', lead: 'SNR in dB.', body: repeaterOverTime(_col, 140, r, m, f)),
+    (title: 'Signal over time', lead: 'SNR in dB.', body: repeaterOverTime(_col, 140, r, m, f)),
     (title: 'Signal by distance', lead: 'SNR in dB.', body: repeaterByDistance(_col, 140, r, f)),
   ]);
   p.y -= 14;
@@ -377,7 +377,7 @@ Future<List<Drawing>> reportPdf(PdfInput i) async {
   }
   if (choices.repeaters == RepeaterPages.maps && on(ReportSection.maps) && m.mapped.isNotEmpty) {
     p.next();
-    p.heading('Repeater maps', mapsText);
+    p.heading('Repeater maps', cardsText);
     p.legend(signalKey());
     const cw = (_w - 20) / 3, mh = 138.0, ch = mh + 48;
     for (final (k, q) in m.mapped.indexed) {
@@ -391,7 +391,7 @@ Future<List<Drawing>> reportPdf(PdfInput i) async {
       p
         ..add(RectShape(x, y, cw, ch, stroke: Ink.hair))
         ..add(TextShape(x + 9, y + mh + 18, p.cut(q.label, 11.5, cw - 18, PdfFace.bold), size: 11.5, bold: true, fill: Ink.ink))
-        ..add(DotShape(x + 13, y + mh + 32, 3.6, fill: snrInk(q.mapSnr, m.sf)))
+        ..add(DotShape(x + 13, y + mh + 32, 3.6, fill: snrInk(signalOf(q), m.sf)))
         ..add(TextShape(x + 21, y + mh + 36, '${c.snr}, ${c.hexagons}, ${c.far}', size: 10.5));
     }
     p.y += ch + 14;

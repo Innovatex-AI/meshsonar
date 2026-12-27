@@ -168,7 +168,7 @@ class _InsightsLoaderState<T> extends State<InsightsLoader<T>> {
         ];
       case _Load.ready:
         body = [
-          UpdatedLine(at: _loadedAt, clock: widget.clock, onReturn: () => unawaited(_load(quiet: true)), padding: EdgeInsets.zero),
+          UpdatedLine(at: _loadedAt, clock: widget.clock, onReturn: () => unawaited(_load(quiet: true)), onRefresh: _load, padding: EdgeInsets.zero),
           if ((_partial ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: Gap.xs), child: Text(_partial!, key: Key('${widget.id}-partial'), style: muted)),
           const SizedBox(height: Gap.m),
           ...widget.build(context, _data as T),
