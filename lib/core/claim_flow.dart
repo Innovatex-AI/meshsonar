@@ -426,6 +426,7 @@ class RepeaterClaimFlow extends _FlowBase {
     this.timing = const ClaimTiming(),
     this.forgetRoute,
     this.oneAtATime,
+    this.openLogin,
     Map<String, ClaimChallenge>? unused,
     super.now,
     super.wait,
@@ -434,6 +435,10 @@ class RepeaterClaimFlow extends _FlowBase {
   /// Runs a login in the radio's request queue. The radio has ONE place for a login or a request to a repeater, so a second one sent meanwhile
   /// takes it over and the repeater's answer is lost. Null = no queue.
   final Future<RemoteLogin> Function(String pubkey, Future<RemoteLogin> Function() job)? oneAtATime;
+
+  /// The admin login this app already made to the repeater through this radio with this password, and when. It proves as much as a second one,
+  /// which a repeater at the edge of reach may not answer.
+  final ({RemoteLogin login, DateTime at})? Function(String pubkey, String password, String radioKey)? openLogin;
 
   /// Login challenges the server gave and no login has used yet, by repeater key. "Try again" takes the same one: the server gives five an hour.
   final Map<String, ClaimChallenge> _unused;
@@ -530,16 +535,21 @@ class RepeaterClaimFlow extends _FlowBase {
       }
       _expires = ch.expiresAt;
 
-      _emit(_s(ClaimStep.loggingIn, 'Logging in to the repeater over the mesh. This can take up to a minute…'));
+      final open = openLogin?.call(key, _password!, self);
       final RemoteLogin login;
-      try {
-        await _cancellable(radio.ensureContact(key, nodeType: AdvType.repeater, name: _nodeName));
-        login = await _login(key);
-        loggedIn = true;
-      } on ClaimRadioException catch (e) {
-        return _end(_loginOutcome(e), _loginMessage(e));
+      if (open != null) {
+        login = open.login;
+      } else {
+        _emit(_s(ClaimStep.loggingIn, 'Logging in to the repeater over the mesh. This can take up to a minute…'));
+        try {
+          await _cancellable(radio.ensureContact(key, nodeType: AdvType.repeater, name: _nodeName));
+          login = await _login(key);
+          loggedIn = true;
+        } on ClaimRadioException catch (e) {
+          return _end(_loginOutcome(e), _loginMessage(e));
+        }
       }
-      final loginAt = now().toUtc();
+      final loginAt = (open?.at ?? now()).toUtc();
       if (!login.isAdmin) {
         return _end(ClaimOutcome.notAdmin,
             'The repeater let you in as a guest, not as admin. Claiming needs the ADMIN password. Nothing was changed.');

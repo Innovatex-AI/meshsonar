@@ -31,18 +31,37 @@ class AdminSessions {
   static final Map<String, String> _passwords = {};
   static String? passwordOf(String keyHex) => _passwords[keyHex.toLowerCase()];
   static RemoteLogin? of(String keyHex) => _live[keyHex.toLowerCase()];
-  static void set(String keyHex, RemoteLogin l, {String? password}) {
+
+  /// When each login was answered, and through which radio (its public key). A claim uses a login that is still fresh.
+  static final Map<String, ({DateTime at, String radioKey})> _made = {};
+
+  /// The admin login made with [password] through the radio [radioKey] in the last hour and not logged out of, or null.
+  static ({RemoteLogin login, DateTime at})? freshAdmin(String keyHex, {required String password, required String radioKey, required DateTime now}) {
+    final k = keyHex.toLowerCase(), l = _live[k], m = _made[k];
+    if (l == null || m == null || !l.isAdmin || m.radioKey != radioKey.toLowerCase() || _passwords[k] != password) return null;
+    final age = now.difference(m.at);
+    return age.isNegative || age > const Duration(hours: 1) ? null : (login: l, at: m.at);
+  }
+
+  static void set(String keyHex, RemoteLogin l, {String? password, DateTime? at, String? radioKey}) {
     _live[keyHex.toLowerCase()] = l;
+    if (at != null && radioKey != null) {
+      _made[keyHex.toLowerCase()] = (at: at, radioKey: radioKey.toLowerCase());
+    } else {
+      _made.remove(keyHex.toLowerCase());
+    }
     if (password != null) _passwords[keyHex.toLowerCase()] = password;
   }
 
   static void drop(String keyHex) {
     _live.remove(keyHex.toLowerCase());
     _passwords.remove(keyHex.toLowerCase());
+    _made.remove(keyHex.toLowerCase());
   }
 
   static void clear() {
     _live.clear();
     _passwords.clear();
+    _made.clear();
   }
 }
