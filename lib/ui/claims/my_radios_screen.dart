@@ -16,7 +16,7 @@ import '../../core/person_identity.dart' show PersonNotice;
 import '../../core/v1/favourites_store.dart' show FavouriteKind;
 import '../app.dart';
 import '../widgets.dart' show SetUpPhoneFirst;
-import '../settings/account_card.dart' show LinkForMyRadios;
+import '../settings/account_card.dart' show FollowAccount, LinkForMyRadios;
 import '../settings/settings_kit.dart' show confirmSettingsChange;
 import 'claim_radio_screen.dart';
 import '../account/person_observers_screen.dart';
@@ -174,7 +174,7 @@ class _MyRadiosScreenState extends State<MyRadiosScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('My radios')),
       body: SafeArea(
-        child: PageColumn(child: RefreshIndicator(
+        child: FollowAccount(child: PageColumn(child: RefreshIndicator(
           onRefresh: c.refresh,
           child: ListView(
             key: const Key('my-radios-screen'),
@@ -320,7 +320,7 @@ class _MyRadiosScreenState extends State<MyRadiosScreen> {
               ],
             ],
           ),
-        )),
+        ))),
       ),
     );
   }

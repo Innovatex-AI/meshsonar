@@ -32,7 +32,7 @@ import '../network/keep_loaded.dart' show refreshFailedText;
 import '../network/nodes/node_ui.dart' show UpdatedLine, readableName;
 import '../region/region_common.dart' show groupInt;
 import '../repeaters/own_map.dart';
-import '../settings/account_card.dart' show LinkForMyRadios;
+import '../settings/account_card.dart' show FollowAccount, LinkForMyRadios;
 import 'my_repeaters_common.dart';
 import '../network/nodes/repeater_facts_view.dart' show DayBars, neighbourCounts, rankText, sharePercent;
 
@@ -81,15 +81,6 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
 
   void _changed() {
     if (mounted) setState(() {});
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    // Claimed, removed or starred on another device since: the list follows by itself when the answer differs.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(AppScope.maybeOf(context)?.refreshAccount());
-    });
   }
 
   @override
@@ -184,7 +175,7 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
         }
         return Scaffold(
           appBar: AppBar(title: const Text('My repeaters')),
-          body: SafeArea(top: false, child: PageColumn(child: _body(context, keys))),
+          body: FollowAccount(child: SafeArea(top: false, child: PageColumn(child: _body(context, keys)))),
         );
       });
 

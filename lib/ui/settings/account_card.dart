@@ -70,6 +70,46 @@ bool phoneKeyDead(AppState s) =>
       _ => false,
     };
 
+/// Keeps an open page the same as the other devices: reads the account's radios and stars when the page opens and every 20 seconds
+/// while it is the page in front.
+class FollowAccount extends StatefulWidget {
+  final Widget child;
+  const FollowAccount({super.key, required this.child});
+  static const every = Duration(seconds: 20);
+  @override
+  State<FollowAccount> createState() => _FollowAccountState();
+}
+
+class _FollowAccountState extends State<FollowAccount> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _read());
+    _timer = Timer.periodic(FollowAccount.every, (_) {
+      final front = WidgetsBinding.instance.lifecycleState;
+      if (front != null && front != AppLifecycleState.resumed) return;
+      if (mounted && (ModalRoute.of(context)?.isCurrent ?? true)) _read();
+    });
+  }
+
+  void _read() {
+    if (!mounted) return;
+    final s = AppScope.maybeOf(context);
+    if (s != null && s.hasKey) unawaited(s.refreshAccount());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 /// On an empty My radios or My repeaters: a phone that is not linked says that linking brings what another device has.
 /// Shows nothing on a linked phone, without a key, or when the server cannot be asked.
 class LinkForMyRadios extends StatefulWidget {
@@ -231,7 +271,8 @@ class _AccountCardState extends State<AccountCard> with WidgetsBindingObserver {
     final st = s.settings;
     final muted = t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant);
     final linked = _link?.linked == true;
-    return Padding(
+    return FollowAccount(
+        child: Padding(
       key: const Key('account-card'),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -308,7 +349,7 @@ class _AccountCardState extends State<AccountCard> with WidgetsBindingObserver {
           ],
         ],
       ]),
-    );
+    ));
   }
 }
 
