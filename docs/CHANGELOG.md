@@ -8,6 +8,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - Android: a Bluetooth connect that Android drops in the first moment is tried again by itself, up to three times. It showed "Couldn't connect" and wanted a second tap.
 - Tablets: the "Android may drop your radio" line and its buttons stand above the taskbar. They lay under it.
 - Chat: a message that fails stays in full above the text box. Its retry button made it taller and pushed it half under.
+- Repeater page: "All seen in the last 2 days" stands only when every neighbor has a time.
 - Ping: a repeater that does not answer a wider search says that it answers only people who are logged in. It said what is true for a person's radio.
 
 ## [1.0.28+167] — 2026-12-26 — Repeater pages show facts
