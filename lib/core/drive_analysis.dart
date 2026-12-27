@@ -60,6 +60,14 @@ List<bool> hiddenPlaces(List<DrivePing> pings, {double trimM = 0, List<PrivacyZo
   ];
 }
 
+/// A flood carries its tag or its packet hash.
+bool isTagged(DrivePing p) => p.wireTag != null || p.pktHash != null;
+
+/// Whether a sent ping was a nearby check. Drives from before floods had tags ([driveHasTags] false) sent only floods,
+/// apart from the checks that measured a neighbor.
+bool isCheckPing(DrivePing p, {required bool driveHasTags}) =>
+    p.kind == PingKind.tx && (p.noAnswer || (!isTagged(p) && (driveHasTags || p.neighbor != null)));
+
 /// How many of a group of pings were answered.
 class Answered {
   final int answered, sent;
@@ -124,7 +132,7 @@ class RepeaterStats {
   final List<double> distancesM = [];
   RepeaterStats(this.id, this.match);
 
-  bool get named => match.known;
+  bool get named => match.known && match.ref!.name.trim().isNotEmpty;
   String get label => match.label;
   double? get medianReplySnr => medianOf(replySnr);
   double? get bestReplySnr => replySnr.isEmpty ? null : replySnr.reduce(math.max);
@@ -233,7 +241,8 @@ class DriveAnalysis {
   /// time order, when the result is shared. [from]/[to] keep one part of the drive and [onlyRepeater] one repeater (its
   /// id as in [RepeaterStats.id]); then a ping counts as answered only when that repeater replied. Hiding must be worked
   /// out on the whole drive, so [hidden] is applied before the cut. The edges are round numbers in the person's units
-  /// (these defaults are miles and mph); the last group is open-ended.
+  /// (these defaults are miles and mph); the last group is open-ended. [checksIncomplete]: the drive kept only the
+  /// checks that were answered, so checks are left out of every share.
   static DriveAnalysis compute({
     required List<DrivePing> pings,
     RepeaterLookup? lookup,
@@ -244,12 +253,14 @@ class DriveAnalysis {
     String? onlyRepeater,
     List<double> distanceEdgesM = const [0, 1609.344, 3218.688, 4828.032, 8046.72],
     List<double> speedEdgesMps = const [0, 1, 6.7056, 13.4112, 20.1168],
+    bool checksIncomplete = false,
   }) {
     final l = lookup ?? RepeaterLookup.empty;
     final whole = List.of(pings)..sort((a, b) => a.ts.compareTo(b.ts));
     assert(hidden == null || hidden.length == whole.length);
     final canon = canonicalHeardIds(heardIdsOf(whole), l);
     String idOf(String raw) => canon[raw.toLowerCase()] ?? raw.toLowerCase();
+    final tagged = whole.any(isTagged);
     final only = onlyRepeater == null ? null : idOf(onlyRepeater);
 
     final kept = <(DrivePing, bool)>[
@@ -329,8 +340,7 @@ class DriveAnalysis {
       final s = SentPing(
         ping: p,
         alongM: along,
-        // A flood carries its tag or packet hash; a check carries neither.
-        isCheck: p.noAnswer || (n != null && p.wireTag == null && p.pktHash == null),
+        isCheck: isCheckPing(p, driveHasTags: tagged),
         answered: heard.isNotEmpty,
         snr: best,
         repeaters: heard.length,
@@ -345,9 +355,10 @@ class DriveAnalysis {
         flood++;
         floodOk += ok;
       }
-      byBand[s.bandFor(sf)]++;
+      final share = !(s.isCheck && checksIncomplete);
+      if (share) byBand[s.bandFor(sf)]++;
       final v = p.speedMps;
-      if (v != null && v.isFinite && v >= 0) {
+      if (share && v != null && v.isFinite && v >= 0) {
         var b = speedEdgesMps.length - 1;
         while (b > 0 && v < speedEdgesMps[b]) {
           b--;
@@ -365,7 +376,7 @@ class DriveAnalysis {
     return DriveAnalysis(
       sf: sf,
       sent: sent,
-      all: Answered(floodOk + checkOk, flood + check),
+      all: checksIncomplete ? Answered(floodOk, flood) : Answered(floodOk + checkOk, flood + check),
       floods: Answered(floodOk, flood),
       checks: Answered(checkOk, check),
       byBand: byBand,

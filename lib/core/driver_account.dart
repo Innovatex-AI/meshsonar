@@ -146,7 +146,32 @@ class ServerEcho {
   final String repeaterId;
   final String? name;
   final double? snr, rssi;
-  const ServerEcho({required this.repeaterId, this.name, this.snr, this.rssi});
+
+  /// The full key of the one known repeater this id fits, and the names of both when it fits two.
+  final String? key;
+  final List<String>? either;
+
+  /// Several repeaters share the id.
+  final bool ambiguous;
+  final int? delayMs, hops;
+  const ServerEcho({required this.repeaterId, this.name, this.snr, this.rssi, this.key, this.either, this.ambiguous = false, this.delayMs, this.hops});
+
+  static ServerEcho? tryParse(Object? e) {
+    final id = e is Map ? _str(e['repeaterId'], 80) : null;
+    if (e is! Map || id == null) return null;
+    final either = e['either'];
+    return ServerEcho(
+      repeaterId: id,
+      name: _str(e['name'], 80),
+      snr: _dbl(e['snr']),
+      rssi: _dbl(e['rssi']),
+      key: _str(e['key'], 80),
+      either: either is List && either.length == 2 && either.every((x) => x is String) ? either.cast<String>() : null,
+      ambiguous: e['ambiguous'] == true,
+      delayMs: _int(e['delayMs']),
+      hops: _int(e['hops']),
+    );
+  }
 }
 
 /// One ping of a drive as the server holds it (the owner's untrimmed view).
@@ -157,12 +182,37 @@ class ServerPing {
   final double? accuracyM;
   final bool heard;
   final List<ServerEcho> echoes;
-  const ServerPing({required this.id, required this.at, required this.lat, required this.lon, required this.heard, this.accuracyM, this.echoes = const []});
+
+  /// "tx" a ping, "rx" a packet that was only overheard, "noans" a nearby check nobody answered. Null from an older server.
+  final String? kind;
+
+  /// Sent on the channel, for repeaters to pass on.
+  final bool flood;
+  final double? speedMps, noiseDbm, altM;
+
+  /// A nearby check that measured both ends.
+  final ({String repeaterId, double? localSnr, double? remoteSnr})? bothWays;
+  const ServerPing({
+    required this.id,
+    required this.at,
+    required this.lat,
+    required this.lon,
+    required this.heard,
+    this.accuracyM,
+    this.echoes = const [],
+    this.kind,
+    this.flood = false,
+    this.speedMps,
+    this.noiseDbm,
+    this.altM,
+    this.bothWays,
+  });
 
   static ServerPing? tryParse(Object? j) {
     if (j is! Map) return null;
     final id = _str(j['id'], 64), at = _time(j['at']), lat = _dbl(j['lat']), lon = _dbl(j['lon']);
     if (id == null || at == null || lat == null || lon == null || lat.abs() > 90 || lon.abs() > 180) return null;
+    final b = j['bothWays'];
     return ServerPing(
       id: id,
       at: at,
@@ -172,10 +222,14 @@ class ServerPing {
       heard: j['heard'] == true,
       echoes: [
         if (j['echoes'] is List)
-          for (final e in (j['echoes'] as List).take(40))
-            if (e is Map && _str(e['repeaterId'], 80) != null)
-              ServerEcho(repeaterId: _str(e['repeaterId'], 80)!, name: _str(e['name'], 80), snr: _dbl(e['snr']), rssi: _dbl(e['rssi'])),
+          for (final e in (j['echoes'] as List).take(40)) ?ServerEcho.tryParse(e),
       ],
+      kind: _str(j['kind'], 8),
+      flood: j['flood'] == true,
+      speedMps: _dbl(j['speedMps']),
+      noiseDbm: _dbl(j['noiseDbm']),
+      altM: _dbl(j['altM']),
+      bothWays: b is Map && _str(b['repeaterId'], 80) != null ? (repeaterId: _str(b['repeaterId'], 80)!, localSnr: _dbl(b['localSnr']), remoteSnr: _dbl(b['remoteSnr'])) : null,
     );
   }
 }
@@ -186,7 +240,11 @@ class ServerDriveDetail {
 
   /// Rows the parser could not read.
   final int skipped;
-  const ServerDriveDetail({required this.drive, required this.pings, this.skipped = 0});
+
+  /// The answer's `details` as it came: radio, phone, weather, earlier drives and repeater positions (read by
+  /// lib/core/report/report_source.dart). Null from an older server.
+  final Map<String, dynamic>? details;
+  const ServerDriveDetail({required this.drive, required this.pings, this.skipped = 0, this.details});
 
   /// Pings heard by at least one repeater.
   int get heardCount => pings.where((p) => p.heard).length;
@@ -222,7 +280,7 @@ class ServerDriveDetail {
       }
     }
     pings.sort((a, b) => a.at.compareTo(b.at));
-    return ServerDriveDetail(drive: d, pings: pings, skipped: skipped);
+    return ServerDriveDetail(drive: d, pings: pings, skipped: skipped, details: j['details'] is Map ? (j['details'] as Map).cast<String, dynamic>() : null);
   }
 }
 
