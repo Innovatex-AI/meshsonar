@@ -19,7 +19,7 @@ import '../../core/repeater_watch_api.dart';
 import '../../core/time_format.dart';
 import '../../core/units.dart' show Units;
 import '../../core/v1/insights_api.dart';
-import '../../core/v1/nodes_api.dart' show RepeaterFacts, nodesApiFactory;
+import '../../core/v1/nodes_api.dart' show FactsRead, NodesApi, RepeaterFacts, nodesApiFactory;
 import '../app.dart';
 import '../claims/claim_repeater_screen.dart';
 import '../claims/my_radios_screen.dart' show removeRadio;
@@ -56,6 +56,8 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
 
   /// Each repeater's facts (`GET /v1/nodes/{key}/checkup`), read after the rows, at most [_factsMax].
   Map<String, RepeaterFacts> _facts = const {};
+  List<FactsRead> _factReads = const [];
+  NodesApi? _factsApi;
   static const _factsMax = 20;
   Set<String> _asked = const {};
   DateTime? _loadedAt;
@@ -87,6 +89,7 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
   void dispose() {
     _alerts?.removeListener(_changed);
     _checks?.removeListener(_changed);
+    _stopFacts();
     super.dispose();
   }
 
@@ -116,7 +119,7 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
         for (final r in _rows) (key: r.key, label: _labelOf(r)),
         if (app != null) for (final c in claimedRelays(app)) if (!listed.contains(c.key)) c, // claimed, not heard by the network yet
       ]));
-      unawaited(_loadFacts(g));
+      _loadFacts(g);
     } on V1NotLive {
       if (mounted && g == _gen) setState(() => _state = _Load.failed);
     } on V1Error catch (e) {
@@ -135,18 +138,24 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
   }
 
   /// The facts of the listed repeaters, in parallel; one that fails keeps what the list itself says.
-  Future<void> _loadFacts(int g) async {
-    final api = nodesApiFactory(hubUrlOf(context));
-    try {
-      final got = await Future.wait([
-        for (final r in _rows.take(_factsMax))
-          api.v1.get('nodes/${r.key}/checkup', RepeaterFacts.fromJson).then<MapEntry<String, RepeaterFacts>?>((e) => MapEntry(r.key, e.data)).catchError((_) => null),
-      ]);
-      if (!mounted || g != _gen) return;
-      setState(() => _facts = {..._facts, for (final e in got) if (e != null) e.key: e.value});
-    } finally {
-      api.close();
+  void _loadFacts(int g) {
+    _stopFacts();
+    final api = _factsApi = nodesApiFactory(hubUrlOf(context));
+    _factReads = [
+      for (final r in _rows.take(_factsMax))
+        FactsRead(api, r.key, closes: false, (f) {
+          if (mounted && g == _gen) setState(() => _facts = {..._facts, r.key: f});
+        }),
+    ];
+  }
+
+  void _stopFacts() {
+    for (final r in _factReads) {
+      r.cancel();
     }
+    _factReads = const [];
+    _factsApi?.close();
+    _factsApi = null;
   }
 
   String _nameOf(String key) {
@@ -431,9 +440,11 @@ class MyRepeaterTile extends StatelessWidget {
     final p24 = f.relayed24h ?? r.relays24h, p7 = f.relayed7d ?? r.relays7d;
     return [
       ('Battery', volts == null ? '' : '${volts.toStringAsFixed(2)} V', volts == null ? 'No reading' : ago(own ? ck!.at : f.batteryAt)),
-      ('Last heard', ago(heard), heard == null ? 'Not heard yet' : f.hoursHeard7d == null || (f.hoursKnown7d ?? 0) == 0 ? '' : '${groupInt(f.hoursHeard7d!)} of ${groupInt(f.hoursKnown7d!)} hours'),
+      ('Last heard', ago(heard), heard == null ? 'Not heard yet' : f.heardOutside ? 'On outside maps' : f.hoursHeard7d == null || (f.hoursKnown7d ?? 0) == 0 ? '' : '${groupInt(f.hoursHeard7d!)} of ${groupInt(f.hoursKnown7d!)} hours'),
       ('Neighbors', count ?? '', count == null && facts == null ? 'Not known yet' : countLine),
-      if (f.trafficShared)
+      if (f.heardOutside && f.relayed24h == null)
+        ('Passed on, 24 h', '', 'Not counted, none of our observers heard it')
+      else if (f.trafficShared)
         ('Passed on, 24 h', '', 'Not counted, its Short ID is shared')
       else
         ('Passed on, 24 h', p24 == null ? '' : groupInt(p24), p24 == null ? 'Not known' : p7 == null ? '' : '${groupInt(p7)} in 7 days'),
