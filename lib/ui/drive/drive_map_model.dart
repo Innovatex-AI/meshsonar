@@ -14,6 +14,7 @@ import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:h3_flutter/h3_flutter.dart' show H3;
 import 'package:latlong2/latlong.dart';
 
+import '../../core/neighbor_regions.dart';
 import '../../core/analyze_model.dart' show formatInt;
 import '../../app/app_state.dart';
 import '../../core/api.dart' show PublicCoverage;
@@ -50,7 +51,7 @@ import '../map/layers/layers_model.dart';
 import '../map/layers/map_layer.dart';
 import '../map/layers/observer_layer.dart' show positionedObservers;
 import '../map/layers/registry.dart';
-import '../map/layers/region_borders_layer.dart' show regionBorderRings;
+import '../map/layers/region_borders_layer.dart' show NeighborBorder, regionBorderRings;
 import '../map/layers/repeater_map_source.dart';
 import '../map/layers/repeater_sprites.dart' show RepeaterFreshness, freshnessOfActivity;
 import '../map/cell_raster_layer.dart' show CellRasterLayer;
@@ -299,6 +300,22 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
       _borders = regionBorderRings(r);
     }
     return _borders;
+  }
+
+  String? _neighborsCode;
+  int _neighborsOf = 0;
+  List<NeighborBorder> _neighbors = const [];
+
+  /// The borders and names of the regions around the viewed one, while the map also shows their repeaters.
+  List<NeighborBorder> get neighborBorders {
+    if (!_layerState.isOn(kNetworkLayerId)) return const [];
+    final r = AppStateRepeaterFeed.scopeRegion(state), idx = state.regionIndex;
+    if (r?.code != _neighborsCode || idx.length != _neighborsOf) {
+      _neighborsCode = r?.code;
+      _neighborsOf = idx.length;
+      _neighbors = r == null ? const [] : [for (final n in neighborRegions(r, idx)) (name: n.name, rings: regionBorderRings(n))];
+    }
+    return _neighbors;
   }
   @override
   MapLayerState get layerState => _layerState;

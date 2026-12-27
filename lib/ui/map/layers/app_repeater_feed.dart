@@ -17,6 +17,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import '../../../core/neighbor_regions.dart';
 import '../../../app/app_state.dart';
 import '../../../core/region_lookup.dart' show RegionIndexEntry;
 import '../../../core/startup_location.dart' show MapStartKind;
@@ -121,7 +122,7 @@ class AppStateRepeaterFeed extends ChangeNotifier implements RepeaterMapFeed {
       if (!identical(gs.rows, _gSrc)) _gAll = networkMapRows(gs.rows);
       _gSrc = gs.rows;
       _gScopeCode = scope?.code;
-      _gRows = scope == null ? _gAll : rowsInBox(_gAll, grownBbox(scope.bbox!, kRegionRepeaterMarginKm));
+      _gRows = scope == null ? _gAll : rowsInBox(_gAll, grownBbox(_withNeighbors(scope), kRegionRepeaterMarginKm));
     }
     final global = MapRepeaterSet(
       rows: _gRows,
@@ -186,6 +187,16 @@ class AppStateRepeaterFeed extends ChangeNotifier implements RepeaterMapFeed {
       a.hidden == b.hidden &&
       a.freshnessLabel == b.freshnessLabel &&
       a.scope == b.scope;
+
+  /// The box of [r] and of the regions around it, whose borders the map draws with these repeaters.
+  List<double> _withNeighbors(RegionIndexEntry r) {
+    var b = r.bbox!;
+    for (final n in neighborRegions(r, state.regionIndex)) {
+      final c = n.bbox!;
+      b = [math.min(b[0], c[0]), math.min(b[1], c[1]), math.max(b[2], c[2]), math.max(b[3], c[3])];
+    }
+    return b;
+  }
 
   /// The region the global layer is limited to: the viewed region when the phone is in it, it was picked, or (phone
   /// position unknown) it is the remembered last region; null (whole world) when it is only a guess (nearest region, first in the index) or has

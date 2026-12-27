@@ -37,6 +37,42 @@ List<List<LatLng>> regionBorderRings(RegionIndexEntry? r) {
   ];
 }
 
+/// A region around the viewed one: its name and its border rings.
+typedef NeighborBorder = ({String name, List<List<LatLng>> rings});
+
+/// The neighbors' names, each in the middle of its own outline. The website names them the same way.
+class NeighborNamesLayer extends StatelessWidget {
+  final List<NeighborBorder> neighbors;
+  const NeighborNamesLayer({super.key, required this.neighbors});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return IgnorePointer(
+      child: MarkerLayer(
+        markers: [
+          for (final n in neighbors)
+            if (n.rings.isNotEmpty)
+              Marker(
+                point: LatLngBounds.fromPoints([for (final r in n.rings) ...r]).center,
+                width: 180,
+                height: 30,
+                child: Center(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(color: t.colorScheme.surface.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(4), border: Border.all(color: t.colorScheme.outlineVariant)),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      child: Text(n.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+}
+
 class RegionBordersLayer extends StatelessWidget {
   final List<List<LatLng>> rings;
   const RegionBordersLayer({super.key, required this.rings});

@@ -3,6 +3,11 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased]
+
+- See across region lines: with **Neighbors too** in the map's layers, the regions around yours are drawn with their borders, their names and all of their repeaters. It was called Everywhere, though inside a region it never showed more than the surroundings.
+- Network, Analytics, **Across regions**: the links that join a region to its neighbors, the repeaters that carry them, and two regions side by side.
+
 ## [1.0.30+169] — 2026-12-27 — A new drive report, search across regions, phones by model
 
 - Drive report, new from the ground up: answered pings, signal, distance, noise, speed and elevation as charts on one timeline, with the map colored by the one you pick.

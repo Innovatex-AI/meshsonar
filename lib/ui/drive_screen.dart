@@ -529,6 +529,7 @@ class _MapPane extends StatelessWidget {
               : null,
           mapKey: MapKey(model: model),
           regionBorders: model.regionBorders,
+          neighborBorders: model.neighborBorders,
           takesFocusRequests: true,
           // While a drive runs the map shows about a third of the repeater names (heard and nearest first).
           driving: s.driving,
