@@ -313,4 +313,49 @@ void main() {
     expect(tester.takeException(), isNull);
     handle.dispose();
   });
+
+  group('Drives page: the account is the same on every device', () {
+    Future<SummaryHarness> drivesPage(WidgetTester tester, Future<DriverSummary> Function() script) async {
+      final h = await open(tester, script: script);
+      Navigator.of(tester.element(find.byKey(const Key('progress-screen')))).pop();
+      await tester.pumpAndSettle();
+      await openDrivesTab(tester);
+      await tester.pumpAndSettle();
+      return h;
+    }
+
+    testWidgets('the week counts the drives of the other devices, and one line opens them', (tester) async {
+      final b = body();
+      (b['drives'] as List).insert(0, {'id': 'd-ipad', 'label': 'On the iPad', 'startedAt': '2026-10-15T10:00:00Z', 'pings': 8, 'heardPings': 4, 'km': 3.0});
+      final h = await drivesPage(tester, () async => summary(b));
+      // this device: 1 drive with 2 pings, 1 heard; the iPad: 8 pings, 4 heard; d-far is an earlier week
+      expect(_text(tester, 'progress-card-week'), 'This week (since Monday Oct 12): 2 drives, 10 pings, 50% heard.');
+      expect(_text(tester, 'drives-elsewhere-title'), '2 more drives on your account');
+      expect(find.textContaining('1 drive on this phone · 2 pings'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('drives-elsewhere')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('progress-server-drive-d-ipad')), findsOneWidget);
+      expect(find.byKey(const Key('progress-server-drive-d-far')), findsOneWidget);
+      expect(find.byKey(const Key('progress-server-drive-d-here')), findsNothing);
+      expect(h.sc.asks, 1); // the same answer as Your progress, not asked again
+    });
+
+    testWidgets('no answer from the server: the line says it counts this device only', (tester) async {
+      await drivesPage(tester, () async => throw const CmatException('offline'));
+      expect(_text(tester, 'progress-card-week'), 'This week on this phone (since Monday Oct 12): 1 drive, 2 pings, 50% heard.');
+      expect(find.byKey(const Key('drives-elsewhere')), findsNothing);
+    });
+
+    testWidgets('a device with no drive of its own still shows the account', (tester) async {
+      final h = await open(tester, beforeOpen: (h) => h.store.deleteSession('d-here'));
+      await h.state.refreshSessions();
+      Navigator.of(tester.element(find.byKey(const Key('progress-screen')))).pop();
+      await tester.pumpAndSettle();
+      await openDrivesTab(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('No drives yet'), findsNothing);
+      expect(_text(tester, 'drives-elsewhere-title'), '2 more drives on your account');
+      expect(_text(tester, 'progress-card-week'), 'This week (since Monday Oct 12): 1 drive, 234 pings, 53% heard.');
+    });
+  });
 }

@@ -39,5 +39,18 @@ void main() {
     final status = model.statusOf('measured');
     expect(status.availability, LayerAvailability.stale);
     expect(status.detail, contains('Saved copy from'));
+    expect(h.state.regionDataOfflineLabel, isNotNull);
+
+    // The server answers again: coming back to the app asks, and the label goes without a new start.
+    h.client.publicCoverageError = null;
+    h.client.publicCoverageResult = const PublicCoverage(asOf: '2026-10-20T12:05:00Z', grid: CoverageGrid.square(cellDeg: 0.005), cells: []);
+    await tester.runAsync(() async {
+      h.state.debugOnForeground();
+      for (var i = 0; i < 40 && h.state.networkCoverageFromCache; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 25));
+      }
+    });
+    expect(h.state.networkCoverageFromCache, isFalse);
+    expect(h.state.regionDataOfflineLabel, isNull);
   });
 }

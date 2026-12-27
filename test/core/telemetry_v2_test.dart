@@ -164,7 +164,7 @@ void main() {
     expect(ObserverMode.parse('home'), ObserverMode.background);
     expect(ObserverMode.parse('drive'), ObserverMode.drive);
     final r = TelemetryRecord.fromRx(_pkt(PayloadType.advert, List.filled(110, 3)), cell: '872a1072bffffff')!;
-    expect(r.toJsonV2()['cell'], '872a1072bffffff', reason: 'a phone sitting still keeps its ~5 km cell');
+    expect(r.toJsonV2()['cell'], '872a1072bffffff', reason: 'a phone sitting still keeps its ~2.4 km cell');
   });
 
   test('the own radio\'s announce is dropped entirely; other announces keep their raw', () {

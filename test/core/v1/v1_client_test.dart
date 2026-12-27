@@ -18,6 +18,25 @@ http.Response json(String body, [int status = 200, Map<String, String> headers =
 void main() {
   setUp(resetV1NotLive);
 
+  test('a slow read: only the packet pages are asked to narrow a window', () async {
+    final body = jsonEncode({
+      'error': {'code': 'query_timeout', 'message': 'This query took longer than 7 s. Narrow the window or add a filter.'},
+    });
+    final api = V1Client('https://cmh.meshsonar.com', client: MockClient((r) async => json(body, 503)));
+    Future<String> said(String path) async {
+      try {
+        await api.get(path, (d) => d);
+      } on V1Error catch (e) {
+        expect(e.code, 'query_timeout');
+        return e.message;
+      }
+      return '';
+    }
+
+    expect(await said('insights/repeaters'), 'The server took too long to answer. Try again in a minute.');
+    expect(await said('packets'), contains('Narrow the window'));
+  });
+
   group('envelope', () {
     test('summary.json parses: data, meta, sources, window', () async {
       final seen = <Uri>[];

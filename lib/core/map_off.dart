@@ -47,8 +47,8 @@ String offMapBy(String? by) => switch (by) {
 // The owner's say over their repeater (site 0306), the same words as the site's src/components/claim/manage-node.tsx.
 const takeDownLabel = 'Take down';
 const putBackLabel = 'Put back';
-const takeDownText = 'Leaves maps, lists and search. History and paths stay. It returns if it is heard again.';
-const takenDownText = 'It returns if it is heard again.';
+const takeDownText = 'Leaves maps, lists and search. History and paths stay. It returns when its advert is heard.';
+const takenDownText = 'It returns when its advert is heard.';
 const adminTookDownText = 'Only an admin can put it back.';
 
 /// One sentence: why the node is not on the maps.

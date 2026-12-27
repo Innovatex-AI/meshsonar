@@ -151,7 +151,7 @@ const DataCategory telemetryCategory = DataCategory(
   toggleKey: 'telemetry-toggle',
   title: 'Share with MeshSonar',
   summary: 'Whenever your radio is connected and the app is open, your phone is an observer: it shares public packets, '
-      'signal strength, time, region and your ~5 km area (the drive position during a drive). Never private messages or '
+      'signal strength, time, region and your ~2.4 km area (the drive position during a drive). Never private messages or '
       'private channels.',
   disclosureTitle: 'Your phone is an observer',
   disclosureLead: 'Whenever your radio is connected and the app is open, MeshSonar shares what your radio hears (public '
@@ -163,12 +163,12 @@ const DataCategory telemetryCategory = DataCategory(
     'Public packets in full: adverts (what repeaters and radios say about themselves), path and trace packets, and '
         'Public channel and # channel messages, which anyone with a radio can already read. Only after checking the '
         'packet really belongs to Public or a # channel',
-    'Your region code (for example ORD) and, unless you choose "Region only", the ~5 km area (a hexagon about '
-        '5 km across) your phone was in. Never your exact position',
+    'Your region code (for example ORD) and, unless you choose "Region only", the ~2.4 km area (a hexagon about '
+        '2.4 km across) your phone was in. Never your exact position',
     'While a drive is recording: the exact position during a drive (from the drive\'s GPS, the same as its pings), never '
         'inside your privacy zones. The server holds it until the drive ends, then keeps only the part your drive keeps '
         '(start and end trimmed) and drops it for a drive you hide or delete, or that is not uploaded; it is never shown '
-        'finer than the ~5 km area. With Region only, no position at all',
+        'finer than the ~2.4 km area. With Region only, no position at all',
     'The repeats of your own pings that your radio hears back, marked as yours (their raw bytes only when the ping itself '
         'is shared on the map)',
     'Your radio\'s settings: board model, firmware, frequency, bandwidth, spreading factor, coding rate and how its '
@@ -181,7 +181,7 @@ const DataCategory telemetryCategory = DataCategory(
   neverShared: [
     'Direct messages and private channels (those packets are never recorded at all)',
     'Your name, your radio\'s name or public key, and adverts your own radio sends',
-    'Your exact position outside a drive (only the ~5 km area, or the region)',
+    'Your exact position outside a drive (only the ~2.4 km area, or the region)',
     'The contents of your own pings that you keep off the public map (their repeats go as header and signal only)',
     'Anything to other sites: an MQTT feed gets packets only if you add one yourself in Settings › Sharing & privacy',
   ],
@@ -203,10 +203,10 @@ const DataCategory telemetryCategory = DataCategory(
 
 /// The location sub-choice of [telemetryCategory] (contract section 6).
 const String telemetryLocationTitle = 'Location';
-const String telemetryLocationApproxLabel = 'Approximate (~5 km)';
+const String telemetryLocationApproxLabel = 'Approximate (~2.4 km)';
 const String telemetryLocationRegionLabel = 'Region only';
 const String telemetryLocationApproxHelp =
-    'Each packet carries the ~5 km hexagon your phone was in, so the map can tell where it was heard. Never your exact '
+    'Each packet carries the ~2.4 km hexagon your phone was in, so the map can tell where it was heard. Never your exact '
     'position.';
 const String telemetryLocationRegionHelp = 'Only your region code (for example ORD) goes with the packets.';
 
@@ -404,7 +404,7 @@ final List<DataCategory> dataCategories = [telemetryCategory, ...driveContextCat
 
 /// Kept for callers of the old constant: one-line help for the observer switch.
 const String telemetryHelp =
-    'Shares what your radio hears (public packets, signal strength, your ~5 km area) to build the live map. Never private '
+    'Shares what your radio hears (public packets, signal strength, your ~2.4 km area) to build the live map. Never private '
     'messages or private channels.';
 
 /// "Change your mind any time in Settings, under Privacy & data sharing."

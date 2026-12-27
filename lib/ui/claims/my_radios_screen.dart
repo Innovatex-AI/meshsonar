@@ -313,10 +313,18 @@ class _MyRadiosScreenState extends State<MyRadiosScreen> {
                                 '${claim.health!.batteryTrend == null || claim.health!.batteryTrend == 'unknown' ? '' : ', ${claim.health!.batteryTrend}'}',
                                 claim.health!.batteryLow ? Icons.battery_alert : Icons.battery_full),
                           _Chip(
-                            claim.positionPublic == null
-                                ? 'Position as the radio sends it'
-                                : (claim.positionPublic! ? 'Position shown' : 'Position hidden'),
-                            claim.positionPublic != false ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                            switch (claim.observerPosition) {
+                              ObserverPosition.exact => 'Exact position',
+                              ObserverPosition.rounded1km =>
+                                'Position to about ${AppScope.unitsOf(context).about(1000)}',
+                              ObserverPosition.hidden => 'Position hidden',
+                              null => claim.positionPublic == null
+                                  ? 'Position as the radio sends it'
+                                  : (claim.positionPublic! ? 'Position shown' : 'Position hidden'),
+                            },
+                            claim.positionPublic != false && claim.observerPosition != ObserverPosition.hidden
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
                           ),
                         ]),
                         if (v6) ...[
@@ -543,12 +551,35 @@ class _EditRadioSheetState extends State<EditRadioSheet> {
   // On or off, as on the website: the server takes no third answer. Not chosen yet = shown.
   late bool _shown = widget.claim.positionPublic != false;
   // An observer has three settings; null while the observer list has no word on this one.
-  late final ObserverPosition? _at = widget.claim.nodeType == ClaimNodeType.observer
-      ? widget.state.personObservers.observers.whereType<FixedObserver>().where((o) => o.key == widget.claim.pubkey).firstOrNull?.position
-      : null;
+  late ObserverPosition? _at = _listed();
   late ObserverPosition? _pick = _at;
+  // Asking for the list now: until it answers the sheet offers no position rather than the wrong switch.
+  bool _asking = false;
   bool _saving = false;
   String? _error;
+
+  ObserverPosition? _listed() => widget.claim.nodeType == ClaimNodeType.observer
+      ? widget.claim.observerPosition ??
+          widget.state.personObservers.observers.whereType<FixedObserver>().where((o) => o.key == widget.claim.pubkey).firstOrNull?.position
+      : null;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.claim.nodeType == ClaimNodeType.observer && _at == null && widget.state.radioProofCapable) {
+      _asking = true;
+      unawaited(_ask());
+    }
+  }
+
+  Future<void> _ask() async {
+    await widget.state.personObservers.refresh();
+    if (!mounted) return;
+    setState(() {
+      _asking = false;
+      _pick = _at = _listed();
+    });
+  }
 
   @override
   void dispose() {
@@ -652,6 +683,8 @@ class _EditRadioSheetState extends State<EditRadioSheet> {
               ),
             ] else if (_pick case final pick?)
               ObserverPositionPick(value: pick, onChanged: (v) => setState(() => _pick = v))
+            else if (_asking)
+              const Padding(key: Key('edit-radio-asking'), padding: EdgeInsets.symmetric(vertical: Gap.m), child: LinearProgressIndicator())
             else AppSwitchListTile(
               key: const Key('edit-radio-position'),
               contentPadding: EdgeInsets.zero,

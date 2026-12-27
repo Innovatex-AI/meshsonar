@@ -73,6 +73,8 @@ void main() {
     expect(r.headers['x-meshsonar-cache'], 'offline');
     expect(c.offlineSince, t);
     expect(asOfLabel(c.offlineSince!, now, offline: true), 'Offline - as of 3 h ago');
+    expect(c.recentlyOffline(DateTime.now()), t);
+    expect(c.recentlyOffline(DateTime.now().add(const Duration(minutes: 3))), isNull, reason: 'one lost answer is not offline for good');
     down = false;
     await c.get(url);
     expect(c.offlineSince, isNull, reason: 'a live answer clears the offline state');

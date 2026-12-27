@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../core/region_lookup.dart' show RegionIndexEntry;
 import '../active_map_definition.dart';
+import 'repeater_name_labels.dart' show labelBoundsFor;
 
 /// The outer rings of a GeoJSON Polygon / MultiPolygon as LatLng lists (holes are left out: a border is drawn, not a mask).
 List<List<LatLng>> boundaryRings(Map<String, dynamic>? geo) {
@@ -40,33 +41,64 @@ List<List<LatLng>> regionBorderRings(RegionIndexEntry? r) {
 /// A region around the viewed one: its name and its border rings.
 typedef NeighborBorder = ({String name, List<List<LatLng>> rings});
 
+/// Where a neighbor's name of [size] goes: centered on [at], moved inside [bounds] when an edge would cut it. Null when its
+/// spot is off the screen, or when it would then touch one of [taken]: a name is whole or not there.
+Rect? neighborNameRect({required Offset at, required Size size, required Size screen, required Rect bounds, required Iterable<Rect> taken}) {
+  if (!(Offset.zero & screen).contains(at) || size.width > bounds.width || size.height > bounds.height) return null;
+  final r = Rect.fromLTWH(
+    (at.dx - size.width / 2).clamp(bounds.left, bounds.right - size.width),
+    (at.dy - size.height / 2).clamp(bounds.top, bounds.bottom - size.height),
+    size.width,
+    size.height,
+  );
+  return taken.any(r.overlaps) ? null : r;
+}
+
 /// The neighbors' names, each in the middle of its own outline. The website names them the same way.
 class NeighborNamesLayer extends StatelessWidget {
   final List<NeighborBorder> neighbors;
-  const NeighborNamesLayer({super.key, required this.neighbors});
+
+  /// What stands over the map's edges (the chips above, the panel below), and the boxes on it no name may touch.
+  final EdgeInsets inset;
+  final List<Rect> Function(Size size)? avoid;
+  const NeighborNamesLayer({super.key, required this.neighbors, this.inset = EdgeInsets.zero, this.avoid});
+
+  static const _pad = EdgeInsets.symmetric(horizontal: 8, vertical: 3);
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
+    final t = Theme.of(context), camera = MapCamera.of(context), size = camera.size;
+    final style = t.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600);
+    final bounds = labelBoundsFor(size, inset), taken = <Rect>[...?avoid?.call(size)];
+    final placed = <(String, Rect)>[];
+    for (final n in neighbors) {
+      if (n.rings.isEmpty) continue;
+      final at = camera.latLngToScreenOffset(LatLngBounds.fromPoints([for (final r in n.rings) ...r]).center);
+      if (!(Offset.zero & size).contains(at)) continue;
+      final text = TextPainter(
+        text: TextSpan(text: n.name, style: DefaultTextStyle.of(context).style.merge(style)),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final box = Size(text.width.ceilToDouble() + _pad.horizontal + 2, text.height.ceilToDouble() + _pad.vertical + 2);
+      text.dispose();
+      final r = neighborNameRect(at: at, size: box, screen: size, bounds: bounds, taken: taken);
+      if (r == null) continue;
+      taken.add(r.inflate(2));
+      placed.add((n.name, r));
+    }
     return IgnorePointer(
-      child: MarkerLayer(
-        markers: [
-          for (final n in neighbors)
-            if (n.rings.isNotEmpty)
-              Marker(
-                point: LatLngBounds.fromPoints([for (final r in n.rings) ...r]).center,
-                width: 180,
-                height: 30,
-                child: Center(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(color: t.colorScheme.surface.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(4), border: Border.all(color: t.colorScheme.outlineVariant)),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      child: Text(n.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600)),
-                    ),
-                  ),
-                ),
+      child: Stack(
+        children: [
+          for (final (name, r) in placed)
+            Positioned.fromRect(
+              rect: r,
+              child: DecoratedBox(
+                decoration: BoxDecoration(color: t.colorScheme.surface.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(4), border: Border.all(color: t.colorScheme.outlineVariant)),
+                child: Center(child: Text(name, maxLines: 1, softWrap: false, overflow: TextOverflow.visible, style: style)),
               ),
+            ),
         ],
       ),
     );

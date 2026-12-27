@@ -8,29 +8,13 @@
 // Parsing is tolerant: unknown fields are ignored, missing optional fields are null, a row of an unknown `kind` or without a
 // key is skipped. Never an email and never a device key. Pure Dart.
 import 'node_claim.dart';
+export 'node_claim.dart' show ObserverPosition;
 
 DateTime? _time(Object? v) => v is String ? DateTime.tryParse(v)?.toUtc() : null;
 String? _s(Object? v, [int max = 120]) => v is String && v.trim().isNotEmpty ? (v.length > max ? v.substring(0, max) : v) : null;
 final RegExp _hex64 = RegExp(r'^[0-9a-fA-F]{64}$');
 
-/// Where a fixed observer's position is shown in public.
-enum ObserverPosition {
-  hidden,
-  rounded1km,
-  exact;
-
-  /// The claim PATCH that picks this one: `observerPosition` (site 0322), and `positionPublic` for a server without it.
-  Map<String, Object?> get change => {
-        'positionPublic': this != hidden,
-        'observerPosition': switch (this) { exact => 'exact', rounded1km => 'rounded_1km', hidden => 'hidden' },
-      };
-}
-
-ObserverPosition _position(Object? v) => switch (v) {
-      'exact' => ObserverPosition.exact,
-      'rounded_1km' => ObserverPosition.rounded1km,
-      _ => ObserverPosition.hidden,
-    };
+ObserverPosition _position(Object? v) => ObserverPosition.tryParse(v) ?? ObserverPosition.hidden;
 
 /// One observer of the person: a fixed radio ([FixedObserver]) or a phone ([PhoneObserver]).
 sealed class PersonObserver {

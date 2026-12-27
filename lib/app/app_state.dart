@@ -919,7 +919,8 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   String? get regionDataOfflineLabel {
     final m = (_coverageMeta?.offline ?? false) ? _coverageMeta : ((_siteConfigMeta?.offline ?? false) ? _siteConfigMeta : null);
     if (m != null) return asOfLabel(m.fetchedAt, services.clock(), offline: true);
-    final wire = sharedEtagClient?.offlineSince; // a region panel was served from the on-disk ETag cache
+    // A region panel was served from the on-disk ETag cache just now; one lost answer does not keep the label for long.
+    final wire = sharedEtagClient?.recentlyOffline(services.clock());
     return wire == null ? null : asOfLabel(wire, services.clock(), offline: true);
   }
 
@@ -947,6 +948,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       if (viewing?.code != viewingRegion?.code) return;
       _siteConfig = r.value;
       _siteConfigMeta = r.meta;
+      _retrySavedCopy();
       notifyListeners();
       // Coverage v2 switches on this flag: the coverage fetched before site-config answered used the old path, so ask again.
       if (coverageV2 != _coverageFetchedV2) unawaited(refreshNetworkCoverage());
@@ -1104,6 +1106,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       if (viewing?.code != viewingRegion?.code) return; // the viewed region changed while this was in flight
       _networkCoverage = r.value;
       _coverageMeta = r.meta;
+      _retrySavedCopy();
       _coverageLoading = false;
       _coverageFailed = false;
       notifyListeners();
@@ -1944,6 +1947,30 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     });
   }
 
+  Timer? _savedCopyRetry;
+  int _savedCopyTries = 0;
+
+  /// One slow or lost answer put the saved copy on the map, and nothing asked again before the next start: the map said
+  /// "Offline" for hours with the internet there. While a saved copy is on screen, ask again after 30 s, then ever less
+  /// often, at most every 5 minutes.
+  void _retrySavedCopy() {
+    _savedCopyRetry?.cancel();
+    _savedCopyRetry = null;
+    if (!(_coverageMeta?.offline ?? false) && !(_siteConfigMeta?.offline ?? false)) {
+      _savedCopyTries = 0;
+      return;
+    }
+    if (!retryAfterFailure) return;
+    final s = 30 * (1 << _savedCopyTries.clamp(0, 4));
+    _savedCopyTries++;
+    _savedCopyRetry = Timer(Duration(seconds: s > 300 ? 300 : s), _askForSavedCopies);
+  }
+
+  void _askForSavedCopies() {
+    if (_siteConfigMeta?.offline ?? false) unawaited(refreshSiteConfig());
+    if (_coverageMeta?.offline ?? false) unawaited(refreshNetworkCoverage());
+  }
+
   void _onForeground(bool fg) {
     if (fg) unawaited(repeaterReadings.flush());
     AppForeground.set(fg); // the radio layer's safety poll and other pure-Dart cadences follow it (battery plan A7)
@@ -1951,6 +1978,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     _telemetry?.foreground = fg; // 5 s batches in front, 60 s or 50 packets behind (contract section 6)
     _observerForegroundChanged(fg);
     if (!fg) return;
+    _askForSavedCopies();
     if (_observerTimer != null) unawaited(pollObservers()); // skipped while behind (battery plan A6): ask once now
     unawaited(flushDriveEnds());
     _claims?.appResumed();
@@ -2359,14 +2387,14 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     _h3Tried = true;
   }
 
-  /// The H3 res-7 cell (~5 km) the phone was in at [at], per the person's choice: null for "Region only" or
+  /// The H3 res-7 cell (~2.4 km) the phone was in at [at], per the person's choice: null for "Region only" or
   /// without a fix from within 10 minutes of [at]. Never coordinates.
   String? _telemetryCell(DateTime at) {
     if (_settings.telemetryRegionOnly) return null;
     final f = _phoneFix;
     if (f == null || !f.live) return null;
     if (f.fix.at.toUtc().difference(at.toUtc()).abs() > const Duration(minutes: 10)) return null;
-    // Inside a privacy zone the packet carries no position at all, not even the ~5 km cell (it would still name the area).
+    // Inside a privacy zone the packet carries no position at all, not even the ~2.4 km cell (it would still name the area).
     final gate = privacyZones.gate;
     if (gate.hides(f.fix.lat, f.fix.lon)) return null;
     if (_driveFixes.isNotEmpty && gate.hides(_driveFixes.last.lat, _driveFixes.last.lon)) return null;
@@ -2495,7 +2523,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
 
   String? _cellAt(double lat, double lon) {
     if (_settings.telemetryRegionOnly) return null;
-    if (privacyZones.gate.hides(lat, lon)) return null; // inside a zone (or zones unread): not even the ~5 km cell
+    if (privacyZones.gate.hides(lat, lon)) return null; // inside a zone (or zones unread): not even the ~2.4 km cell
     if (!_h3Tried) {
       _h3Tried = true;
       _h3 = loadHexEngine();
@@ -5310,6 +5338,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   void dispose() {
     _radioBatteryTimer?.cancel();
     _regionRetry?.cancel();
+    _savedCopyRetry?.cancel();
     retryAfterFailure = false;
     _rosterRetry?.cancel();
     _tileStore?.onOfflineChanged = null;

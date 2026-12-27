@@ -25,6 +25,11 @@ void main() {
   });
   test('prose: fixed wording in the person\'s units', () {
     expect(Units.imperial.prose('your ~5 km area'), 'your ~3 mi area');
+    expect(Units.imperial.prose('your ~2.4 km area'), 'your ~1.5 mi area');
+    for (final both in const ['shown only to about 1.5 miles (2.4 km).', 'approximate (about 1.5 miles, 2.4 km) and']) {
+      expect(Units.imperial.prose(both), both.startsWith('shown') ? 'shown only to about 1.5 mi.' : 'approximate (about 1.5 mi) and');
+      expect(Units.metric.prose(both), both.startsWith('shown') ? 'shown only to about 2.4 km.' : 'approximate (about 2.4 km) and');
+    }
     expect(Units.imperial.prose('rounded to about 1 km'), 'rounded to about 0.6 mi');
     expect(Units.imperial.prose('all within 15 to 40 km of each other'), 'all within 9.5 to 25 mi of each other');
     expect(Units.imperial.prose('every few metres count'), 'every few feet count');

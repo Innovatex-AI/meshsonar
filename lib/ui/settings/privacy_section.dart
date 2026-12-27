@@ -27,8 +27,8 @@ const List<SettingsEntry> privacySettingsEntries = [
       'Whenever your radio is connected and the app is open, your phone is an observer: public packets and signal strength your radio hears go to the live map. Never private messages or private channels.',
       was: 'Privacy & data sharing', keywords: ['telemetry', 'observer', 'master switch', 'turn off', 'share', 'share what my radio hears', 'sharing', 'data collection', 'opt out', 'live feed', 'packets', 'packet headers', 'privacy']),
   SettingsEntry('telemetry-location', 'privacy', 'Observer location',
-      'Approximate (~5 km hexagon, the default) or Region only. Never your exact position.',
-      page: 'observer', was: 'Privacy & data sharing', keywords: ['location', 'observer', 'approximate', 'region only', 'hexagon', '5 km', 'privacy', 'telemetry']),
+      'Approximate (~2.4 km hexagon, the default) or Region only. Never your exact position.',
+      page: 'observer', was: 'Privacy & data sharing', keywords: ['location', 'observer', 'approximate', 'region only', 'hexagon', '2.4 km', 'privacy', 'telemetry']),
   // Drive-context categories (stream 7; titles = lib/core/data_categories.dart).
   SettingsEntry('collect-motion-toggle', 'privacy', 'Motion and altitude',
       'GPS height, direction of travel and accuracy, saved and uploaded with your drive.',
@@ -179,7 +179,7 @@ List<Widget> observerPrivacyRows(BuildContext context) {
   ];
 }
 
-/// The observer's location choice (contract section 6): Approximate (~5 km, the default) or Region only.
+/// The observer's location choice (contract section 6): Approximate (~2.4 km, the default) or Region only.
 class TelemetryLocationTile extends StatelessWidget {
   const TelemetryLocationTile({super.key});
 

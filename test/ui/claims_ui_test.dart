@@ -398,7 +398,7 @@ void main() {
       await tester.tap(find.byKey(ValueKey('take-down-${k('b')}')));
       await tester.pumpAndSettle();
       expect(h.claims.patches.single, {'onMap': false});
-      expect(find.text('Taken down. It returns if it is heard again.'), findsOneWidget); // the card behind the sheet
+      expect(find.text('Taken down. It returns when its advert is heard.'), findsOneWidget); // the card behind the sheet
       await tester.ensureVisible(find.byKey(ValueKey('put-back-${k('b')}')));
       await tester.tap(find.byKey(ValueKey('put-back-${k('b')}')));
       await tester.pumpAndSettle();
