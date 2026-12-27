@@ -11,6 +11,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - Tablets: after a change of radio the open chat of the other radio closes. It stayed beside the new radio's list, and writing there said "This channel was deleted".
 - Tablets and phones with a button bar: the last button of a sheet, such as "Ping again", no longer stands under the bar.
 - Contacts: a repeater's neighbor count is the one of its own page. It also counted the ones not seen for 2 days.
+- "What changed": a repeater that went quiet and is back says "Heard again" with the time. It said "Ended".
+- My repeaters: neighbors not seen for 2 days read "2 more not seen in 2 days", as on the repeater's page.
 - Drives: "1 ping" for one ping in the week's line.
 - Repeater page: "All seen in the last 2 days" stands only when every neighbor has a time.
 - Ping: a repeater that does not answer a wider search says that it answers only people who are logged in. It said what is true for a person's radio.

@@ -21,7 +21,7 @@ import 'package:flutter/material.dart';
 import '../../core/network_request.dart';
 
 import '../../core/region_cache.dart' show asOfLabel;
-import '../../core/v1/pulse_words.dart' show pulseWords;
+import '../../core/v1/pulse_words.dart' show pulseEndWord, pulseWords;
 import '../../core/v1/network_api.dart';
 import '../design/app_surfaces.dart' show AppAction, showAppActionSheet, showAppSheet;
 import '../design/app_symbols.dart';
@@ -387,7 +387,7 @@ class _PulseTile extends StatelessWidget {
     final link = pulseLinkOf(e), words = pulseWords(e);
     // Only a list of every region sends links that name one; there the event has to say where it is.
     final where = e.webLink?.queryParameters.containsKey('region') ?? false ? e.regionName : null;
-    final when = e.endedAt != null && showState ? 'Ended ${relativeTime(e.endedAt)}' : (e.startedAt != null ? 'Started ${relativeTime(e.startedAt)}' : null);
+    final when = e.endedAt != null && showState ? '${pulseEndWord(e)} ${relativeTime(e.endedAt)}' : (e.startedAt != null ? 'Started ${relativeTime(e.startedAt)}' : null);
     return AppListTile(
       key: ValueKey('pulse-item-${e.id}'),
       contentPadding: EdgeInsets.zero,

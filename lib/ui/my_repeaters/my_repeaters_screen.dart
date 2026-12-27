@@ -432,7 +432,7 @@ class MyRepeaterTile extends StatelessWidget {
     return [
       ('Battery', volts == null ? '' : '${volts.toStringAsFixed(2)} V', volts == null ? 'No reading' : ago(own ? ck!.at : f.batteryAt)),
       ('Last heard', ago(heard), heard == null ? 'Not heard yet' : f.hoursHeard7d == null || (f.hoursKnown7d ?? 0) == 0 ? '' : '${groupInt(f.hoursHeard7d!)} of ${groupInt(f.hoursKnown7d!)} hours'),
-      ('Neighbors', seen == null ? '' : groupInt(seen), seen == null ? 'Not known yet' : f.neighbours == 0 ? 'None seen in 7 days' : unseen == null ? '' : unseen == 0 ? 'All seen in 2 days' : '${groupInt(unseen)} not seen in 2 days'),
+      ('Neighbors', seen == null ? '' : groupInt(seen), seen == null ? 'Not known yet' : f.neighbours == 0 ? 'None seen in 7 days' : unseen == null ? '' : unseen == 0 ? 'All seen in 2 days' : '${groupInt(unseen)} ${seen == 0 ? '' : 'more '}not seen in 2 days'),
       if (f.trafficShared)
         ('Passed on, 24 h', '', 'Not counted, its Short ID is shared')
       else
