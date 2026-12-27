@@ -8,6 +8,7 @@ import '../../app/my_repeater_alerts.dart';
 import '../design/adaptive_tiles.dart';
 import '../network/network_context.dart';
 import '../theme.dart';
+import '../widgets.dart' show deviceWordOf;
 import 'my_repeaters_common.dart';
 import 'my_repeaters_screen.dart';
 
@@ -49,7 +50,7 @@ class MyRepeaterOwnerCard extends StatelessWidget {
                     title: const Text('Alert me when it goes quiet'),
                     subtitle: Text(
                       !a.enabled
-                          ? 'Your phone gets a notification, even with the app closed.'
+                          ? 'This ${deviceWordOf(context)} gets a notification, even with the app closed. Each device has its own switch.'
                           : !watching
                               ? 'Off for this one.'
                               : w?.quietAfterMin != null

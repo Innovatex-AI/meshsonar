@@ -203,6 +203,22 @@ void main() {
       expect(r.server.claims, isEmpty);
     });
 
+    test('nothing along the saved path: tried once more by flood, and that claims it', () async {
+      final r = await _Rig.make();
+      addTearDown(r.close);
+      r.rep.inRange = false;
+      final forgot = <String>[];
+      final f = RepeaterClaimFlow(
+          radio: r.link, client: r.server, driverKey: 'DRIVERKEY', store: r.store, now: r.clock.now, wait: r.clock.wait,
+          forgetRoute: (k) async {
+            forgot.add(k);
+            r.rep.inRange = true;
+          });
+      final res = await r.claim(f: f);
+      expect(forgot, [r.rep.keyHex]);
+      expect(res.outcome, ClaimOutcome.verified);
+    });
+
     test('repeater out of range: the same "no answer"', () async {
       final r = await _Rig.make();
       addTearDown(r.close);

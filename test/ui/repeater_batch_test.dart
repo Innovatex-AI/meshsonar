@@ -337,7 +337,7 @@ void main() {
         for (final x in [k('b'), k('c'), k('c'), k('d')]) 'login:$x',
       ]);
       expect(h.server.claims.map((c) => c.pubkey), [k('b'), k('c'), k('d')]);
-      expect(h.link!.log.where((l) => l.startsWith('login:')).toList(), ['login:hunter2', 'login:wrong', 'login:right', 'login:third']);
+      expect(h.link!.log.where((l) => l.startsWith('login:')).toList(), ['login:hunter2', 'login:wrong', 'login:wrong', 'login:right', 'login:third']);
       // nothing on a repeater is changed: no CLI command was sent
       expect(h.link!.log.where((l) => !l.startsWith('login:')), isEmpty);
 

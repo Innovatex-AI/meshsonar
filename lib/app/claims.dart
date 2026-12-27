@@ -11,6 +11,7 @@ import '../core/api.dart';
 import '../core/claim_flow.dart';
 import '../core/node_claim.dart';
 import '../radio/claim_radio.dart';
+import '../radio/session.dart';
 import 'messages.dart';
 
 class ClaimController extends ChangeNotifier {
@@ -140,7 +141,8 @@ class ClaimController extends ChangeNotifier {
   RepeaterClaimFlow? startRepeaterClaim({required String pubkey, required String password, String nodeName = ''}) {
     final r = radio(), key = driverKey();
     if (r == null || key == null || key.isEmpty) return null;
-    final f = RepeaterClaimFlow(radio: r, client: client(), driverKey: key, store: store, timing: timing, now: clock, wait: wait);
+    final f = RepeaterClaimFlow(
+        radio: r, forgetRoute: r is RadioSession ? (k) async => r.resetContactPath(k) : null, client: client(), driverKey: key, store: store, timing: timing, now: clock, wait: wait);
     _repeater = f;
     f.states.listen((_) => notifyListeners(), onError: (Object _) {});
     unawaited(f.run(pubkey: pubkey, password: password, nodeName: nodeName).then((s) async {

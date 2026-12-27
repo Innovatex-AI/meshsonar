@@ -424,9 +424,13 @@ class RepeaterClaimFlow extends _FlowBase {
     required super.driverKey,
     required this.store,
     this.timing = const ClaimTiming(),
+    this.forgetRoute,
     super.now,
     super.wait,
   });
+
+  /// Forgets the radio's saved path to a repeater (CMD_RESET_PATH), so the next login floods. Null = one try only.
+  final Future<void> Function(String pubkey)? forgetRoute;
 
   String? _password;
   String? _pubkey;
@@ -517,7 +521,7 @@ class RepeaterClaimFlow extends _FlowBase {
       final RemoteLogin login;
       try {
         await _cancellable(radio.ensureContact(key, nodeType: AdvType.repeater, name: _nodeName));
-        login = await _cancellable(radio.login(key, _password!));
+        login = await _login(key);
         loggedIn = true;
       } on ClaimRadioException catch (e) {
         return _end(_loginOutcome(e), _loginMessage(e));
@@ -579,6 +583,23 @@ class RepeaterClaimFlow extends _FlowBase {
         await radio.logout(key);
       } catch (_) {}
     }
+  }
+
+  /// Along the radio's saved path; when nothing comes back once more by flood, which finds a new path, as the admin page's login does (Dec 26 2026: a
+  /// repeater 5 hops away never answered a claim, and its admin page got in).
+  Future<RemoteLogin> _login(String key) async {
+    try {
+      return await _cancellable(radio.login(key, _password!));
+    } on ClaimRadioException catch (e) {
+      if (e.kind != ClaimRadioError.silent || forgetRoute == null) rethrow;
+    }
+    _emit(_s(ClaimStep.loggingIn, 'No answer yet. Trying again through all repeaters…'));
+    try {
+      await _cancellable(forgetRoute!(key));
+    } on _Cancelled {
+      rethrow;
+    } catch (_) {/* the second try goes along the path the radio has */}
+    return _cancellable(radio.login(key, _password!));
   }
 
   ClaimOutcome _loginOutcome(ClaimRadioException e) => switch (e.kind) {

@@ -783,6 +783,17 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     await Future.wait([if (nodeClaimsEnabled) claims.refresh(), accountSync.sync()]);
   }
 
+  DateTime? _nameReadAt;
+
+  /// The callsign and name are the account's, so one set on another device shows here too: read at the start and on coming back, at most every
+  /// 10 minutes (the server allows 60 an hour).
+  Future<void> _refreshAccountName() async {
+    final now = services.clock(), last = _nameReadAt;
+    if (!hasKey || (last != null && now.difference(last).abs() < const Duration(minutes: 10))) return;
+    _nameReadAt = now;
+    await driverSettings.sync();
+  }
+
   /// This phone was just linked to an account: also its name on drives and its privacy zones are the account's now.
   Future<void> accountLinked() async {
     await Future.wait([
@@ -1971,6 +1982,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     unawaited(flushDriveEnds());
     _claims?.appResumed();
     unawaited(refreshAccount()); // something may have been claimed, removed or starred on another device
+    unawaited(_refreshAccountName());
     unawaited(refreshLocationAccess());
     unawaited(ensureKey());
     unawaited(syncPrivacyZonesIfPending());
@@ -2690,6 +2702,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       unawaited(_afterUploadCaps(server));
       unawaited(syncPrivacyZonesIfPending());
       unawaited(refreshAccount());
+      unawaited(_refreshAccountName());
       if (radioProofOffered) {
         unawaited(_reconcileKeyVault());
         if (radioProofEnabled) radioProof.radioChanged(); // a radio that connected before the site-config arrived

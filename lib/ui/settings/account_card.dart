@@ -71,11 +71,13 @@ bool phoneKeyDead(AppState s) =>
     };
 
 /// Keeps an open page the same as the other devices: reads the account's radios and stars when the page opens and every 20 seconds
-/// while it is the page in front.
+/// while it is the page in front. [anywhere]: around the whole app, once a minute whichever page is open, so units, the clock and stars
+/// changed on another device arrive without going back to one of those pages.
 class FollowAccount extends StatefulWidget {
   final Widget child;
-  const FollowAccount({super.key, required this.child});
-  static const every = Duration(seconds: 20);
+  final bool anywhere;
+  const FollowAccount({super.key, required this.child, this.anywhere = false});
+  static const every = Duration(seconds: 20), everyAnywhere = Duration(seconds: 60);
   @override
   State<FollowAccount> createState() => _FollowAccountState();
 }
@@ -86,11 +88,11 @@ class _FollowAccountState extends State<FollowAccount> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _read());
-    _timer = Timer.periodic(FollowAccount.every, (_) {
+    if (!widget.anywhere) WidgetsBinding.instance.addPostFrameCallback((_) => _read()); // the app reads by itself when it starts
+    _timer = Timer.periodic(widget.anywhere ? FollowAccount.everyAnywhere : FollowAccount.every, (_) {
       final front = WidgetsBinding.instance.lifecycleState;
       if (front != null && front != AppLifecycleState.resumed) return;
-      if (mounted && (ModalRoute.of(context)?.isCurrent ?? true)) _read();
+      if (mounted && (widget.anywhere || (ModalRoute.of(context)?.isCurrent ?? true))) _read();
     });
   }
 
