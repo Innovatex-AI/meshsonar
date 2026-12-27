@@ -32,6 +32,7 @@ import '../network/keep_loaded.dart' show refreshFailedText;
 import '../network/nodes/node_ui.dart' show UpdatedLine, readableName;
 import '../region/region_common.dart' show groupInt;
 import '../repeaters/own_map.dart';
+import '../settings/account_card.dart' show FollowAccount, LinkForMyRadios;
 import 'my_repeaters_common.dart';
 import '../network/nodes/repeater_facts_view.dart' show DayBars, neighbourCounts, rankText, sharePercent;
 
@@ -109,7 +110,12 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
         _loadedAt = widget.clock().toUtc();
         _state = _Load.ready;
       });
-      unawaited(_alerts?.setList([for (final r in _rows) (key: r.key, label: _labelOf(r))]));
+      final app = AppScope.maybeOf(context);
+      final listed = {for (final r in _rows) r.key};
+      unawaited(_alerts?.setList([
+        for (final r in _rows) (key: r.key, label: _labelOf(r)),
+        if (app != null) for (final c in claimedRelays(app)) if (!listed.contains(c.key)) c, // claimed, not heard by the network yet
+      ]));
       unawaited(_loadFacts(g));
     } on V1NotLive {
       if (mounted && g == _gen) setState(() => _state = _Load.failed);
@@ -169,7 +175,7 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
         }
         return Scaffold(
           appBar: AppBar(title: const Text('My repeaters')),
-          body: SafeArea(top: false, child: PageColumn(child: _body(context, keys))),
+          body: FollowAccount(child: SafeArea(top: false, child: PageColumn(child: _body(context, keys)))),
         );
       });
 
@@ -191,6 +197,8 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
     final rows = [for (final r in _rows) if (keys.contains(r.key)) r];
     return RefreshIndicator(
       onRefresh: () async {
+        await AppScope.maybeOf(context)?.refreshAccount();
+        if (!mounted) return;
         await _load();
         if (a != null && a.enabled) await a.sync();
       },
@@ -568,6 +576,7 @@ class _Empty extends StatelessWidget {
         style: t.textTheme.bodyMedium,
         textAlign: TextAlign.center,
       ),
+      const LinkForMyRadios(),
       const SizedBox(height: Gap.l),
       FilledButton.icon(key: const Key('my-repeaters-claim-empty'), onPressed: onClaim, icon: const Icon(Icons.verified_outlined), label: const Text('Claim a repeater I run')),
       const SizedBox(height: Gap.s),

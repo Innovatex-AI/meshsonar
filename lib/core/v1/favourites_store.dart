@@ -1,5 +1,5 @@
-// Favourites and watches of the Network tab (AZ-3.4), on the device only for now (contract 13.27: `favourite` is filled
-// client-side; watches are the only server-side favourites, `/v1/me/watches`, AZ-3.8 adds the sync and push).
+// Favourites and watches of the Network tab (AZ-3.4). Stars are kept on the account, the same on every phone and on the website
+// (lib/app/account_sync.dart); this file is the phone's own copy, so they work offline. Watches are on the device only.
 //
 // - A favourite is a starred node or observer. Starred things are shown first in the Nodes lists, and "My nodes" (the
 //   filter used across Network: Packets, the live map, Nodes) is the starred nodes plus the radios the person claimed.
@@ -169,6 +169,9 @@ class NetworkFavouritesStore {
   Future<void> _last = Future<void>.value();
   final List<void Function()> _listeners = [];
 
+  /// Told of every star put on or taken off on this phone (not of [replaceAll]): the account sync sends it on.
+  void Function(FavouriteRef f, bool on)? onChange;
+
   NetworkFavouritesStore({this.file, DateTime Function()? clock}) : clock = clock ?? DateTime.now;
 
   bool get loaded => _loaded;
@@ -229,6 +232,18 @@ class NetworkFavouritesStore {
     await load();
     if (isFavourite(f.kind, f.id)) return;
     _favs = List.unmodifiable([f, ..._favs]);
+    onChange?.call(f, true);
+    _notify();
+    await _write();
+  }
+
+  /// Takes over the account's stars. Listeners and the file are left alone when nothing changed.
+  Future<void> replaceAll(List<FavouriteRef> list) async {
+    await load();
+    final next = [...list]..sort((a, b) => b.addedAt.compareTo(a.addedAt));
+    String words(List<FavouriteRef> l) => jsonEncode([for (final f in l) f.toJson()]);
+    if (words(next) == words(_favs)) return;
+    _favs = List.unmodifiable(next);
     _notify();
     await _write();
   }
@@ -238,9 +253,9 @@ class NetworkFavouritesStore {
     await load();
     final i = _norm(kind, id);
     final on = !isFavourite(kind, i);
-    _favs = List.unmodifiable(on
-        ? [FavouriteRef(kind: kind, id: i, name: name, region: region, addedAt: clock().toUtc()), ..._favs]
-        : [for (final f in _favs) if (!(f.kind == kind && f.id == i)) f]);
+    final ref = FavouriteRef(kind: kind, id: i, name: name, region: region, addedAt: clock().toUtc());
+    _favs = List.unmodifiable(on ? [ref, ..._favs] : [for (final f in _favs) if (!(f.kind == kind && f.id == i)) f]);
+    onChange?.call(ref, on);
     _notify();
     await _write();
     return on;

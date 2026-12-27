@@ -5,11 +5,13 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../../app/account_sync.dart' show settingAlertQuiet;
 import '../../app/app_state.dart';
 import '../../app/my_repeater_alerts.dart';
 import '../../app/repeater_checks.dart';
 import '../../core/app_foreground.dart';
 import '../../core/node_claim.dart' show ClaimNodeType;
+import '../../core/repeater_watch_api.dart' show quietDefaultMin;
 import '../../core/server_url.dart';
 import '../../core/v1/insights_api.dart';
 import '../../radio/inbound.dart' show RadioContact;
@@ -136,13 +138,53 @@ MyRepeaterAlerts myRepeaterAlertsOf(BuildContext context) {
 
 MyRepeaterAlerts myRepeaterAlertsFor(AppState app) => _alerts[app] ??= () {
       final dir = app.services.uiPrefsFile?.parent;
-      return MyRepeaterAlerts(
+      final alerts = MyRepeaterAlerts(
         file: dir == null ? null : File('${dir.path}${Platform.pathSeparator}my_repeater_alerts.json'),
         baseUrl: () => Uri.tryParse(app.settings.serverUrl) ?? Uri.parse('https://meshsonar.com'),
         driverKey: () => app.settings.driverKey,
         ensureKey: app.ensureKey,
       );
+      unawaited(_followAccount(app, alerts));
+      return alerts;
     }();
+
+/// The repeaters and rooms the person claimed, as the alerts list takes them.
+List<WatchEntry> claimedRelays(AppState app) => [
+      for (final c in app.claims.active)
+        if (c.nodeType == ClaimNodeType.repeater || c.nodeType == ClaimNodeType.room) (key: c.pubkey.toLowerCase(), label: c.label),
+    ];
+
+/// Keeps the alerts the same as the account: mutes and quiet time, and which repeaters are still the person's own.
+Future<void> _followAccount(AppState app, MyRepeaterAlerts alerts) async {
+  final account = app.accountSync;
+  await account.load();
+  await alerts.load();
+  // Chosen before they were kept on the account: they go up with the first sync, where the account's own choice wins.
+  if (!account.known) {
+    account.adopt(mutes: alerts.muted, settings: {if (alerts.quietMin != quietDefaultMin) settingAlertQuiet: '${alerts.quietMin}'});
+  }
+  alerts
+    ..onMuted = account.recordMute
+    ..onQuietMin = ((min) => account.recordSetting(settingAlertQuiet, '$min'));
+  DateTime? took;
+  void changed() {
+    if (account.syncedAt != took) {
+      took = account.syncedAt;
+      unawaited(alerts.takeAccount(account.mutes, account.alertQuietMin));
+    }
+    // Only when both lists are known: a phone that is offline never empties its alerts.
+    if (!app.claims.loadedOnce || !app.stars.loaded || app.claims.error != null) return;
+    unawaited(alerts.follow(
+      keep: {...app.stars.favouriteNodeKeys, for (final c in app.claims.active) c.pubkey.toLowerCase()},
+      claimed: claimedRelays(app),
+    ));
+  }
+
+  account.addListener(changed);
+  app.claims.addListener(changed);
+  app.stars.addListener(changed);
+  changed();
+}
 
 final Expando<RepeaterChecks> _checks = Expando('repeaterChecks');
 RepeaterChecks? _memoryChecks;
