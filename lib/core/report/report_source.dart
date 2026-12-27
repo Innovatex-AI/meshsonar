@@ -13,9 +13,9 @@ const int earlierMinPings = 20, earlierDrives = 10;
 
 /// The drives on this phone from before [startedAt], newest first.
 List<EarlierDrive> earlierOnPhone(Iterable<SessionSummary> all, DateTime startedAt) {
-  final before = [for (final s in all) if (s.session.startedAt.isBefore(startedAt) && s.txCount >= earlierMinPings && !s.session.isSimulated) s]
+  final before = [for (final s in all) if (s.session.startedAt.isBefore(startedAt) && s.txCount - s.noAnswerCount >= earlierMinPings && !s.session.isSimulated) s]
     ..sort((a, b) => b.session.startedAt.compareTo(a.session.startedAt));
-  return [for (final s in before.take(earlierDrives)) (answered: s.heardCount, pings: s.txCount, unansweredChecks: s.noAnswerCount)];
+  return [for (final s in before.take(earlierDrives)) (answered: s.heardCount, pings: s.txCount - s.noAnswerCount, unansweredChecks: s.noAnswerCount)];
 }
 
 /// The repeaters as the server resolved them for this drive, then the phone's own lists for ids it did not see.

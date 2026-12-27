@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:h3_ffi/h3_ffi.dart';
+import 'package:meshsonar/core/drive_stats.dart' show DriveStats;
 import 'package:meshsonar/core/drive_analysis.dart';
 import 'package:meshsonar/core/driver_account.dart';
 import 'package:meshsonar/core/heard.dart';
@@ -154,6 +155,8 @@ void main() {
       final o = data([for (final p in drive(DateTime.utc(2026, 12, 10, 20))) if (!p.noAnswer) p]), old = build(o);
       expect(old.checksIncomplete, isTrue);
       expect(old.analysis.all, const Answered(13, 20));
+      final st = DriveStats.of(DriveSession(id: 'o', startedAt: o.startedAt), o.pings);
+      expect((st.heard, st.txPings, st.distanceM), (13, 20, old.analysis.distanceM), reason: 'the drives list says the same');
       expect(old.analysis.byBand.reduce((a, b) => a + b), 20);
       expect(old.analysis.bySpeed.fold(0, (a, b) => a + b.sent), 20);
       expect([for (final c in typeRows(old.types, fmt)[1].cells) c.text], ['13', '–', '–']);

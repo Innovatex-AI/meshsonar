@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshsonar/core/drive_analysis.dart';
 import 'package:meshsonar/core/drive_stats.dart';
 import 'package:meshsonar/core/drive_store.dart';
 import 'package:meshsonar/core/model.dart';
@@ -143,17 +144,19 @@ void main() {
     expect(list[1].pingCount, 0);
   });
 
-  test('a nearby check nobody answered waits to upload but is not counted as a ping sent', () async {
+  test('a nearby check nobody answered is a ping sent, as in the drive report, and waits to upload', () async {
     final s = makeSession();
     await store.startSession(s);
     await store.appendPing(s.id, makePing(1)); // heard
     await store.appendPing(s.id, makePing(4)); // not heard
     await store.appendPing(s.id, DrivePing(id: 'silent-check', ts: s.startedAt, lat: 40, lon: -83, noAnswer: true));
     var x = (await store.sessions()).single;
-    final st = DriveStats.of(s, await store.pings(s.id));
-    expect((x.pingCount, x.txCount, x.heardCount), (2, 2, 1));
+    final st = DriveStats.of(s, await store.allPings(s.id));
+    expect((x.pingCount, x.txCount, x.heardCount), (3, 3, 1));
     expect((st.txPings, st.heard), (x.txCount, x.heardCount), reason: 'the card and the report say the same share');
-    expect((x.recordCount, x.unsyncedCount), (3, 3), reason: 'it still uploads');
+    final report = DriveAnalysis.compute(pings: await store.allPings(s.id));
+    expect((report.all.sent, report.all.answered, report.distanceM), (st.txPings, st.heard, st.distanceM));
+    expect((x.pingCount, x.unsyncedCount), (3, 3), reason: 'it still uploads');
     await store.markSynced(s.id, [for (final p in await store.pings(s.id)) p.id]);
     x = (await store.sessions()).single;
     expect(x.unsyncedCount, 1, reason: 'never cleared from the phone before it is on the server');

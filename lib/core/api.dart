@@ -31,20 +31,22 @@ export 'plan_contract.dart';
 class SessionSummary {
   final DriveSession session;
 
-  /// What the drive shows: pings sent and packets heard, without [noAnswerCount].
+  /// Everything recorded: pings sent, answered or not, and packets heard.
   final int pingCount;
 
-  /// Nearby checks no repeater answered. They upload but are not shown or counted anywhere in the app, or the share of
-  /// pings heard would read too low.
+  /// The nearby checks among them that no repeater answered.
   final int noAnswerCount;
 
-  /// tx pings only. Used for the heard-% guard: an all-rx (discovery/listen-only) drive has no tx pings at all, so
+  /// An older drive that did not keep its missed checks, so [txCount] is its floods only.
+  final bool missedNotKept;
+
+  /// Pings sent, as the drive report counts them (`countedPings`). Used for the heard-% guard: an all-rx (discovery/listen-only) drive has no tx pings at all, so
   /// "0% heard" would misread as a failed drive rather than a successful listen session (see [lib/ui/drive_stats.
   /// dart]'s `heardPercent`, which already guards on tx pings the same way). Defaults to [pingCount] when not given,
   /// matching every caller's old all-tx assumption.
   final int txCount;
 
-  /// tx pings with at least one echo or a neighbor exchange.
+  /// Those of [txCount] with at least one echo or a neighbor exchange.
   final int heardCount;
 
   /// Pings the server has confirmed (stored or duplicate).
@@ -64,6 +66,7 @@ class SessionSummary {
     required this.session,
     required this.pingCount,
     this.noAnswerCount = 0,
+    this.missedNotKept = false,
     int? txCount,
     required this.heardCount,
     required this.syncedCount,
@@ -72,12 +75,9 @@ class SessionSummary {
     this.sessionResendPending = false,
   }) : txCount = txCount ?? pingCount;
 
-  /// Everything recorded, shown or not.
-  int get recordCount => pingCount + noAnswerCount;
-
   /// Records still waiting to upload (neither confirmed nor rejected).
   int get unsyncedCount {
-    final n = recordCount - syncedCount - rejectedCount - zoneHeldCount;
+    final n = pingCount - syncedCount - rejectedCount - zoneHeldCount;
     return n < 0 ? 0 : n;
   }
 
@@ -86,8 +86,8 @@ class SessionSummary {
 }
 
 /// Local, crash-safe storage on the device. Every ping is written the moment it's captured.
-/// A store that also hands out the nearby checks nobody answered, which [DriveStore.pings] leaves out (the map and the
-/// lists show answered pings and floods; the drive report counts every ping).
+/// A store that also hands out the nearby checks nobody answered, which [DriveStore.pings] leaves out for the maps. Every
+/// count and distance is made from all of them.
 abstract interface class AllPings {
   Future<List<DrivePing>> allPings(String sessionId);
 }

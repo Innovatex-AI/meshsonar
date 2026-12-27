@@ -523,7 +523,8 @@ and ≥ 640 px) the map sits on the left and the controls on the right.
   `nearbyDrivers` (zero-hop checks spread by up to 4x). A region scope goes on every flood (`floodScope`, key = SHA-256("#name")[0:16]).
 - **Level 0 listening** (build 122): every drive records repeaters heard repeating any flood traffic (rx pings) and other drivers' discovery
   answers (full key); an overheard answer holds our own check for 30 s. Checks wait for 250 m of new ground after an answer; a miss
-  does not slow them down (build 123; 122 doubled the gap per miss, up to x8). A miss is a `noAnswer` DrivePing: never in local lists or maps (`DriveStore.pings` leaves it out), uploaded as
+  does not slow them down (build 123; 122 doubled the gap per miss, up to x8). A miss is a `noAnswer` DrivePing: a ping sent in every count (`countedPings`, core/drive_analysis.dart: drives list, week line, live
+  drive, ping log, report), left off the maps (`DriveStore.pings` leaves it out), uploaded as
   outcome "no_answer" only to a server with capability `noAnswer`.
 - **Repeater health** (build 122, `radio/repeater_probe.dart`): anonymous "regions" and "basic" requests, zero hop only, to repeaters that
   just answered a check, only when POST repeater-checks-due says they are due (3 days); results to POST repeater-checks.

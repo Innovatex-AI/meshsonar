@@ -23,10 +23,6 @@ enum ReadingKind { flood, check, overheard }
 /// The size of the report's hexagons, about 0.2 miles across.
 const int reportHexRes = 9;
 
-/// Drives from before this day kept only the nearby checks that were answered. A share that counts them would look
-/// better than it was.
-final DateTime checksKeptFrom = DateTime.utc(2026, 12, 20);
-
 /// At least this long without moving at the end of a drive is shown as parked.
 const Duration parkedAfter = Duration(minutes: 5);
 
@@ -390,7 +386,7 @@ class ReportModel {
       }
     }
     final edges = groupEdges(units, farthest ?? 0);
-    final checksIncomplete = all.isNotEmpty && all.first.ts.isBefore(checksKeptFrom) && !all.any((p) => p.noAnswer) && all.any((p) => kindOf(p) == ReadingKind.check);
+    final checksIncomplete = missedChecksNotKept(all);
     final analysis = DriveAnalysis.compute(
       pings: all,
       lookup: d.lookup,

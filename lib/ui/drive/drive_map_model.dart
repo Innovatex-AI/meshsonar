@@ -41,7 +41,6 @@ import '../../core/region_repeaters_api.dart';
 import '../../core/repeater_sync.dart' show SyncTrigger;
 import '../../radio/radio_api.dart';
 import '../../radio/simulator.dart' show defaultSimulatedRepeaters;
-import 'drive_counts.dart';
 import '../map/active_map_definition.dart';
 import '../map/coverage_timeline_controller.dart';
 import '../../core/repeater_points.dart' show MapRepeaterRow, isPlaceable;
@@ -1005,8 +1004,7 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
     if (s.driving) {
       final n = s.settings.discoveryMode ? s.pingCount : s.txPingCount; // an overheard packet answers no ping
       if (_pingsResolved >= 0 && n > _pingsResolved) {
-        final newest = newestDrivePing(s);
-        puck.pingResolved(heard: newest != null && !newest.heardNothing);
+        puck.pingResolved(heard: s.lastPingAnswered ?? false);
       }
       _pingsResolved = n;
     } else {

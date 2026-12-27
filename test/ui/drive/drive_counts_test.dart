@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/alerts/alerts_runtime.dart';
 import 'package:meshsonar/app/app_state.dart';
+import 'package:meshsonar/core/drive_analysis.dart';
 import 'package:meshsonar/core/model.dart';
 import 'package:meshsonar/platform/drive_live_activity.dart';
 import 'package:meshsonar/ui/drive/drive_counts.dart';
@@ -51,6 +52,33 @@ void main() {
     await h.state.stopDrive();
     await settleLive(tester);
     expect(driveCountsLine(h.state), '2 pings, 1 heard');
+  });
+
+  testWidgets('a nearby check nobody answered counts as a ping sent and as driven, like in the drive report, and stays off the map', (tester) async {
+    useTallScreen(tester);
+    final h = Harness();
+    await h.pumpApp(tester);
+    await openDriveTab(tester);
+    await h.state.connect(h.bt.devices.first, RadioKind.bluetooth);
+    await h.state.startDrive();
+    await settleLive(tester);
+    DrivePing p(int i, {List<Echo> echoes = const [], bool missed = false}) =>
+        DrivePing(id: '$i', ts: h.clockNow.add(Duration(seconds: i)), lat: 40 + i * 0.01, lon: -83, echoes: echoes, noAnswer: missed);
+    final all = [p(0, echoes: const [Echo(repeater: 'aa', snrDb: 5, hops: 1)]), p(1, missed: true), p(2), p(3, missed: true)];
+    all.forEach(h.state.debugOnPing);
+    await settleLive(tester);
+    final report = DriveAnalysis.compute(pings: all);
+    expect(driveRatioLine(h.state), '${report.all.answered} of ${report.all.sent} pings heard (${report.all.percent}%)');
+    expect(driveRatioLine(h.state), '1 of 4 pings heard (25%)');
+    expect(h.state.driveDistanceM, closeTo(report.distanceM, 0.001));
+    expect(h.state.drivePings.length, 2, reason: 'the map');
+    expect(pingsAndPacketsOf(h.state.loggedPings), '4 pings');
+    expect(h.state.lastPingAnswered, isFalse);
+    await h.state.stopDrive();
+    await settleLive(tester);
+    expect(driveCountsLine(h.state), '4 pings, 1 heard');
+    final saved = h.state.sessions.first;
+    expect((saved.txCount, saved.heardCount), (4, 1));
   });
 
   testWidgets('a listen-only drive counts packets', (tester) async {

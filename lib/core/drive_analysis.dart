@@ -69,6 +69,25 @@ bool isTagged(DrivePing p) => p.wireTag != null || p.pktHash != null;
 bool isCheckPing(DrivePing p, {required bool driveHasTags}) =>
     p.kind == PingKind.tx && (p.noAnswer || (!isTagged(p) && (driveHasTags || p.neighbor != null)));
 
+/// Drives from before this day kept only the nearby checks that were answered. A share that counts them would look
+/// better than it was.
+final DateTime checksKeptFrom = DateTime.utc(2026, 12, 20);
+
+/// Whether a drive is from before [checksKeptFrom] and has nearby checks, so its missed ones are not known.
+bool missedChecksNotKept(List<DrivePing> all) {
+  if (all.isEmpty || all.any((p) => p.noAnswer)) return false;
+  final tagged = all.any(isTagged), first = all.map((p) => p.ts).reduce((a, b) => a.isBefore(b) ? a : b);
+  return first.isBefore(checksKeptFrom) && all.any((p) => isCheckPing(p, driveHasTags: tagged));
+}
+
+/// The pings a drive's counts are made of, in the order given: floods and nearby checks, answered or not. A drive whose
+/// missed checks were not kept counts its floods only. The drives list, the week line, the live drive, the ping log and the
+/// report all count these. [all]: every ping, with the unanswered checks.
+List<DrivePing> countedPings(List<DrivePing> all) {
+  final floodsOnly = missedChecksNotKept(all), tagged = all.any(isTagged);
+  return [for (final p in all) if (p.kind == PingKind.tx && !(floodsOnly && isCheckPing(p, driveHasTags: tagged))) p];
+}
+
 /// How many of a group of pings were answered.
 class Answered {
   final int answered, sent;

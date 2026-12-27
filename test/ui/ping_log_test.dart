@@ -17,7 +17,7 @@ const polaris = RepeaterRef(key: 'df01aa0000000000', name: 'Polaris Tower', lat:
 
 DrivePing at(String id, int sec, List<Echo> echoes, {Neighbor? neighbor}) => DrivePing(
       id: id,
-      ts: DateTime.utc(2026, 10, 16, 18, 0, sec),
+      ts: DateTime.utc(2026, 12, 26, 18, 0, sec),
       lat: 40.126,
       lon: -82.93,
       gpsAccuracyM: 4,
@@ -106,7 +106,7 @@ void main() {
       final h = Harness();
       h.cache.items = const [polaris];
       h.store.seed(
-        DriveSession(id: 'd1', startedAt: DateTime.utc(2026, 10, 16, 18), endedAt: DateTime.utc(2026, 10, 16, 18, 10), label: 'Evening loop'),
+        DriveSession(id: 'd1', startedAt: DateTime.utc(2026, 12, 26, 18), endedAt: DateTime.utc(2026, 12, 26, 18, 10), label: 'Evening loop'),
         [
           at('p1', 0, const [Echo(repeater: 'df01', snrDb: 6.5, rssiDbm: -92, hops: 1, delayMs: 800), Echo(repeater: 'ee', snrDb: -4, hops: 2)]),
           at('p2', 30, const []),

@@ -1,6 +1,7 @@
 // Every drive stored on this phone with its pings, read from the drive store (the progress dashboard and the
 // repeater "Your drives" sections both need all of them). Oldest first. Reads one drive at a time; a drive that
 // cannot be read is skipped and counted, never fatal, so one damaged file does not hide the rest.
+import '../../app/drive_report_loader.dart' show allPingsOf;
 import '../../core/api.dart';
 import '../../core/model.dart';
 
@@ -17,7 +18,7 @@ Future<LocalDrives> loadLocalDrives(DriveStore store) async {
   var bad = 0;
   for (final x in await store.sessions()) {
     try {
-      out.add((x.session, await store.pings(x.session.id)));
+      out.add((x.session, await allPingsOf(store, x.session.id)));
     } catch (_) {
       bad++;
     }
