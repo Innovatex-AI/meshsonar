@@ -11,6 +11,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - Units, clock and stars changed on one device show on the others within a minute, whichever page is open. A new callsign follows when the app is opened.
 - New device? The first pages now offer to link your account, so your radios come with you.
 - Repeater page, map card and My repeaters: figures the server could not give in time are asked for again by themselves. They stayed empty until the page was opened again.
+- My repeaters draws each repeater: its battery over time, packets passed on per day, the hours of the last week it was heard, neighbors with the strongest one, and its share of the region's traffic.
 - A repeater that only outside maps hear says so. Its counts read "Not counted" instead of 0.
 
 ## [1.0.29+168] — 2026-12-26 — One account on all your devices, links that open in the right place, Android tablets
