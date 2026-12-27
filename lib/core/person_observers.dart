@@ -14,7 +14,17 @@ String? _s(Object? v, [int max = 120]) => v is String && v.trim().isNotEmpty ? (
 final RegExp _hex64 = RegExp(r'^[0-9a-fA-F]{64}$');
 
 /// Where a fixed observer's position is shown in public.
-enum ObserverPosition { hidden, rounded1km, exact }
+enum ObserverPosition {
+  hidden,
+  rounded1km,
+  exact;
+
+  /// The claim PATCH that picks this one: `observerPosition` (site 0322), and `positionPublic` for a server without it.
+  Map<String, Object?> get change => {
+        'positionPublic': this != hidden,
+        'observerPosition': switch (this) { exact => 'exact', rounded1km => 'rounded_1km', hidden => 'hidden' },
+      };
+}
 
 ObserverPosition _position(Object? v) => switch (v) {
       'exact' => ObserverPosition.exact,
@@ -87,9 +97,6 @@ class FixedObserver extends PersonObserver {
 
   /// The name field of the edit sheet: the owner's own name, empty when the shown name is the radio's.
   String get editableName => publicName != null && publicName != nodeName ? publicName! : '';
-
-  /// The position switch of the edit sheet (the site: shown unless the owner chose otherwise).
-  bool get positionShown => positionPublic != false;
 
   static FixedObserver _parse(Map j, String key) {
     final node = _s(j['nodeName'], 60);

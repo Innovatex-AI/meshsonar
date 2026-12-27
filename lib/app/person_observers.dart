@@ -107,7 +107,7 @@ class PersonObserversController extends ChangeNotifier {
     }
   }
 
-  /// Name and position of a fixed observer: only the keys in [changes] (`displayName`, `positionPublic`) are sent, through the
+  /// Name and position of a fixed observer: only the keys in [changes] (`displayName`, [ObserverPosition.change]) are sent, through the
   /// claim PATCH. Throws [CmatException].
   Future<void> updateFixed(String key, Map<String, Object?> changes) async {
     if (changes.isEmpty) return;

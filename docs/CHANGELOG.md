@@ -3,6 +3,18 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.32+171] — 2026-12-27 — Small faults found on the real devices
+
+- Drive report: a repeater close by reads in feet or meters under Farthest and Distance. It read "0.0 mi".
+- Drive report, a repeater's page: "Not kept with its checks" where the drive holds no reading of how well the repeater heard you. It read "No check answered" for one that had answered.
+- Analytics, My repeaters' traffic: Longest silent first sorts by when each repeater was last heard. Repeaters of one status stood by name.
+- My repeaters: the battery line has the same scale as on the website, at least 0.2 V, so a change of a few hundredths no longer looks like a drop.
+- A quiet repeater: When it was heard and Traffic run to now. They ended at the last hour with a packet, so a repeater not heard today had no row for today.
+- Tablets: every sheet ends above Android's taskbar. The last button of Manage, Take down, stood under it.
+- An observer you own: its position is shown exactly, to about 0.6 mi or not at all. There was only on and off.
+- Linking a device: the last step names the button the website shows, Add this phone.
+- A T-Deck or a ThinkNode M9 with MeshSonar Firmware gets its own firmware updates and maps over Bluetooth.
+
 ## [1.0.31+170] — 2026-12-27 — Manage your repeater, see across region lines, refresh when you want
 
 - Manage a repeater you claimed, from My radios or from the bar of its page: show it on the map where the repeater says it is, or hide its position.

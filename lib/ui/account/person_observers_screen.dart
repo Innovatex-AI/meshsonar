@@ -30,6 +30,39 @@ String positionWords(ObserverPosition p) => switch (p) {
       ObserverPosition.exact => 'Its position is shown exactly.',
     };
 
+/// The owner's three settings for an observer's position, on this page and in My radios; the same words as the website's Edit.
+class ObserverPositionPick extends StatelessWidget {
+  final ObserverPosition value;
+  final ValueChanged<ObserverPosition> onChanged;
+  const ObserverPositionPick({super.key, required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        Text('On the map', style: Theme.of(context).textTheme.titleSmall),
+        RadioGroup<ObserverPosition>(
+          groupValue: value,
+          onChanged: (v) => onChanged(v ?? value),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            for (final (p, title) in [
+              (ObserverPosition.exact, 'Exact position'),
+              (
+                ObserverPosition.rounded1km,
+                'To about ${AppScope.unitsOf(context).about(1000)}'
+              ),
+              (ObserverPosition.hidden, 'Hidden'),
+            ])
+              RadioListTile<ObserverPosition>(
+                key: Key('observer-pick-${p.name}'),
+                value: p,
+                contentPadding: EdgeInsets.zero,
+                title: Text(title),
+                subtitle: p == ObserverPosition.hidden ? const Text('Still listed and counted') : null,
+              ),
+          ]),
+        ),
+      ]);
+}
+
 String modeWords(String m) => switch (m) {
       'background' => 'Background',
       'home' => 'Home',
@@ -71,7 +104,7 @@ class _PersonObserversScreenState extends State<PersonObserversScreen> {
     final c = AppScope.read(context).personObservers;
     final changes = await showAppSheet<Map<String, Object?>>(
       context,
-      detents: [MediaQuery.textScalerOf(context).scale(10) > 13 ? 0.92 : 0.7], // large text needs the room for the switch and both buttons
+      detents: [MediaQuery.textScalerOf(context).scale(10) > 13 ? 0.92 : 0.7], // large text needs the room for the choice and both buttons
       builder: (ctx, controller) => _EditSheet(o, controller: controller),
     );
     if (changes == null || changes.isEmpty) return;
@@ -406,7 +439,7 @@ class _EditSheet extends StatefulWidget {
 
 class _EditSheetState extends State<_EditSheet> {
   late final TextEditingController _name = TextEditingController(text: widget.o.editableName);
-  late bool _shown = widget.o.positionShown;
+  late ObserverPosition _pick = widget.o.position;
 
   @override
   void dispose() {
@@ -419,7 +452,7 @@ class _EditSheetState extends State<_EditSheet> {
     final n = _name.text.trim();
     return {
       if (n != o.editableName) 'displayName': n.isEmpty ? null : n,
-      if (_shown != o.positionShown) 'positionPublic': _shown,
+      if (_pick != o.position) ..._pick.change,
     };
   }
 
@@ -433,7 +466,7 @@ class _EditSheetState extends State<_EditSheet> {
           TextField(
             key: const Key('observer-edit-name'),
             controller: _name,
-            // No autofocus: the keyboard would cover the position switch, which is half of what this sheet is for.
+            // No autofocus: the keyboard would cover the position choice, which is half of what this sheet is for.
             maxLength: 60,
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.done,
@@ -444,14 +477,8 @@ class _EditSheetState extends State<_EditSheet> {
               suffixIcon: IconButton(key: const Key('observer-edit-name-clear'), tooltip: 'Clear', icon: const Icon(Icons.clear), onPressed: _name.clear),
             ),
           ),
-          AppSwitchListTile(
-            key: const Key('observer-edit-position'),
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Show its position in public'),
-            subtitle: const Text('Off: hidden everywhere. It is still listed and counted.'),
-            value: _shown,
-            onChanged: (v) => setState(() => _shown = v),
-          ),
+          const SizedBox(height: Gap.s),
+          ObserverPositionPick(value: _pick, onChanged: (v) => setState(() => _pick = v)),
         ],
       );
 }

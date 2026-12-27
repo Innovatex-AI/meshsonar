@@ -238,7 +238,7 @@ class _FloodReportPageState extends State<FloodReportPage> {
           (label: 'Your phone', value: x.answered ? 'Reply' : 'No reply', unit: '', lines: [x.answered ? 'It came back to you' : 'Nothing came back']),
           (label: 'Observers', value: intText(x.observers.length), unit: _r.observers.isEmpty ? '' : 'of ${_r.observers.length}', lines: [x.observers.isEmpty ? 'None received it' : 'received it']),
           (label: 'Routes', value: intText(x.routes.length), unit: '', lines: [if (x.maxHops > 0) 'Up to ${plural(x.maxHops, 'repeater')} in a row']),
-          (label: 'Farthest', value: f.far(x.farthest?.m), unit: x.farthest == null ? '' : f.unit, lines: [if (x.farthest != null) ...[x.farthest!.name, 'passed it on']]),
+          (label: 'Farthest', value: f.distTile(x.farthest?.m).value, unit: f.distTile(x.farthest?.m).unit, lines: [if (x.farthest != null) ...[x.farthest!.name, 'passed it on']]),
         ]),
         if (x.routes.isEmpty)
           ReportNote(floodText(x))

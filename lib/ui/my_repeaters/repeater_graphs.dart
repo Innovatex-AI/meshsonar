@@ -91,7 +91,8 @@ Widget _canvas(double height, Object data, void Function(Canvas, Size) draw) =>
 
 String _volts(int mv) => '${(mv / 1000).toStringAsFixed(2)} V';
 
-/// Battery over time. At least 0.1 V from bottom to top, so the last digit of a steady battery does not look like a fall.
+/// Battery over time. At least 0.2 V from bottom to top, as on the website, so the last digit of a steady battery does not look like a fall.
+/// The words beside it are the ends of that scale.
 class BatteryLine extends StatelessWidget {
   final List<(DateTime, int)> points;
   const BatteryLine(this.points, {super.key});
@@ -100,6 +101,7 @@ class BatteryLine extends StatelessWidget {
     final color = Theme.of(context).colorScheme.primary, small = _muted(context);
     final mv = [for (final p in points) p.$2], low = mv.reduce(math.min), high = mv.reduce(math.max);
     final t0 = points.first.$1, t1 = points.last.$1, all = math.max(1, t1.difference(t0).inSeconds);
+    final mid = (low + high) / 2, span = math.max(200, high - low) * 1.0;
     final oneDay = dateOnly(t0) == dateOnly(t1);
     String end(DateTime t) => oneDay ? shortDateTime(t, showZone: false) : dateOnly(t, year: false);
     return Semantics(
@@ -110,7 +112,6 @@ class BatteryLine extends StatelessWidget {
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Expanded(
               child: _canvas(56, (points, color), (c, s) {
-                final mid = (low + high) / 2, span = math.max(100, high - low) * 1.0;
                 final pts = [for (final p in points) Offset(3 + (s.width - 6) * p.$1.difference(t0).inSeconds / all, 4 + (s.height - 8) * (0.5 - (p.$2 - mid) / span))];
                 c.drawPath(
                     Path()..addPolygon(pts, false),
@@ -127,7 +128,7 @@ class BatteryLine extends StatelessWidget {
               }),
             ),
             const SizedBox(width: Gap.s),
-            Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(_volts(high), style: small), if (high - low >= 10) Text(_volts(low), style: small)]),
+            Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(_volts((mid + span / 2).round()), style: small), Text(_volts((mid - span / 2).round()), style: small)]),
           ]),
         ),
         const SizedBox(height: Gap.xs),

@@ -2,6 +2,8 @@
 // position is public / notes; start "Claim my radio" or "Claim a repeater"; finish a name restore still owed. The full
 // same list is on the website (/me/radios). Observer claims show their health (hearing, quiet, deaf, offline) and battery.
 // Nothing here decides whether a radio's data counts.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -12,6 +14,7 @@ import '../../core/api.dart';
 import '../../core/claim_flow.dart';
 import '../../core/map_off.dart';
 import '../../core/node_claim.dart';
+import '../../core/person_observers.dart' show FixedObserver, ObserverPosition;
 import '../../core/person_identity.dart' show PersonNotice;
 import '../../core/v1/favourites_store.dart' show FavouriteKind;
 import '../app.dart';
@@ -539,6 +542,11 @@ class _EditRadioSheetState extends State<EditRadioSheet> {
   late final _notes = TextEditingController(text: widget.claim.notes ?? '');
   // On or off, as on the website: the server takes no third answer. Not chosen yet = shown.
   late bool _shown = widget.claim.positionPublic != false;
+  // An observer has three settings; null while the observer list has no word on this one.
+  late final ObserverPosition? _at = widget.claim.nodeType == ClaimNodeType.observer
+      ? widget.state.personObservers.observers.whereType<FixedObserver>().where((o) => o.key == widget.claim.pubkey).firstOrNull?.position
+      : null;
+  late ObserverPosition? _pick = _at;
   bool _saving = false;
   String? _error;
 
@@ -555,6 +563,7 @@ class _EditRadioSheetState extends State<EditRadioSheet> {
     final name = _name.text.trim(), notes = _notes.text.trim();
     if (name != (c.displayName ?? '')) changes['displayName'] = name.isEmpty ? null : name;
     if (notes != (c.notes ?? '')) changes['notes'] = notes.isEmpty ? null : notes;
+    if (_pick != null && _pick != _at) changes.addAll(_pick!.change);
     if (_shown != (c.positionPublic != false)) changes['positionPublic'] = _shown;
     if (changes.isEmpty) {
       Navigator.of(context).pop();
@@ -566,6 +575,7 @@ class _EditRadioSheetState extends State<EditRadioSheet> {
     });
     try {
       await widget.state.claims.update(c.pubkey, changes);
+      if (_at != null) unawaited(widget.state.personObservers.refresh());
       if (mounted) Navigator.of(context).pop();
     } on CmatException catch (e) {
       if (mounted) {
@@ -596,10 +606,12 @@ class _EditRadioSheetState extends State<EditRadioSheet> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom, bar = keyboard > 0 ? 0.0 : MediaQuery.viewPaddingOf(context).bottom;
     return Padding(
-      padding: EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, MediaQuery.viewInsetsOf(context).bottom + Gap.l),
+      padding: EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, keyboard),
       child: SingleChildScrollView(
         controller: widget.controller,
+        padding: EdgeInsets.only(bottom: Gap.l + bar),
         child: Column(
           key: const Key('edit-radio-sheet'),
           mainAxisSize: MainAxisSize.min,
@@ -638,7 +650,9 @@ class _EditRadioSheetState extends State<EditRadioSheet> {
                   ),
                 ]),
               ),
-            ] else AppSwitchListTile(
+            ] else if (_pick case final pick?)
+              ObserverPositionPick(value: pick, onChanged: (v) => setState(() => _pick = v))
+            else AppSwitchListTile(
               key: const Key('edit-radio-position'),
               contentPadding: EdgeInsets.zero,
               title: const Text('Show its position in public'),

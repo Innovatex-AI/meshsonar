@@ -87,7 +87,7 @@ void main() {
 
   for (final (w, s) in [(320.0, 1.0), (320.0, 1.3), (390.0, 3.1), (1024.0, 1.0)]) {
     testWidgets('tiles and charts fit at $w points and text $s', (t) async {
-      await show(t, Column(children: [RepeaterFactTiles(facts: full, units: Units.imperial, now: now), HeardHours(line), TrafficBars(line), ShareByDay(full, now: now)]), width: w, scale: s);
+      await show(t, Column(children: [RepeaterFactTiles(facts: full, units: Units.imperial, now: now), HeardHours(line, now: now), TrafficBars(line, now: now), ShareByDay(full, now: now)]), width: w, scale: s);
       expect(t.takeException(), isNull);
       for (final k in ['fact-hours', 'fact-traffic-chart', 'fact-share-days']) {
         expect(find.byKey(Key(k)), findsOneWidget, reason: k);
@@ -97,7 +97,7 @@ void main() {
   }
 
   testWidgets('a tap on an hour says its count, a second tap takes it away', (t) async {
-    await show(t, HeardHours(line));
+    await show(t, HeardHours(line, now: now));
     final box = t.getRect(find.descendant(of: find.byKey(const Key('fact-hours')), matching: find.byType(GestureDetector)).first);
     final at = box.topLeft + Offset(46 + (box.width - 46) / 24 * 5.5, 8);
     await t.tapAt(at);

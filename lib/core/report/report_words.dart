@@ -34,6 +34,9 @@ String trimmed(double v, [int places = 1]) {
 const _months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const _days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
+/// Nearer than this a distance is in feet or meters.
+const double closeByM = 160;
+
 /// Numbers and times in the person's units and clock.
 class ReportFmt {
   final Units units;
@@ -53,9 +56,15 @@ class ReportFmt {
   /// "7.4 mi"; close by "120 ft".
   String dist(double? m) => m == null
       ? none
-      : m < 160
+      : m < closeByM
           ? (units.distanceImperial ? '${(metresToFeet(m) / 10).round() * 10} ft' : '${(m / 5).round() * 5} m')
           : '${far(m)} $unit';
+  /// [dist] as a tile shows it: the figure and its unit apart.
+  ({String value, String unit}) distTile(double? m) {
+    final [value, ...unit] = dist(m).split(' ');
+    return (value: value, unit: unit.join());
+  }
+
   String short(double m) => units.distanceImperial ? '${intText(metresToFeet(m))} ft' : '${intText(m)} m';
   double speed(double mps) => units.speedValue(mps);
   double height(double m) => units.heightValue(m);
@@ -105,16 +114,16 @@ List<Tile> reportTiles(ReportModel m, ReportData d, ReportFmt f, Compare compare
     ),
     (label: 'Repeaters', value: intText(m.named.length), unit: '', lines: [if (m.alsoHeardYou > 0) '${intText(m.alsoHeardYou)} also heard you', if (m.unnamed > 0) '${intText(m.unnamed)} more by short ID only']),
     (label: 'Signal', value: snrText(a.medianSnr), unit: a.medianSnr == null ? '' : 'dB', lines: a.medianSnr == null ? const ['No direct reply'] : ['Best ${snrText(a.bestSnr)} dB', 'Median of best replies']),
-    (label: 'Farthest', value: f.far(far?.farthestM), unit: far == null ? '' : f.unit, lines: far == null ? const ['No known position'] : [far.label, 'Heard direct']),
+    (label: 'Farthest', value: f.distTile(far?.farthestM).value, unit: f.distTile(far?.farthestM).unit, lines: far == null ? const ['No known position'] : [far.label, 'Heard direct']),
     if (noise != null) (label: 'Noise floor', value: dbmText(noise.median), unit: 'dBm', lines: ['${dbmText(noise.low)} to ${dbmText(noise.high)}', plural(noise.n, 'reading')]),
-    (label: 'Distance', value: f.far(a.distanceM), unit: f.unit, lines: ['${intText(a.moving.inSeconds / 60)} min moving', if (withNewCells && (d.newCells ?? 0) > 0) plural(d.newCells!, 'new map cell')]),
+    (label: 'Distance', value: f.distTile(a.distanceM).value, unit: f.distTile(a.distanceM).unit, lines: ['${intText(a.moving.inSeconds / 60)} min moving', if (withNewCells && (d.newCells ?? 0) > 0) plural(d.newCells!, 'new map cell')]),
   ];
 }
 
 String? gapText(ReportModel m, ReportFmt f) {
   final g = m.analysis.longestGap;
   if (g == null || g.duration.inSeconds < 60) return null;
-  return 'Longest stretch without a reply: ${f.far(g.meters)} ${f.units.distanceImperial ? 'miles' : 'km'}, ${plural((g.duration.inSeconds / 60).round(), 'minute')}, from ${f.time(g.from)}.';
+  return 'Longest stretch without a reply: ${g.meters < closeByM ? f.dist(g.meters) : '${f.far(g.meters)} ${f.units.distanceImperial ? 'miles' : 'km'}'}, ${plural((g.duration.inSeconds / 60).round(), 'minute')}, from ${f.time(g.from)}.';
 }
 
 /// Under "Along the drive".
@@ -157,7 +166,8 @@ List<TypeRow> typeRows(List<TypeFigures> types, ReportFmt f) {
     row('Median SNR', (t) => only(snrText(t.medianSnr)), short: true),
     row('Weakest SNR', (t) => only(snrText(t.weakestSnr))),
     row('It heard you', (t) => only(snrText(t.itHeardYou))),
-    row('Farthest, ${f.unit}', (t) => only(f.far(t.farthestM))),
+    // one unit in the label; when one is close by, each figure has its own
+    if (types.any((t) => (t.farthestM ?? closeByM) < closeByM)) row('Farthest', (t) => only(f.dist(t.farthestM))) else row('Farthest, ${f.unit}', (t) => only(f.far(t.farthestM))),
     row('Hexagons', (t) => only(intText(t.hexagons)), short: true),
     row('Repeaters only here', (t) => only(intText(t.repeatersOnlyHere))),
     row('Hexagons only here', (t) => only(intText(t.hexagonsOnlyHere))),
@@ -190,10 +200,10 @@ List<Tile> repeaterTiles(ReportRepeater r, ReportFmt f) {
         : (label: 'Signal', value: snrText(s.medianOverheardSnr), unit: s.medianOverheardSnr == null ? '' : 'dB', lines: const ['Overheard only']),
     s.bothWays.isNotEmpty
         ? (label: 'It heard you', value: snrText(s.itHeardYou), unit: 'dB', lines: ['Best ${snrText(s.bothWays.map((b) => b.$2).reduce(math.max))} dB', plural(s.bothWays.length, 'nearby check')])
-        : (label: 'It heard you', value: none, unit: '', lines: const ['Not measured', 'No check answered']),
+        : (label: 'It heard you', value: none, unit: '', lines: r.readings.any((x) => x.kind == ReadingKind.check) ? const ['Not kept with its checks'] : const ['Not measured', 'No check answered']),
     (label: 'Heard in', value: intText(r.hexes.length), unit: r.hexes.length == 1 ? 'hexagon' : 'hexagons', lines: ['${intText(good)} good or better', 'on this drive']),
     r.position != null
-        ? (label: 'Farthest', value: f.far(s.farthestM), unit: s.farthestM == null ? '' : f.unit, lines: ['Nearest ${f.dist(s.nearestM)}', 'Heard direct'])
+        ? (label: 'Farthest', value: f.distTile(s.farthestM).value, unit: f.distTile(s.farthestM).unit, lines: ['Nearest ${f.dist(s.nearestM)}', 'Heard direct'])
         : (label: 'Farthest', value: none, unit: '', lines: ['Position unknown', if (r.known && !r.named) 'Shared ID']),
     (label: 'First heard', value: clock.first, unit: clock.length > 1 ? clock[1] : '', lines: [if (r.readings.isNotEmpty) 'Last ${f.time(r.readings.last.t)}', '${plural(all, 'time')} direct']),
   ];
