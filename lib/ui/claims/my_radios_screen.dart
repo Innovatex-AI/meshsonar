@@ -313,10 +313,17 @@ class _MyRadiosScreenState extends State<MyRadiosScreen> {
                                 '${claim.health!.batteryTrend == null || claim.health!.batteryTrend == 'unknown' ? '' : ', ${claim.health!.batteryTrend}'}',
                                 claim.health!.batteryLow ? Icons.battery_alert : Icons.battery_full),
                           _Chip(
-                            claim.positionPublic == null
-                                ? 'Position as the radio sends it'
-                                : (claim.positionPublic! ? 'Position shown' : 'Position hidden'),
-                            claim.positionPublic != false ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                            switch (claim.observerPosition) {
+                              ObserverPosition.exact => 'Exact position',
+                              ObserverPosition.rounded1km => 'Position to about ${AppScope.unitsOf(context).about(1000)}',
+                              ObserverPosition.hidden => 'Position hidden',
+                              null => claim.positionPublic == null
+                                  ? 'Position as the radio sends it'
+                                  : (claim.positionPublic! ? 'Position shown' : 'Position hidden'),
+                            },
+                            claim.positionPublic != false && claim.observerPosition != ObserverPosition.hidden
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
                           ),
                         ]),
                         if (v6) ...[
@@ -551,7 +558,8 @@ class _EditRadioSheetState extends State<EditRadioSheet> {
   String? _error;
 
   ObserverPosition? _listed() => widget.claim.nodeType == ClaimNodeType.observer
-      ? widget.state.personObservers.observers.whereType<FixedObserver>().where((o) => o.key == widget.claim.pubkey).firstOrNull?.position
+      ? widget.claim.observerPosition ??
+          widget.state.personObservers.observers.whereType<FixedObserver>().where((o) => o.key == widget.claim.pubkey).firstOrNull?.position
       : null;
 
   @override

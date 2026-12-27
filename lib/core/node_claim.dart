@@ -109,6 +109,27 @@ class ObserverHealth {
       };
 }
 
+/// Where a fixed observer's position is shown in public.
+enum ObserverPosition {
+  hidden,
+  rounded1km,
+  exact;
+
+  /// The claim PATCH that picks this one: `observerPosition` (site 0322), and `positionPublic` for a server without it.
+  Map<String, Object?> get change => {
+        'positionPublic': this != hidden,
+        'observerPosition': switch (this) { exact => 'exact', rounded1km => 'rounded_1km', hidden => 'hidden' },
+      };
+
+  /// Null for anything the server does not name.
+  static ObserverPosition? tryParse(Object? v) => switch (v) {
+        'exact' => exact,
+        'rounded_1km' => rounded1km,
+        'hidden' => hidden,
+        _ => null,
+      };
+}
+
 class NodeClaim {
   /// Lower-case hex public key.
   final String pubkey;
@@ -119,6 +140,9 @@ class NodeClaim {
 
   /// null = the owner has not chosen (the server default applies).
   final bool? positionPublic;
+
+  /// Observer claims only: how its position shows now; null when the server does not say.
+  final ObserverPosition? observerPosition;
   final String? notes;
 
   /// The name the node advertises, when the server knows it.
@@ -144,6 +168,7 @@ class NodeClaim {
     this.verifiedAt,
     this.displayName,
     this.positionPublic,
+    this.observerPosition,
     this.notes,
     this.nodeName,
     this.ended = false,
@@ -179,6 +204,7 @@ class NodeClaim {
       verifiedAt: at is String ? DateTime.tryParse(at)?.toUtc() : null,
       displayName: s(j['displayName']),
       positionPublic: j['positionPublic'] is bool ? j['positionPublic'] as bool : null,
+      observerPosition: ObserverPosition.tryParse(j['observerPosition']),
       notes: s(j['notes']),
       nodeName: s(j['nodeName']),
       ended: ended,

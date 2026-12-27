@@ -233,6 +233,22 @@ void main() {
       expect(tester.widget<RadioGroup<ObserverPosition>>(find.byType(RadioGroup<ObserverPosition>)).groupValue, ObserverPosition.exact);
     });
 
+    testWidgets('a claim that says how its position shows needs no observer list', (tester) async {
+      final h = await rp.open(tester, caps: const SiteConfig(region: _region, capabilities: {'nodeClaims'}), connect: false);
+      expect(h.state.radioProofCapable, isFalse);
+      final claim = NodeClaim.parse({'pubkey': _fixedKey, 'nodeType': 'observer', 'method': 'signature', 'observerPosition': 'rounded_1km'});
+      await rp.openScreen(tester, Scaffold(body: EditRadioSheet(claim: claim, state: h.state)));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('edit-radio-position')), findsNothing);
+      expect(tester.widget<RadioGroup<ObserverPosition>>(find.byType(RadioGroup<ObserverPosition>)).groupValue, ObserverPosition.rounded1km);
+      await tester.tap(find.byKey(const Key('observer-pick-hidden')));
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(const Key('edit-radio-save')));
+      await tester.tap(find.byKey(const Key('edit-radio-save')));
+      await rp.settle(tester, () => h.proof.wire.any((w) => w.startsWith('claim-update')));
+      expect(h.proof.wire, contains('claim-update $_fixedKey positionPublic=false,observerPosition=hidden'));
+    });
+
     testWidgets('clearing the name sends null (the radio\'s own name)', (tester) async {
       final h = await _open(tester, data: PersonObservers([_fixed()], const []));
       await tester.tap(find.byKey(Key('observer-edit-$_fixedKey')));
