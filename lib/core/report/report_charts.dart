@@ -51,7 +51,7 @@ Drawing bars(double w, List<BarRow> rows, {double? max, double? label, double si
   final top = max ?? rows.fold<double>(1, (m, r) => math.max(m, r.value));
   double dimW(BarRow r) => r.dim == null ? 0 : textWidth(r.dim!, size - 1, mono: true) + 6;
   final val = rows.fold<double>(24, (m, r) => math.max(m, textWidth(r.text, size, mono: true) + dimW(r)));
-  final lab = math.min(label ?? w * 0.5, rows.fold<double>(60, (m, r) => math.max(m, textWidth(r.label, size))) + 12);
+  final lab = math.min(label ?? w * 0.6, rows.fold<double>(60, (m, r) => math.max(m, textWidth(r.label, size))) + 12);
   final bw = math.max(20.0, w - lab - val - 10), out = <Shape>[];
   for (final (i, r) in rows.indexed) {
     final y = i * row + row / 2, base = y + size * 0.35;
