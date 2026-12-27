@@ -1,5 +1,5 @@
 // Analytics > "My Repeaters" (build 77, Round 2 W6): the repeaters and rooms the person starred or claimed in the app,
-// with the numbers the website's My Repeaters page shows (status, relays, share of traffic, signal, last heard). The
+// with the numbers the website's My Repeaters page shows (status, relays, signal, last heard; the share of the region's traffic is the repeater page's, lib/core/v1/repeater_facts.dart, and stands in My repeaters). The
 // website page read stars saved in a browser and was always empty in the app; this one reads the app's own stars and
 // claims ("My nodes").
 //
@@ -225,7 +225,6 @@ class _RepeaterTile extends StatelessWidget {
     final what = dotJoin([nodeRoleLabel(r.role), nodeStatusLabel(r.status), r.lastHeardAt == null ? 'never heard' : 'heard ${relativeTime(r.lastHeardAt)}']);
     final figures = dotJoin([
       if (r.relays24h != null) 'relayed ${groupInt(r.relays24h!)} in 24 h',
-      if (r.trafficShare != null) '${(r.trafficShare!.clamp(0.0, 1.0) * 100).toStringAsFixed(1)}% of traffic',
       if (r.snrMean7d != null) 'signal ${snrText(r.snrMean7d)}',
     ]);
     return AppListTile(
