@@ -7,6 +7,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 - Find a node in any region: a search inside one region, and the Nodes list, now also show matches in the other regions, each with its region's name.
 - Phones on this account shows each phone's model, and you can unlink a phone or tablet from your account in Settings, Account.
+- Claiming a repeater is more reliable: it waits its turn on the radio and tries a second time through all repeaters.
+- Units, clock and stars changed on one device show on the others within a minute, whichever page is open. A new callsign follows when the app is opened.
 - New device? The first pages now offer to link your account, so your radios come with you.
 - Repeater page, map card and My repeaters: figures the server could not give in time are asked for again by themselves. They stayed empty until the page was opened again.
 - A repeater that only outside maps hear says so. Its counts read "Not counted" instead of 0.

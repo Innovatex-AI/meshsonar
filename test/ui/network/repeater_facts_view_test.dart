@@ -56,7 +56,7 @@ void main() {
     expect(inTile('battery', 'No reading'), findsOneWidget);
     expect(inTile('heard', 'Not heard yet'), findsOneWidget);
     expect(inTile('traffic', 'Not known'), findsOneWidget);
-    expect(inTile('neighbours', 'Not counted'), findsOneWidget);
+    expect(inTile('neighbours', 'Not known'), findsOneWidget);
     expect(find.byKey(const Key('fact-share')), findsNothing);
     expect(find.text('0'), findsNothing);
     expect(inTile('battery', 'Nobody has read it yet. Its owner can read it in the app.'), findsOneWidget);
