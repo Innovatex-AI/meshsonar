@@ -134,6 +134,18 @@ void main() {
       expect(compareText(m, d, Compare.none), isNull);
       expect(reportTiles(m, d, fmt, Compare.several).last.lines[1], '3 new map cells');
     });
+    test('draws a repeater over the time it was heard, ten minutes at least and never past the drive', () {
+      final r = m.named.first;
+      ReportRepeater some(int a, int b) => ReportRepeater(stats: r.stats, label: r.label, known: true, position: r.position, readings: r.readings.sublist(a, b), hexes: r.hexes, hiddenReadings: 0, relayedReplies: 0, mapSnr: r.mapSnr);
+      final (from, to) = heardSpan(some(8, 10), m);
+      expect(to.difference(from), const Duration(minutes: 10));
+      expect(heardSpan(some(0, 2), m).$1, m.start);
+    });
+    test('keeps long repeater names whole in a narrow card', () {
+      const name = 'OH.FRA.WORTHINGTON.PARK';
+      final d = tallyBars(264, const [(label: name, n: 3)], 5);
+      expect([for (final s in d.shapes) if (s is TextShape) s.s], contains(name));
+    });
     test('covers only the part of the drive that was picked', () {
       final part = build(d, from: at(10), to: at(19));
       expect((part.sent.length, part.points.first.alongM), (10, 0));

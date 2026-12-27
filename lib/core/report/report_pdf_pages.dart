@@ -242,7 +242,7 @@ Future<void> _repeaterPage(_Pages p, ReportRepeater r) async {
   }
   if (r.readings.isEmpty) return;
   p.columns([
-    (title: 'Signal along the drive', lead: 'SNR in dB.', body: repeaterOverTime(_col, 140, r, m, f)),
+    (title: 'Signal over time', lead: 'SNR in dB.', body: repeaterOverTime(_col, 140, r, m, f)),
     (title: 'Signal by distance', lead: 'SNR in dB.', body: repeaterByDistance(_col, 140, r, f)),
   ]);
   p.y -= 14;
