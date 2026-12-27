@@ -70,6 +70,58 @@ bool phoneKeyDead(AppState s) =>
       _ => false,
     };
 
+/// On an empty My radios or My repeaters: a phone that is not linked says that linking brings what another device has.
+/// Shows nothing on a linked phone, without a key, or when the server cannot be asked.
+class LinkForMyRadios extends StatefulWidget {
+  const LinkForMyRadios({super.key});
+  @override
+  State<LinkForMyRadios> createState() => _LinkForMyRadiosState();
+}
+
+class _LinkForMyRadiosState extends State<LinkForMyRadios> {
+  AccountLinkState? _link;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+  }
+
+  Future<void> _check() async {
+    if (!mounted) return;
+    final s = AppScope.maybeOf(context);
+    if (s == null) return;
+    final r = await readAccountLink(s);
+    if (!mounted || r == null) return;
+    if (r.linked && _link?.linked == false) unawaited(s.accountLinked());
+    setState(() => _link = r);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_link == null || _link!.linked) return const SizedBox.shrink();
+    return Padding(
+      key: const Key('link-for-my-radios'),
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('Have radios on another device? Link this ${deviceWordOf(context)} to your account and they show here.',
+            style: Theme.of(context).textTheme.bodyMedium),
+        const SizedBox(height: 8),
+        FilledButton.icon(
+          key: const Key('link-for-my-radios-button'),
+          style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+          onPressed: () async {
+            await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LinkAccountScreen(driverId: _link?.driverId)));
+            if (mounted) unawaited(_check());
+          },
+          icon: const Icon(Icons.link),
+          label: const Text('Link to my account'),
+        ),
+      ]),
+    );
+  }
+}
+
 class AccountCard extends StatefulWidget {
   const AccountCard({super.key});
   @override
@@ -239,7 +291,7 @@ class _AccountCardState extends State<AccountCard> with WidgetsBindingObserver {
               label: Text('My phones on ${websiteName(s)}'),
             ),
           ] else ...[
-            Text('Optional. Link this phone to have the same radios, stars and drives on all your devices and on ${websiteName(s)}.', key: const Key('account-not-linked'), style: muted),
+            Text('Optional. Link this ${deviceWordOf(context)} to have the same radios, stars and drives on all your devices and on ${websiteName(s)}.', key: const Key('account-not-linked'), style: muted),
             const SizedBox(height: 10),
             FilledButton.icon(
               key: const Key('account-link'),
@@ -352,7 +404,7 @@ class _LinkAccountScreenState extends State<LinkAccountScreen> with WidgetsBindi
                       const SizedBox(height: 8),
                       _Step(n: 1, text: 'MeshSonar opens ${websiteName(s)}.'),
                       const _Step(n: 2, text: 'Sign in with your email, Apple, Google, Discord or GitHub. Have an account? Sign in the way you did before. New here? Signing in makes your account.'),
-                      const _Step(n: 3, text: 'This phone links by itself. Come back here and it says Linked.'),
+                      _Step(n: 3, text: 'This ${deviceWordOf(context)} links by itself. Come back here and it says Linked.'),
                       const SizedBox(height: 16),
                       if (_error != null) ErrorBanner(_error!, key: const Key('link-error')),
                       if (!s.hasKey) ...[

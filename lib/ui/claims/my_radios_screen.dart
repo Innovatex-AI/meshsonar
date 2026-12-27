@@ -16,6 +16,7 @@ import '../../core/person_identity.dart' show PersonNotice;
 import '../../core/v1/favourites_store.dart' show FavouriteKind;
 import '../app.dart';
 import '../widgets.dart' show SetUpPhoneFirst;
+import '../settings/account_card.dart' show LinkForMyRadios;
 import '../settings/settings_kit.dart' show confirmSettingsChange;
 import 'claim_radio_screen.dart';
 import '../account/person_observers_screen.dart';
@@ -235,8 +236,10 @@ class _MyRadiosScreenState extends State<MyRadiosScreen> {
                     padding: const EdgeInsets.only(bottom: Gap.s),
                     child: Text(c.error!, key: const Key('my-radios-error'), style: TextStyle(color: t.colorScheme.error)),
                   ),
-                if (c.loadedOnce && c.active.isEmpty && c.past.isEmpty && c.error == null)
+                if (c.loadedOnce && c.active.isEmpty && c.past.isEmpty && c.error == null) ...[
                   Text('No radios yet.', key: const Key('my-radios-empty'), style: t.textTheme.bodyMedium),
+                  const LinkForMyRadios(),
+                ],
                 for (final claim in c.active)
                   Card(
                     key: ValueKey('radio-${claim.pubkey}'),

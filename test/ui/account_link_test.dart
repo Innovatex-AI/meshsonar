@@ -45,6 +45,24 @@ Future<LinkHarness> open(WidgetTester tester, {bool linked = false, bool key = t
 }
 
 void main() {
+  testWidgets('empty My radios on a phone that is not linked: linking brings the radios of another device', (tester) async {
+    useTallScreen(tester);
+    final h = LinkHarness()..approveKey();
+    await h.state.init();
+    await tester.pumpWidget(MeshSonarApp(state: h.state));
+    await tester.pump();
+    final nav = Navigator.of(tester.element(find.byType(Scaffold).first));
+    nav.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: LinkForMyRadios())));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('link-for-my-radios-button')), findsOneWidget);
+    nav.pop();
+    await tester.pumpAndSettle();
+    h.lc.linked = true;
+    nav.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: LinkForMyRadios())));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('link-for-my-radios')), findsNothing, reason: 'linked: nothing to say');
+  });
+
   testWidgets('a ready phone not on an account: says so and offers Link to my account', (tester) async {
     await open(tester);
     expect(tester.widget<Text>(find.byKey(const Key('account-status'))).data, 'Ready: drives upload as KD8XYZ');

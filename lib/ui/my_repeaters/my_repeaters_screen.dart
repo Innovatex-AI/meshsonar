@@ -32,6 +32,7 @@ import '../network/keep_loaded.dart' show refreshFailedText;
 import '../network/nodes/node_ui.dart' show UpdatedLine, readableName;
 import '../region/region_common.dart' show groupInt;
 import '../repeaters/own_map.dart';
+import '../settings/account_card.dart' show LinkForMyRadios;
 import 'my_repeaters_common.dart';
 import '../network/nodes/repeater_facts_view.dart' show DayBars, neighbourCounts, rankText, sharePercent;
 
@@ -584,6 +585,7 @@ class _Empty extends StatelessWidget {
         style: t.textTheme.bodyMedium,
         textAlign: TextAlign.center,
       ),
+      const LinkForMyRadios(),
       const SizedBox(height: Gap.l),
       FilledButton.icon(key: const Key('my-repeaters-claim-empty'), onPressed: onClaim, icon: const Icon(Icons.verified_outlined), label: const Text('Claim a repeater I run')),
       const SizedBox(height: Gap.s),
