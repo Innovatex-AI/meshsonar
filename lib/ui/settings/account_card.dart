@@ -34,7 +34,10 @@ String websiteName(AppState s) {
 class AccountLinkState {
   final bool linked;
   final String driverId;
-  const AccountLinkState({required this.linked, required this.driverId});
+
+  /// The account's callsign, when it has one.
+  final String? account;
+  const AccountLinkState({required this.linked, required this.driverId, this.account});
 }
 
 /// The phone's link state, read from `driver-devices`; null when there is no key or the server could not say.
@@ -42,7 +45,7 @@ Future<AccountLinkState?> readAccountLink(AppState s) async {
   if (!s.hasKey) return null;
   try {
     final DriverDevices d = await s.loadDriverDevices();
-    return AccountLinkState(linked: d.linked, driverId: d.driver.id);
+    return AccountLinkState(linked: d.linked, driverId: d.driver.id, account: d.accountName);
   } catch (_) {
     return null;
   }
@@ -162,6 +165,7 @@ class _AccountCardState extends State<AccountCard> with WidgetsBindingObserver {
     setState(() => _checking = true);
     final r = await readAccountLink(s);
     if (!mounted) return;
+    if (r?.linked == true && _link?.linked == false) unawaited(s.accountLinked());
     setState(() {
       _checking = false;
       if (r != null) _link = r;
@@ -224,7 +228,7 @@ class _AccountCardState extends State<AccountCard> with WidgetsBindingObserver {
             Row(children: [
               Icon(Icons.check_circle, size: 18, color: MeshSonarColors.of(context).snrStrong),
               const SizedBox(width: 6),
-              Expanded(child: Text('Linked. This phone\'s drives show on the website.', key: const Key('account-linked'), style: t.textTheme.bodyMedium)),
+              Expanded(child: Text('Linked to your account${_link?.account == null ? '' : ' (${_link!.account})'}. Your radios and stars are the same on all your devices.', key: const Key('account-linked'), style: t.textTheme.bodyMedium)),
             ]),
             const SizedBox(height: 8),
             OutlinedButton.icon(
@@ -235,7 +239,7 @@ class _AccountCardState extends State<AccountCard> with WidgetsBindingObserver {
               label: Text('My phones on ${websiteName(s)}'),
             ),
           ] else ...[
-            Text('Optional. Link this phone to see and manage its drives on ${websiteName(s)}.', key: const Key('account-not-linked'), style: muted),
+            Text('Optional. Link this phone to have the same radios, stars and drives on all your devices and on ${websiteName(s)}.', key: const Key('account-not-linked'), style: muted),
             const SizedBox(height: 10),
             FilledButton.icon(
               key: const Key('account-link'),
@@ -289,8 +293,10 @@ class _LinkAccountScreenState extends State<LinkAccountScreen> with WidgetsBindi
   }
 
   Future<void> _recheck() async {
-    final r = await readAccountLink(AppScope.read(context));
+    final s = AppScope.read(context);
+    final r = await readAccountLink(s);
     if (!mounted || r == null) return;
+    if (r.linked && !_linked) unawaited(s.accountLinked());
     setState(() => _linked = r.linked);
     if (r.linked) showAppToast(context, 'Linked to your account', kind: AppToastKind.success);
   }
@@ -332,7 +338,7 @@ class _LinkAccountScreenState extends State<LinkAccountScreen> with WidgetsBindi
                       const SizedBox(height: 12),
                       Text('Linked', textAlign: TextAlign.center, style: t.textTheme.headlineSmall),
                       const SizedBox(height: 8),
-                      Text('This phone and its drives now show under My phones on ${websiteName(s)}.', textAlign: TextAlign.center, style: muted),
+                      Text('Your radios, stars and drives are now the same here and on ${websiteName(s)}.', textAlign: TextAlign.center, style: muted),
                       const SizedBox(height: 20),
                       FilledButton(
                         key: const Key('link-done'),
@@ -345,7 +351,7 @@ class _LinkAccountScreenState extends State<LinkAccountScreen> with WidgetsBindi
                       Text('How it works', style: t.textTheme.titleMedium),
                       const SizedBox(height: 8),
                       _Step(n: 1, text: 'MeshSonar opens ${websiteName(s)}.'),
-                      const _Step(n: 2, text: 'Sign in with your email, Apple, Google, Discord or GitHub. New here? Signing in makes your account.'),
+                      const _Step(n: 2, text: 'Sign in with your email, Apple, Google, Discord or GitHub. Have an account? Sign in the way you did before. New here? Signing in makes your account.'),
                       const _Step(n: 3, text: 'This phone links by itself. Come back here and it says Linked.'),
                       const SizedBox(height: 16),
                       if (_error != null) ErrorBanner(_error!, key: const Key('link-error')),

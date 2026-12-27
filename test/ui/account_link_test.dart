@@ -82,7 +82,7 @@ void main() {
     await tester.tap(find.byKey(const Key('link-check')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('link-done')), findsOneWidget);
-    expect(find.text('This phone and its drives now show under My phones on meshsonar.com.'), findsOneWidget);
+    expect(find.text('Your radios, stars and drives are now the same here and on meshsonar.com.'), findsOneWidget);
   });
 
   testWidgets('Link to my account on a server without phone codes: says so, opens nothing', (tester) async {

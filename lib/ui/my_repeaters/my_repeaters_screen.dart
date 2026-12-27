@@ -83,6 +83,15 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    // Claimed, removed or starred on another device since: the list follows by itself when the answer differs.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(AppScope.maybeOf(context)?.refreshAccount());
+    });
+  }
+
+  @override
   void dispose() {
     _alerts?.removeListener(_changed);
     _checks?.removeListener(_changed);
@@ -109,7 +118,12 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
         _loadedAt = widget.clock().toUtc();
         _state = _Load.ready;
       });
-      unawaited(_alerts?.setList([for (final r in _rows) (key: r.key, label: _labelOf(r))]));
+      final app = AppScope.maybeOf(context);
+      final listed = {for (final r in _rows) r.key};
+      unawaited(_alerts?.setList([
+        for (final r in _rows) (key: r.key, label: _labelOf(r)),
+        if (app != null) for (final c in claimedRelays(app)) if (!listed.contains(c.key)) c, // claimed, not heard by the network yet
+      ]));
       unawaited(_loadFacts(g));
     } on V1NotLive {
       if (mounted && g == _gen) setState(() => _state = _Load.failed);
@@ -191,6 +205,8 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
     final rows = [for (final r in _rows) if (keys.contains(r.key)) r];
     return RefreshIndicator(
       onRefresh: () async {
+        await AppScope.maybeOf(context)?.refreshAccount();
+        if (!mounted) return;
         await _load();
         if (a != null && a.enabled) await a.sync();
       },

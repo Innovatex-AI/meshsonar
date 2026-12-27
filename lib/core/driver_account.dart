@@ -108,7 +108,10 @@ class DriverDevices {
   final bool linked;
   final List<AccountDevice> devices;
   final List<MmForwardKey> mmKeys;
-  const DriverDevices({required this.driver, required this.linked, required this.devices, required this.mmKeys});
+
+  /// The callsign of the account this phone is linked to, when it has one.
+  final String? accountName;
+  const DriverDevices({required this.driver, required this.linked, required this.devices, required this.mmKeys, this.accountName});
 
   MmForwardKey? get activeMm {
     for (final k in mmKeys) {
@@ -122,7 +125,9 @@ class DriverDevices {
     if (me == null || j['v'] != 1) return null;
     final devices = [if (j['devices'] is List) for (final d in j['devices'] as List) ?AccountDevice.tryParse(d)];
     final mm = j['mm'];
+    final profile = j['profile'];
     return DriverDevices(
+      accountName: profile is Map ? _str(profile['callsign'], 40) : null,
       driver: me,
       linked: j['linked'] == true,
       devices: devices.isEmpty ? [me] : devices,
