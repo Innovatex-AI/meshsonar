@@ -311,7 +311,7 @@ There are no state-management packages. All of it is plain Flutter:
   repeater, the layer toggles and the live GPS position. It recomputes only when a ping finishes or the lookup changes.
 - **`DriveLiveStats`** (`lib/ui/drive/drive_live_stats.dart`) is a third `ChangeNotifier`, owned by the Drive screen,
   behind the mid-drive-only second stats strip's new-vs-repeat grid-cell tally. On a new drive it reads every earlier
-  local drive's tx-ping cells once (async, same store reads `loadDriveReport` uses), then classifies each new tx ping
+  local drive's tx-ping cells once (async, from the phone's store), then classifies each new tx ping
   against that set incrementally — same `cellIndexOf` cell identity as the after-drive report, just kept running
   instead of recomputed once at the end.
 - **`UiPrefs`** (`lib/ui/onboarding/ui_prefs.dart`) is a `ChangeNotifier` for UI-only preferences (intro seen, plus
@@ -552,7 +552,6 @@ definition. The website's cases are in `test/fixtures/path-model.fixture.json`: 
 | `ui/settings/delete_my_data.dart` | ui | "Delete my collected data": server delete (context `all` + packet headers) and, separately, the local context delete. |
 | `core/drive_context_recorder.dart` | core | `DriveContextRecorder`: one per drive; matches fixes to pings, writes samples/ping context/session snapshot, reads the category switches at every write. Started per drive by `DriveContextSession`. |
 | `core/drive_context_session.dart` | core | `DriveContextSession`: one drive's collectors (recorder, radio health poller, barometer subscription, minute phone sample, battery changes, session snapshot), each running only while its category is on; `refresh()` re-reads the switches. |
-| `core/drive_context_report.dart` | core | `DriveContextReport.compute`: the drive report's context series and summaries (airtime %, packet deltas, error flags in words). |
 | `core/phone_sensors.dart` | core | Seams `BarometerSource`, `PhoneBatterySource`, `DeviceDetailsSource`, `SensorStatus`, `phoneTemperatureNote`, `medianOf`. |
 | `core/data_categories.dart` | core | `dataCategories`: every collected category (id, title, exact disclosure text, stored field keys, default on, destination, availability, permission) for the Settings registry and the disclosure sheet; `fieldCategory` key map. |
 | `core/cmat_client.dart` | core | `HttpCmatClient` for `driver-request`, `driver-status`, `drive-upload`, `drive-repeaters`, `site-config`, `public-coverage` (both public, no driver key); `DetailedUploadResult`, `PingRejection`. |
@@ -663,8 +662,6 @@ definition. The website's cases are in `test/fixtures/path-model.fixture.json`: 
 | `ui/drive_detail_screen.dart` | ui | One saved drive: map, stats grid, heard strip, repeaters, pings, Sync/Export/Ping log/Report/Rename/Delete. |
 | `ui/drive_detail_map.dart` | ui | `CoverageMap` framed on a whole saved drive. |
 | `ui/drive_stats.dart` | ui (pure Dart) | `DriveStats.of` (distance, duration, heard %, best/median SNR, repeaters, multi-hop, timeline); `formatDistance`, `formatMiles`, `formatDuration`. |
-| `ui/report/drive_report.dart` | ui (pure Dart) | `DriveReport.compute`: CMAT-grid cells, new grids/repeaters vs earlier drives, speeds, hops, best/worst spot, text summary. |
-| `ui/report/drive_report_screen.dart` | ui | Drive report screen and `loadDriveReport`; share as text. |
 | `ui/settings_screen.dart` | ui | Settings shell: search, phone list of collapsible section cards, app bar Search and Sections (jump sheet), wide (>= 840 dp) two-pane layout; re-exports `DriverKeyScreen`, `SliderTile` and the stop lists. |
 | `ui/settings/settings_index.dart` | ui | Section order and the searchable index of every row (`SettingsEntry`: id, section, title, explanation, keywords, availability, `info` for read-only rows); `searchSettings`. |
 | `ui/settings/settings_kit.dart` | ui | `SettingsSection` (collapsible card), `SettingsAnchors`/`SettingsAnchor` (jump + tint targets), `confirmSettingsChange`, `SliderTile` + stops (with `disabledReason`), `SettingsWhyNot` (why a control is unavailable and how to enable it), `editSettingText`. |
@@ -686,9 +683,6 @@ definition. The website's cases are in `test/fixtures/path-model.fixture.json`: 
 | `ui/settings/about_section.dart` | ui | About and welcome tour rows. |
 | `core/storage_usage.dart` | core | `StorageSized`, `bytesOnDisk`, `driveSafeToRemove` / `splitDrives` (which drives may leave the phone), `formatStorageBytes`. |
 | `core/drive_stats.dart` | core | `DriveStats.of` (distance, duration, heard %, best/median SNR, repeaters, multi-hop, timeline); `formatDuration`. `ui/drive_stats.dart` is a re-export shim. |
-| `core/drive_report.dart` | core | `DriveReport.compute`: CMAT-grid cells, new grids/repeaters vs earlier drives, speeds, hops, best/worst spot, radio side (`rf`), text summary v2; band labels. `ui/report/drive_report.dart` is a re-export shim. |
-| `core/drive_report_rf.dart` | core | `DriveRf`: noise floor, reply RSSI, TX power change points, direct-link SNR by distance band, heard by speed band, GPS median/p90. |
-| `core/drive_report_export.dart` | core | Drive report CSV tables (pings, cells, repeaters, distance, speed) and the one-file CSV. |
 | `core/report_csv.dart` | core | `csvCell`/`toCsv` byte-compatible with the website's report CSVs, `ReportTable`, `combinedCsv`, `fileSlug`. |
 | `core/rf_thresholds.dart` | core | The website's noise-floor thresholds (-100 interference, -110 elevated, -120 baseline) and verdict text. |
 | `core/region_dataset_fetch.dart` | core | `fetchRegionDataset`: `<region host>/api/cmh/<name>` through the ETag client; `RegionFetch` (data, body, 404, error, offline as-of). |
@@ -696,9 +690,10 @@ definition. The website's cases are in `test/fixtures/path-model.fixture.json`: 
 | `core/personal_progress.dart` | core | `PersonalProgress.compute`: every drive on the phone rolled up: ISO weeks (Monday, phone local), new grid cells / repeaters per drive and week, records, noise floor per drive and by local hour, TX power per drive. |
 | `core/repeater_history.dart` | core | `RepeaterHistory.compute`: one repeater across local drives (prefix match both ways, ids the lookup gives another repeater excluded, shared short ids counted apart): hearings, direct, best SNR, first/last, farthest, grid cells, drives. |
 | `core/report_pdf.dart` | core | PDF document model (heading, text, facts, table, bars, line) and `renderReportPdf` on the `pdf` package: vector charts, Barlow embedded when given, missing glyphs as "?". |
-| `core/drive_report_pdf.dart` | core | `driveReportPdf`: the drive report as a `ReportDoc` (units, local time + zone). |
-| `core/drive_report_battery.dart` | core | The report's phone battery line (`batteryUseOf`, `batteryLine`, `loadDriveBatteryLine`) and the local mode-at-start file (`recordDrivePowerMode`). |
-| `core/drive_analysis.dart` | core | `DriveAnalysis`: the numbers of the new drive report (answers by ping type, signal bands, both ways, distance, speed, reply time, each repeater, longest gap), `hiddenPlaces` (what a shared report must not show) and `earlierReplyRate`. No screen uses it yet. Twin of `drive-analysis.ts` on the website. |
+| `core/drive_analysis.dart` | core | `DriveAnalysis`: what a drive's pings say about signal, replies, distance, speed and each repeater. Twin of the website's `drive-analysis.ts`. |
+| `core/report/*` | core | The drive report: `report_source` (phone and server), `report_model` (every figure), `report_words`, `report_charts` and `report_scenes` (shapes and maps), `report_picture`, `report_pdf_pages` + `report_pdf_writer`, `report_spreadsheet`, `report_choices`. |
+| `app/drive_report_loader.dart` | app | `loadDriveReport`: the drive from the phone, the server or both. |
+| `ui/report/drive_report_screen.dart`, `report_*.dart`, `drive_share.dart` | ui | The report, its pages, Customize and the Share sheet. `report_maps.dart` makes the live maps and the still ones. |
 | `core/region_report_pdf.dart` | core | `regionReportPdf`: the `region-report` body as a `ReportDoc` (UTC, every row, server status notes). |
 | `core/plan/plan_model.dart`, `plan_controller.dart`, `plan_codec.dart`, `plan_export.dart`, `plan_api.dart`, `plan_analysis.dart`, `link_model.dart`, `saved_plans.dart`, `plan_repository.dart`, `plan_store.dart` | core | The Planner's pure-Dart core (section 1.3). |
 | `core/plan_contract.dart`, `core/mqtt_contract.dart` | core | Planner wire types and MQTT slot / preset types (exported from `core/api.dart`). |
@@ -714,14 +709,10 @@ definition. The website's cases are in `test/fixtures/path-model.fixture.json`: 
 | `ui/charts/sparkline.dart` | ui | `Sparkline` (+ `SparkStyle.plain` / `.snr` / `.counts` presets of the former copies, optional fill and baseline) with a semantics summary; `sparkSummary`. |
 | `ui/charts/heard_strip.dart` | ui | `HeardStrip` (heard / not per ping, moved from the Drives list; re-exported by `sessions_screen.dart`), optional semantics label. |
 | `ui/charts/chart_scale.dart` | ui | `niceTicks`, `tickLabel`, dashed lines, canvas text. |
-| `ui/report/drive_report_screen.dart` | ui | Drive report screen and `loadDriveReport`; Export menu (text, CSV). |
-| `ui/report/drive_context_section.dart` | ui | Drive report "Phone and radio context" section (pressure, altitude, batteries charts; radio counters; empty state). |
-| `ui/report/drive_report_screen.dart` | ui | Drive report screen and `loadDriveReport`; Export menu (text, CSV, PDF). |
 | `ui/report/progress_screen.dart` | ui | "Your progress" screen (totals, weekly charts, records, your radio) and the Drives tab's `ProgressCard`. |
 | `ui/report/local_drives.dart` | ui | `loadLocalDrives`: every drive in the store with its pings (damaged ones skipped and counted). |
 | `ui/report/pdf_export.dart` | ui | Loads Barlow from the bundled fonts, renders a `ReportDoc` and shares the `.pdf` through `exportDir` / `shareFile`. |
 | `ui/your_drives_section.dart` | ui | Repeater "Your drives" section (repeater detail screen and drive repeater sheet): facts, cell map, drives list. |
-| `ui/report/drive_report_sections.dart` | ui | Drive report v2 sections: SNR, noise floor, RSSI, TX power, distance, speed, GPS. |
 | `ui/region/rf_panel.dart` | ui | Region RF tab. |
 | `ui/region/growth_panel.dart` | ui | Region Growth tab. |
 | `ui/region/region_dataset_view.dart` | ui | Shared shell of the RF/Growth tabs (states, status, offline label); `DatasetCard`, `FigureStrip`. |
