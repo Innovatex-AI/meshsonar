@@ -292,12 +292,12 @@ class NetworkSectionBody extends StatelessWidget {
 }
 
 /// The region's native panels at the top of Analytics (the Network Home section until build 72): Findings ("What
-/// changed", "What needs attention") and Region overview.
+/// changed", "Findings") and Region overview.
 List<AnalyticsNativeRow> regionAnalyticsRows(RegionIndexEntry r, {required String? timezone}) => [
       AnalyticsNativeRow(
         slug: analyticsFindingsSlug,
         label: 'Findings',
-        about: 'What changed and what needs attention in this region',
+        about: 'What changed in this region',
         builder: (_) => AnalyzePanel(key: const Key('network-findings'), baseUrl: r.url, regionSlug: r.slug, regionName: r.name, timezone: timezone),
       ),
       // The app's one Overview (Round 2 N-U10): the website's Overview row is gone and its link opens this.

@@ -1,5 +1,5 @@
 // The Analyze view of the Analyze tab (AN-1, app side of the website's /analysis?tab=analyze). Same four sections, same figures,
-// same states: findings (E9, plain language), network health (E6 + E8 events), traffic (E3) with the source chip, node-list check (E4).
+// same states: findings (E9, plain language), repeaters in this region (E6 + E8 events), traffic (E3) with the source chip, node-list check (E4).
 // Every section has its own honest state (docs/analyze-contract.md): loading, error (Try again), none ("Not available in {region}
 // yet"), stale (older than 36 h: a banner, the older figures dimmed below it) and ready ("Updated {time}"). Times are in the region's
 // own zone. The engine builds per region, so there is no union to show: the region switcher above picks the region (it lists every
@@ -94,7 +94,7 @@ class _AnalyzePanelState extends State<AnalyzePanel> {
           WhatChangedCard(key: ValueKey('what-changed-${widget.baseUrl}'), baseUrl: widget.baseUrl),
           _Section<InsightsRead>(
             id: 'an-findings',
-            title: 'What needs attention',
+            title: 'Findings',
             lead: 'Checked every night from this region\'s own numbers.',
             read: _insights,
             statuses: _statuses,
@@ -112,7 +112,7 @@ class _AnalyzePanelState extends State<AnalyzePanel> {
           ),
           _Section<RepeaterHealthRead>(
             id: 'an-health',
-            title: 'Network health',
+            title: 'Repeaters in this region',
             lead: 'Which repeaters are heard and which carry the traffic.',
             read: _health,
             statuses: _statuses,
@@ -597,18 +597,12 @@ class _FindingsBody extends StatelessWidget {
         key: const Key('findings-none-needed'),
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Nothing needs attention', style: t.textTheme.titleSmall),
+          Text('No findings', style: t.textTheme.titleSmall),
           const SizedBox(height: Gap.xs),
-          Text(d.status.reason ?? 'Nothing in this region\'s figures needs attention.', style: t.textTheme.bodySmall),
+          Text(d.status.reason ?? 'Last night\'s check found nothing out of the ordinary.', style: t.textTheme.bodySmall),
         ],
       );
     }
-    final m = MeshSonarColors.of(context);
-    Color tone(String s) => switch (s) {
-      'alert' => t.colorScheme.error,
-      'warn' => m.warning,
-      _ => t.colorScheme.outline,
-    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -622,7 +616,7 @@ class _FindingsBody extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(right: Gap.s, top: 2),
                   child: ExcludeSemantics(
-                    child: Icon(findingIcon(rows[i]), key: Key('finding-icon:${rows[i].code}'), size: 20, color: tone(rows[i].severity)),
+                    child: Icon(findingIcon(rows[i]), key: Key('finding-icon:${rows[i].code}'), size: 20, color: t.colorScheme.onSurfaceVariant),
                   ),
                 ),
                 Expanded(
@@ -640,30 +634,10 @@ class _FindingsBody extends StatelessWidget {
                           ],
                         ),
                       ),
-                      // The severity word sits under the text with the topic, so the finding itself has the full
-                      // width of a phone (it used to share the line with the chip and wrapped into a narrow column).
+                      // Its topic only: a count, a name and a time need no verdict beside them (Andy 12-26).
                       Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Row(children: [
-                          Container(
-                            margin: const EdgeInsets.only(right: Gap.s),
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: tone(rows[i].severity).withValues(alpha: .2),
-                              borderRadius: BorderRadius.circular(Corners.chip),
-                            ),
-                            child: Text(
-                              severityWord[rows[i].severity] ?? 'Note',
-                              style: t.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700),
-                            ),
-                          ),
-                          Flexible(
-                            child: Text(
-                              sectionWord[rows[i].section] ?? rows[i].section,
-                              style: t.textTheme.labelSmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
-                            ),
-                          ),
-                        ]),
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(sectionWord[rows[i].section] ?? rows[i].section, style: t.textTheme.labelSmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
                       ),
                       for (final k in rows[i].refs.take(5))
                         _RepeaterLink(

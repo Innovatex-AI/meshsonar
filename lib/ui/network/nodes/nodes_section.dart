@@ -395,7 +395,6 @@ class _NodeTile extends StatelessWidget {
       nodeRoleLabel(row.role),
       nodeStatusLabel(row.status, label: row.statusLabel),
       row.lastHeardAt == null ? 'never heard' : 'heard ${relativeTime(row.lastHeardAt)}',
-      if (row.usefulnessGrade != null) 'grade ${row.usefulnessGrade}',
     ]);
     final large = largeAccessibilityText(context); // the whole name, and the Short ID under it
     final relayed = row.relayed24h != null && row.relayed24h! > 0 ? 'relayed ${groupInt(row.relayed24h!)} in 24 h' : null;

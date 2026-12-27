@@ -128,9 +128,11 @@ void main() {
     expect(t.widget<Text>(find.byKey(const Key('my-repeaters-figure-quiet'))).data, '1');
     expect(t.widget<Text>(find.byKey(const Key('my-repeaters-head'))).data, '1 repeater not heard lately');
     expect(find.descendant(of: find.byKey(Key('my-repeater-status-$k3')), matching: find.text('Not heard lately')), findsOneWidget);
-    expect(find.textContaining('1,843 relayed in 24 h'), findsOneWidget);
-    expect(find.textContaining('heard 98% of the last 7 days'), findsOneWidget);
-    expect(find.textContaining('· room'), findsOneWidget);
+    Finder on(String k, String text) => find.descendant(of: find.byKey(Key('my-repeater-$k')), matching: find.text(text));
+    expect(on(k1, '1,843'), findsOneWidget, reason: 'passed on in 24 h, from the list itself when the facts did not load');
+    expect(on(k1, 'No reading'), findsOneWidget);
+    expect(on(k1, 'Not known yet'), findsOneWidget, reason: 'neighbors: unknown is never 0');
+    expect(find.text('Room server'), findsOneWidget);
     expect(find.byKey(const Key('my-repeaters-updated')), findsOneWidget);
     expect(watchCalls, isEmpty, reason: 'alerts are off: the list stays on the phone');
     expect(t.takeException(), isNull);

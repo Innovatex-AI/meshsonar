@@ -73,24 +73,16 @@ String distanceText(BuildContext context, double km) => AppScope.unitsOf(context
 /// "3.71 V".
 String voltsText(int mv) => '${(mv / 1000).toStringAsFixed(2)} V';
 
-/// "2 s ahead", "1 h 31 min behind".
-String skewText(double s) {
+/// "8 s fast", "14 min slow", "right on time".
+String clockText(double s) {
   final a = s.abs();
-  final side = s >= 0 ? 'ahead' : 'behind';
+  if (a < 1) return 'Right on time';
+  final side = s > 0 ? 'fast' : 'slow';
   if (a < 90) return '${a.round()} s $side';
   if (a < 5400) return '${(a / 60).round()} min $side';
-  if (a < 172800) return '${(a / 3600).floor()} h ${((a % 3600) / 60).round()} min $side';
+  if (a < 172800) return '${(a / 3600).floor()} h ${((a % 3600) / 60).floor()} min $side';
   return '${(a / 86400).round()} days $side';
 }
-
-String clockSeverityLabel(String s) => switch (s) {
-      'ok' => 'Right',
-      'warning' => 'A little off',
-      'critical' => 'Badly off',
-      'absurd' => 'Far off',
-      'no_clock' => 'Not set',
-      _ => s,
-    };
 
 /// A 0..1 share as "98%". A share is never over 100%: the server's 24 h figure counts the hour in progress as a 25th
 /// hour over a 24 hour base, so it can arrive as 1.04; that is every hour heard, shown as 100%.

@@ -215,16 +215,19 @@ class NodeActionBar extends StatelessWidget {
   final Future<void> Function()? onPing;
   final Set<NodeActionId> exclude;
 
+  /// The action drawn before the others (an owner's page leads with Administer).
+  final NodeActionId? first;
+
   /// Test seam: the env instead of the app state.
   final NodeActionEnv? env;
 
-  const NodeActionBar({super.key, required this.node, this.onOpenPage, this.onPing, this.exclude = const {}, this.env});
+  const NodeActionBar({super.key, required this.node, this.onOpenPage, this.onPing, this.exclude = const {}, this.first, this.env});
 
   @override
   Widget build(BuildContext context) {
     final e = env ?? NodeActionEnv.of(context, node, canOpenPage: onOpenPage != null, hostPing: onPing != null);
     final all = [for (final a in nodeActions(node, e)) if (!exclude.contains(a.id)) a];
-    final buttons = [for (final a in all) if (a.id != NodeActionId.claim) a];
+    final buttons = [for (final a in all) if (a.id == first) a, for (final a in all) if (a.id != NodeActionId.claim && a.id != first) a];
     final claim = all.any((a) => a.id == NodeActionId.claim);
     if (buttons.isEmpty && !claim) return const SizedBox.shrink();
     final t = Theme.of(context);

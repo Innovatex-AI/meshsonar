@@ -3,6 +3,15 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.28+167] — 2026-12-26 — Repeater pages show facts
+
+- A repeater's page opens with five facts: battery, last heard and by which observer, packets passed on in 24 hours, neighbors, and its share of the region's traffic. Below them:
+  neighbors on the map, the hours it was heard, its traffic hour by hour, what it carries, and its share by day. The rest is one closed row each.
+- My repeaters: each repeater shows battery, last heard, neighbors, packets passed on, share of the region and the last 7 days.
+- The check-up, its verdicts and its advice are gone, and so are the grades on the map card, the node list and the repeater's page. Findings, "What changed", Clocks, Help and
+  Method say counts, names and times.
+- A value nobody knows says so. It is never shown as 0.
+
 ## [1.0.27+166] — 2026-12-26 — Messages written on the radio come into view
 
 - Chat: with a chat open at its newest message, a message written on the radio itself landed half under the text box. It now comes into view like any other.

@@ -424,9 +424,8 @@ String rssiText(double? v) => v == null ? '—' : v.toStringAsFixed(0);
 
 // ---- findings
 const _severityRank = {'alert': 0, 'warn': 1, 'info': 2};
-const Map<String, String> severityWord = {'alert': 'Problem', 'warn': 'Watch', 'info': 'Note'};
 const Map<String, String> sectionWord = {
-  'network': 'Network health',
+  'network': 'Repeaters',
   'traffic': 'Traffic',
   'links': 'Links',
   'coverage': 'Coverage',
@@ -435,7 +434,7 @@ const Map<String, String> sectionWord = {
 
 /// Most severe first, the engine's own order inside a severity. The severity is always the one the server sent: no code
 /// implies one (app-next-pass-list item 4, server 0146: `repeaters_lost` can be info, `repeaters_new` is rarer), and an
-/// unknown severity sorts last and reads "Note".
+/// unknown severity sorts last. It orders the list and is not shown.
 List<Finding> sortFindings(List<Finding> rows) {
   final idx = <Finding, int>{for (var i = 0; i < rows.length; i++) rows[i]: i};
   final out = [...rows];

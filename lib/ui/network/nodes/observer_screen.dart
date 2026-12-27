@@ -109,7 +109,7 @@ class _NetworkObserverScreenState extends State<NetworkObserverScreen> with Keep
 String _uptime(int s) => s >= 86400 ? '${(s / 86400).toStringAsFixed(1)} days' : (s >= 3600 ? '${(s / 3600).round()} h' : '${(s / 60).round()} min');
 
 /// "2 s off": how far an observer's clock is from the server's (the server sends the size of the gap, not its side).
-String clockOffText(double s) => s.abs() < 1 ? 'Right' : '${skewText(s.abs()).replaceFirst(RegExp(r' (ahead|behind)$'), '')} off';
+String clockOffText(double s) => s.abs() < 1 ? 'Right' : '${clockText(s.abs()).replaceFirst(RegExp(r' fast$'), '')} off';
 
 class ObserverPageBody extends StatefulWidget {
   final ObserverPage page;

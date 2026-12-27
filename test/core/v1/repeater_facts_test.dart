@@ -1,0 +1,66 @@
+// The owner's facts of a repeater: read as sent, missing stays missing, gaps filled from the page's other answers only.
+import 'package:flutter_test/flutter_test.dart';
+import 'package:meshsonar/core/time_format.dart';
+import 'package:meshsonar/core/v1/insights_api.dart' show InsightsOverview;
+import 'package:meshsonar/core/v1/nodes_api.dart';
+
+Map<String, Object?> answer(Map<String, Object?> facts) =>
+    {'verdict': 'attention', 'headline': 'Weaker than most repeaters here', 'region': {'slug': 'cmh', 'name': 'Columbus, US'}, 'findings': [], 'facts': facts};
+
+void main() {
+  setUp(() => activeTimeZone = TimeZonePreference.utc);
+  tearDown(() => activeTimeZone = TimeZonePreference.phone);
+
+  test('every field as the server sends it', () {
+    final f = RepeaterFacts.fromJson(answer({
+      'lastHeardAt': '2026-12-26T22:40:00Z', 'lastHeardBy': 'EASTON', 'hoursHeard7d': 68, 'hoursKnown7d': 168, 'relayed24h': 400, 'relayed7d': 5764,
+      'neighbours': 20, 'neighboursNotSeen2d': 2, 'strongestNeighbour': {'name': 'SolarShed', 'snrDb': 5.5}, 'regionPackets24h': 6958, 'regionPackets7d': 39956,
+      'regionShare24h': 0.0575, 'regionShare7d': 0.144, 'regionRank': 10, 'regionRankOf': 100, 'days': [['2026-12-20', 957, 5774, 33500], ['2026-12-21', 1252, 0, 0], 'junk'],
+      'batteryMv': 3896, 'batteryAt': '2026-12-25T23:33:00Z', 'batteryOwn': false, 'batteryTempC': 7, 'regions': ['*'], 'sharedPrefix': {'bytes': 1, 'others': 0}, 'clockSkewS': 8,
+    }));
+    expect((f.lastHeardBy, f.hoursHeard7d, f.relayed24h, f.relayed7d, f.neighbours, f.neighboursNotSeen2d), ('EASTON', 68, 400, 5764, 20, 2));
+    expect((f.strongestName, f.strongestSnrDb, f.regionShare24h, f.regionRank, f.regionRankOf, f.regionSlug), ('SolarShed', 5.5, 0.0575, 10, 100, 'cmh'));
+    expect((f.batteryMv, f.batteryOwn, f.batteryTempC, f.clockSkewS), (3896, false, 7.0, 8.0));
+    expect(f.regions, ['*']);
+    expect(f.days, hasLength(2));
+    expect(f.days.first.share, closeTo(957 / 5774, 1e-9));
+    expect(f.days.first.timesHeard, closeTo(5.8, .01));
+    expect((f.days.last.share, f.days.last.timesHeard), (null, null), reason: 'no region packets that day: no share, never a division by 0');
+    expect(f.trafficShared, isFalse);
+  });
+
+  test('an answer of a server without facts, or junk, is all unknown', () {
+    for (final d in [answer({}), {'verdict': 'healthy'}, null, 'x', []]) {
+      final f = RepeaterFacts.fromJson(d);
+      expect((f.batteryMv, f.relayed24h, f.neighbours, f.regionShare24h, f.lastHeardAt), (null, null, null, null, null));
+      expect(f.days, isEmpty);
+    }
+  });
+
+  test('a shared 1-byte Short ID with nothing counted is "not counted", with a count it is shown', () {
+    RepeaterFacts f(int? n, int bytes, int others) => RepeaterFacts.fromJson(answer({'relayed24h': n, 'relayed7d': n, 'sharedPrefix': {'bytes': bytes, 'others': others}}));
+    expect(f(0, 1, 2).trafficShared, isTrue);
+    expect(f(null, 1, 2).trafficShared, isTrue);
+    expect(f(12, 1, 2).trafficShared, isFalse);
+    expect(f(0, 2, 2).trafficShared, isFalse);
+    expect(f(0, 1, 0).trafficShared, isFalse);
+  });
+
+  test('hours: seven calendar days, not covered is null, silent is 0', () {
+    final t0 = DateTime.utc(2026, 12, 20, 5);
+    final days = heardDays([(t0, 3, 1), (t0.add(const Duration(hours: 2)), 70, 60), (t0.add(const Duration(days: 1)), 1, null)]);
+    expect(days.map((d) => d.day.day), [20, 21]);
+    expect(days.first.hours.sublist(4, 9), [null, 3, 0, 70, 0]);
+    expect(days.last.hours[5], 1);
+    expect(days.last.hours[6], isNull);
+    expect(heardDays(const []), isEmpty);
+    expect(heardDays([for (var h = 0; h < 24 * 9; h++) (t0.add(Duration(hours: h)), 1, null)]), hasLength(7));
+  });
+
+  test('what it carries: its own adverts come off, a type the region did not hear is left out', () {
+    final a = NodeActivity(types: const {'REQ': 27, 'ADVERT': 20, 'TXT_MSG': 5}, timeline: [(DateTime.utc(2026), 52, 48)]);
+    final o = InsightsOverview(typeMix: const [('REQ', 100, null), ('ADVERT', 100, null), ('GRP_TXT', 10, null)]);
+    expect(carriedShares(a, o), [('Requests', .27), ('Channel messages', 0.0), ('Adverts', .16)]);
+    expect(carriedShares(NodeActivity(types: const {'REQ': 1}, timeline: [(DateTime.utc(2026), 1, null)]), o), isEmpty, reason: 'relays not known');
+  });
+}

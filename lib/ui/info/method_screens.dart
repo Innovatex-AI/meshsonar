@@ -54,8 +54,8 @@ List<_Section> _howSectionsFor(Units u) => <_Section>[
     ],
   ], fold: true),
   _Section('Check your repeaters', [
-    'Tools › My repeaters gives each repeater a check-up: Healthy, Needs a look, Down or Not known yet, with one line on why and what to do about the worst problem. '
-        'The website and the V4 show the same check-up in the same words.',
+    'Tools › My repeaters shows, for each one, its battery, when it was last heard and by which observer, its neighbors, how many packets it passed on '
+        'and its share of the region\'s traffic. Its page adds the hours it was heard, its traffic hour by hour and what it carries.',
     'Tools › Network explorer › Analytics › My messages answers "Did my message get out?" for the channel messages you sent.',
   ], fold: true),
   _Section('Plan', [
@@ -70,7 +70,7 @@ List<_Section> _howSectionsFor(Units u) => <_Section>[
   ], fold: true),
   _Section('Go deeper', [
     <String>[
-      'Method (Settings › Help & about › Help › Method): every threshold behind the map, the check-up and the forecasts.',
+      'Method (Settings › Help & about › Help › Method): every threshold behind the map, the repeater figures and the forecasts.',
       'meshsonar.com/method: the airtime limit and the formula.',
     ],
   ], fold: true),
@@ -100,13 +100,14 @@ List<_Section> _methodSectionsFor(Units u) => <_Section>[
     'Between driven hexagons the map can show an estimate from the measured hexagons within ${u.distance(1000)}, at least two of them, nearer ones counting more. It is drawn '
         'hatched and fades with distance. It is a guess from real drives, never a measurement: drive there to replace it.',
   ], fold: true),
-  _Section('Repeater check-up', [
-    'Seven days of packets, one verdict: Down when a finding is bad, Needs a look when one is worth fixing, Healthy otherwise, Not known yet when nobody heard it or its whole region sends no data.',
+  _Section('Repeater figures', [
+    'Counts are the packets our observers heard. Fewer observers listening means lower counts.',
     <String>[
-      'Down: not heard for longer than the offline limit (48 hours for a repeater unless the region sets another).',
-      'Quieter than usual: silent for 1.5 times its longest gap of the week, and at least 3 hours.',
-      'Not relaying, weak signal (below 0 dB and 5 dB under the region\'s typical repeater), weak links (all below -7 dB), often missing (heard in under 50% of hours).',
-      'A 1-byte ID shared with another repeater, a clock off by an hour or more.',
+      'Battery: the last voltage the repeater reported, or one read over the radio.',
+      'Last heard: the newest packet from it or through it, and the observer that heard it. Active: heard in the last 48 hours. Quiet: up to 14 days ago. Not heard lately: longer.',
+      'Passed on: packets whose path holds its Short ID. A 1-byte Short ID that another repeater nearby also uses is not counted.',
+      'Neighbors: the repeaters it heard directly, or that heard it directly, in the last 7 days.',
+      'Share of region traffic: the packets it passed on, out of all packets heard in the region in the same time.',
     ],
   ], fold: true),
   _Section('Did my message get out?', [
@@ -272,7 +273,7 @@ class MethodScreen extends StatelessWidget {
   Widget build(BuildContext context) => _InfoPage(
         title: 'Method',
         keyPrefix: 'method',
-        lead: 'The rules behind the map, the check-up and the forecasts, with their numbers. Tap a heading to read it.',
+        lead: 'The rules behind the map, the repeater figures and the forecasts, with their numbers. Tap a heading to read it.',
         sections: _methodSectionsFor(AppScope.unitsOf(context)),
       );
 }

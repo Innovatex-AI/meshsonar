@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/core/wardrive_api.dart';
 import 'package:meshsonar/ui/repeater_regions_line.dart';
-import 'package:meshsonar/ui/theme.dart';
 
 final key = 'ab' * 32;
 final now = DateTime.utc(2026, 12, 20, 12);
@@ -31,13 +30,10 @@ void main() {
     expect(text(tester, 'repeater-regions-note'), 'checked 3 h ago');
   });
 
-  testWidgets('only "*": No region set in the warning colour, with how owners add one', (tester) async {
+  testWidgets('only "*": says so in plain words, no colour and no instruction', (tester) async {
     await pumpLine(tester, (_) async => RepeaterRegions.tryParse({'key': key, 'regions': ['*'], 'regionsAt': '2026-12-20T11:00:00Z', 'regionsOk': true, 'noRegion': true})!);
-    expect(text(tester, 'repeater-regions-value'), 'No region set');
-    final ctx = tester.element(find.byKey(const Key('repeater-regions-value')));
-    expect(tester.widget<Text>(find.byKey(const Key('repeater-regions-value'))).style?.color, MeshSonarColors.of(ctx).warning);
-    expect(text(tester, 'repeater-regions-note'),
-        'It is not set to any region. Its owner can add one with "region put <name>", then "region save" (firmware 1.10 or newer).');
+    expect(text(tester, 'repeater-regions-value'), 'None set, it answers only to *');
+    expect(find.byKey(const Key('repeater-regions-note')), findsNothing);
   });
 
   testWidgets('never asked or no answer: Not checked yet', (tester) async {

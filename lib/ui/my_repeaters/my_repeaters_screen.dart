@@ -1,6 +1,6 @@
 // My repeaters (app 1.0, build 100): the repeaters and rooms the person claimed or starred, wherever they are, with one status
-// word each (Active, Quiet, Not heard lately), the figures an owner checks (last heard, relays, uptime, signal, listening stations), the
-// status checks through the person's own radio (lib/app/repeater_checks.dart) and the alert switch. A tap opens the repeater's page (health, neighbours, traffic, reach, battery, clock, and "With your radio" to log in).
+// word each (Active, Quiet, Not heard lately), the owner's facts (battery, last heard, neighbors, passed on, share of the region, the last 7 days;
+// core/v1/repeater_facts.dart, no verdict and no advice), the status checks through the person's own radio (lib/app/repeater_checks.dart) and the alert switch. A tap opens the repeater's page.
 //
 // Data: `GET /v1/insights/repeaters?keys=` on the hub (every region, one call). The list of keys is sent to the server only for
 // that read and, with alerts on, to the repeater watch (lib/app/my_repeater_alerts.dart).
@@ -19,7 +19,7 @@ import '../../core/repeater_watch_api.dart';
 import '../../core/time_format.dart';
 import '../../core/units.dart' show Units;
 import '../../core/v1/insights_api.dart';
-import '../../core/v1/nodes_api.dart' show NodeCheckup, nodesApiFactory;
+import '../../core/v1/nodes_api.dart' show RepeaterFacts, nodesApiFactory;
 import '../app.dart';
 import '../claims/claim_repeater_screen.dart';
 import '../claims/my_radios_screen.dart' show removeRadio;
@@ -30,11 +30,10 @@ import '../network/network_context.dart';
 import '../network/nodes/node_routes.dart';
 import '../network/keep_loaded.dart' show refreshFailedText;
 import '../network/nodes/node_ui.dart' show UpdatedLine, readableName;
-import '../network/packets/packet_ui.dart' show dotJoin, snrText;
 import '../region/region_common.dart' show groupInt;
 import '../repeaters/own_map.dart';
 import 'my_repeaters_common.dart';
-import '../network/nodes/checkup_card.dart' show checkupColour;
+import '../network/nodes/repeater_facts_view.dart' show DayBars, neighbourCounts, rankText, sharePercent;
 
 class MyRepeatersScreen extends StatefulWidget {
   /// Test seam for "heard 4 min ago".
@@ -54,9 +53,9 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
   _Load _state = _Load.loading;
   List<RepeaterInsight> _rows = const [];
 
-  /// Dec 11 2026: each repeater's check-up (`GET /v1/nodes/{key}/checkup`), read after the rows, at most [_checkupMax].
-  Map<String, NodeCheckup> _checkups = const {};
-  static const _checkupMax = 20;
+  /// Each repeater's facts (`GET /v1/nodes/{key}/checkup`), read after the rows, at most [_factsMax].
+  Map<String, RepeaterFacts> _facts = const {};
+  static const _factsMax = 20;
   Set<String> _asked = const {};
   DateTime? _loadedAt;
   int _gen = 0;
@@ -111,7 +110,7 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
         _state = _Load.ready;
       });
       unawaited(_alerts?.setList([for (final r in _rows) (key: r.key, label: _labelOf(r))]));
-      unawaited(_loadCheckups(g));
+      unawaited(_loadFacts(g));
     } on V1NotLive {
       if (mounted && g == _gen) setState(() => _state = _Load.failed);
     } on V1Error catch (e) {
@@ -129,16 +128,16 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
     }
   }
 
-  /// The check-ups of the listed repeaters, in parallel; one that fails is simply not shown.
-  Future<void> _loadCheckups(int g) async {
+  /// The facts of the listed repeaters, in parallel; one that fails keeps what the list itself says.
+  Future<void> _loadFacts(int g) async {
     final api = nodesApiFactory(hubUrlOf(context));
     try {
       final got = await Future.wait([
-        for (final r in _rows.take(_checkupMax))
-          api.v1.get('nodes/${r.key}/checkup', NodeCheckup.fromJson).then((e) => MapEntry(r.key, e.data)).catchError((_) => MapEntry(r.key, const NodeCheckup(verdict: 'unknown', headline: ''))),
+        for (final r in _rows.take(_factsMax))
+          api.v1.get('nodes/${r.key}/checkup', RepeaterFacts.fromJson).then<MapEntry<String, RepeaterFacts>?>((e) => MapEntry(r.key, e.data)).catchError((_) => null),
       ]);
       if (!mounted || g != _gen) return;
-      setState(() => _checkups = {for (final e in got) if (!e.value.isEmpty) e.key: e.value});
+      setState(() => _facts = {..._facts, for (final e in got) if (e != null) e.key: e.value});
     } finally {
       api.close();
     }
@@ -241,8 +240,6 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
               ),
             )
           else ...[
-            Text('Worst first. Tap one for its page.', style: muted),
-            const SizedBox(height: Gap.xs),
             for (final r in rows)
               MyRepeaterTile(
                 row: r,
@@ -251,7 +248,7 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
                 muted: a?.isMuted(r.key) ?? false,
                 alertsOn: a?.enabled ?? false,
                 clock: widget.clock,
-                checkup: _checkups[r.key],
+                facts: _facts[r.key],
                 check: _checks?.owned().contains(r.key) == true ? _checks!.lastOf(r.key) : null,
                 checkGaveUp: _checks?.gaveUp(r.key) ?? false,
                 onTap: () => openNetworkNode(context, baseUrl: hubUrlOf(context), regionSlug: favouriteRegionOf(context, r.key) ?? 'hub', nodeKey: r.key, name: _nameOf(r.key)),
@@ -382,7 +379,7 @@ class _Figure extends StatelessWidget {
   }
 }
 
-/// One repeater row: the status word, the name, when it was last heard, and its figures.
+/// One repeater: its name and status word, six facts, then the last check over the person's own radio and its alert.
 class MyRepeaterTile extends StatelessWidget {
   final RepeaterInsight row;
   final String name;
@@ -392,8 +389,8 @@ class MyRepeaterTile extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onRemove;
 
-  /// The check-up; its headline shows under the figures when it needs a look or is down.
-  final NodeCheckup? checkup;
+  /// Null until they are read, or when they could not be.
+  final RepeaterFacts? facts;
 
   /// The last status check over the person's own radio.
   final RepeaterCheck? check;
@@ -408,32 +405,40 @@ class MyRepeaterTile extends StatelessWidget {
     this.muted = false,
     this.alertsOn = false,
     this.clock = DateTime.now,
-    this.checkup,
+    this.facts,
     this.check,
     this.checkGaveUp = false,
   });
 
+  /// (label, value, line under it) of the five figures; an empty value is not known.
+  List<(String, String, String)> _figures(BuildContext context) {
+    final f = facts ?? const RepeaterFacts(), r = row, now = clock(), ck = check;
+    String ago(DateTime? at) => at == null ? '' : relativeTime(at, now: now);
+    // The person's own radio wins when it is the newer reading.
+    final own = ck?.volts != null && (f.batteryAt == null || !f.batteryAt!.isAfter(ck!.at.add(const Duration(minutes: 1))));
+    final volts = own ? ck!.volts : (f.batteryMv == null ? null : f.batteryMv! / 1000);
+    final factsNewer = f.lastHeardAt != null && (r.lastHeardAt == null || !f.lastHeardAt!.isBefore(r.lastHeardAt!));
+    final heard = factsNewer ? f.lastHeardAt : r.lastHeardAt;
+    final (seen, unseen) = neighbourCounts(f);
+    final p24 = f.relayed24h ?? r.relays24h, p7 = f.relayed7d ?? r.relays7d;
+    return [
+      ('Battery', volts == null ? '' : '${volts.toStringAsFixed(2)} V', volts == null ? 'No reading' : ago(own ? ck!.at : f.batteryAt)),
+      ('Last heard', ago(heard), heard == null ? 'Not heard yet' : f.hoursHeard7d == null || (f.hoursKnown7d ?? 0) == 0 ? '' : '${groupInt(f.hoursHeard7d!)} of ${groupInt(f.hoursKnown7d!)} hours'),
+      ('Neighbors', seen == null ? '' : groupInt(seen), seen == null ? 'Not known yet' : f.neighbours == 0 ? 'None seen in 7 days' : unseen == null ? '' : unseen == 0 ? 'All seen in 2 days' : '${groupInt(unseen)} not seen in 2 days'),
+      if (f.trafficShared)
+        ('Passed on, 24 h', '', 'Not counted, its Short ID is shared')
+      else
+        ('Passed on, 24 h', p24 == null ? '' : groupInt(p24), p24 == null ? 'Not known' : p7 == null ? '' : '${groupInt(p7)} in 7 days'),
+      ('Share of region', f.regionShare24h == null ? '' : '${sharePercent(f.regionShare24h!)}%', f.regionShare24h == null ? 'Not known' : rankText(f)),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    // "Down: Not heard for 3 days" is left out: the pill and the first line say it, with the exact age.
-    final cu = checkup != null && (checkup!.verdict == 'attention' || checkup!.verdict == 'down') && !checkup!.headline.startsWith('Not heard') ? checkup : null;
     final mutedText = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
-    final r = row;
-    final s = ownerStatusOf(r, clock());
-    final ck = check;
-    // The check line carries the battery when it is the newer reading.
-    final checkHasBattery = ck?.volts != null && (checkup?.batteryAt == null || !checkup!.batteryAt!.isAfter(ck!.at.add(const Duration(minutes: 1))));
-    // Said with "observers": the person's own radio keeps its own time for the same repeater (Contacts), and the two differ.
-    final heard = r.lastHeardAt == null ? 'Never heard by an observer' : 'Observers heard it ${relativeTime(r.lastHeardAt, now: clock())}';
-    final figures = dotJoin([
-      // 0 is what the observers see on message routes, not what the repeater did: it can send thousands of packets a day unseen.
-      if (r.relays24h != null && r.relays24h! > 0) '${groupInt(r.relays24h!)} relayed in 24 h',
-      if (uptimePercent(r.uptime7d) != null) 'heard ${uptimePercent(r.uptime7d)}% of the last 7 days',
-      if (r.observers7d != null && r.observers7d! > 0) 'heard by ${r.observers7d} ${r.observers7d == 1 ? 'observer' : 'observers'}',
-      if (r.snrMean7d != null) 'signal ${snrText(r.snrMean7d)}',
-      if (checkup?.batteryText != null && !checkHasBattery) 'battery ${checkup!.batteryText}${checkup!.batteryAt == null ? '' : ' ${relativeTime(checkup!.batteryAt, now: clock())}'}',
-    ]);
+    final r = row, ck = check, large = largeAccessibilityText(context);
+    final days = [for (final d in facts?.days ?? const []) d.relayed as int];
     final alertLine = !alertsOn
         ? null
         : muted
@@ -441,62 +446,106 @@ class MyRepeaterTile extends StatelessWidget {
             : watch?.quietAfterMin != null
                 ? 'Alert after ${quietWords(watch!.quietAfterMin!)} of silence'
                 : null;
-    final tile = AppListTile(
-      key: Key('my-repeater-${r.key}'),
-      contentPadding: EdgeInsets.zero,
-      minTileHeight: 72,
-      title: Row(children: [
-        Flexible(child: Text(readableName(name), maxLines: 1, overflow: TextOverflow.ellipsis, style: t.textTheme.titleMedium)),
-        const SizedBox(width: Gap.s),
-        OwnerStatusPill(status: s, key: Key('my-repeater-status-${r.key}')),
-      ]),
-      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        Text(r.role == 'room' ? '$heard · room' : heard, style: mutedText),
-        if (figures.isNotEmpty) Text(figures, style: mutedText),
-        if (ck != null) Text(checkLine(ck, clock(), units: AppScope.unitsOf(context), gaveUp: checkGaveUp), key: Key('my-repeater-check-${r.key}'), style: mutedText),
-        if (cu != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Row(key: Key('my-repeater-checkup-${r.key}'), children: [
-              Icon(cu.verdict == 'down' ? Icons.cancel_outlined : Icons.warning_amber_rounded, size: 14, color: checkupColour(context, cu.verdict)),
-              const SizedBox(width: 4),
-              Flexible(child: Text('${cu.word}: ${cu.headline}', maxLines: 2, overflow: TextOverflow.ellipsis, style: t.textTheme.bodySmall)),
-            ]),
-          ),
-        if (alertLine != null)
-          Row(children: [
-            Icon(muted ? Icons.notifications_off_outlined : Icons.notifications_active_outlined, size: 14, color: t.colorScheme.onSurfaceVariant),
-            const SizedBox(width: 4),
-            Flexible(child: Text(alertLine, style: mutedText)),
+    final cells = [
+      for (final (label, value, sub) in _figures(context))
+        MergeSemantics(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label, style: mutedText),
+            if (value.isNotEmpty) Text(value, style: numberStyle(context, size: 17)),
+            if (sub.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub, maxLines: large ? null : 2, overflow: large ? null : TextOverflow.ellipsis, style: mutedText)),
           ]),
-      ]),
-      trailing: onRemove == null
-          ? const Icon(Icons.chevron_right)
-          : IconButton(
-              key: Key('my-repeater-remove-${r.key}'),
-              tooltip: 'Remove ${readableName(name)}',
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              icon: AppSymbolIcon(AppSymbols.trash, size: 20, color: t.colorScheme.onSurfaceVariant),
-              onPressed: onRemove,
+        ),
+      if (days.length > 1)
+        Semantics(
+          label: 'Passed on in the last ${days.length} days: ${days.map(groupInt).join(', ')}',
+          excludeSemantics: true,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Last ${days.length} days', style: mutedText),
+            const SizedBox(height: Gap.xs),
+            DayBars(days, height: 30),
+          ]),
+        ),
+    ];
+    Widget line(int from) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (var i = from; i < from + 3; i++) ...[
+            if (i > from) const SizedBox(width: Gap.s),
+            Expanded(child: i < cells.length ? cells[i] : const SizedBox.shrink()),
+          ],
+        ]);
+    final pill = OwnerStatusPill(status: ownerStatusOf(r, clock()), key: Key('my-repeater-status-${r.key}'));
+    final title = Text(readableName(name), maxLines: large ? 3 : 2, overflow: TextOverflow.ellipsis, style: t.textTheme.titleMedium);
+    final tile = Material(
+      key: Key('my-repeater-${r.key}'),
+      color: t.colorScheme.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Corners.card), side: BorderSide(color: t.colorScheme.outlineVariant)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(Gap.m, Gap.xs, Gap.xs, Gap.m),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: title),
+              if (!large) ...[const SizedBox(width: Gap.s), pill],
+              if (onRemove == null)
+                SizedBox(width: 40, height: 48, child: Icon(Icons.chevron_right, color: t.colorScheme.onSurfaceVariant))
+              else
+                IconButton(
+                  key: Key('my-repeater-remove-${r.key}'),
+                  tooltip: 'Remove ${readableName(name)}',
+                  constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                  icon: AppSymbolIcon(AppSymbols.trash, size: 20, color: t.colorScheme.onSurfaceVariant),
+                  onPressed: onRemove,
+                ),
+            ]),
+            Padding(
+              padding: const EdgeInsets.only(right: Gap.s),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                if (large) Padding(padding: const EdgeInsets.only(bottom: Gap.s), child: pill),
+                if (r.role == 'room') Padding(padding: const EdgeInsets.only(bottom: Gap.xs), child: Text('Room server', style: mutedText)),
+                if (large)
+                  for (final c in cells) Padding(padding: const EdgeInsets.only(bottom: Gap.s), child: SizedBox(width: double.infinity, child: c))
+                else ...[line(0), const SizedBox(height: Gap.m), line(3)],
+                if (ck != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: Gap.s),
+                    child: Text(checkLine(ck, clock(), units: AppScope.unitsOf(context), gaveUp: checkGaveUp), key: Key('my-repeater-check-${r.key}'), style: mutedText),
+                  ),
+                if (alertLine != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: Gap.xs),
+                    child: Row(children: [
+                      Icon(muted ? Icons.notifications_off_outlined : Icons.notifications_active_outlined, size: 14, color: t.colorScheme.onSurfaceVariant),
+                      const SizedBox(width: 4),
+                      Flexible(child: Text(alertLine, style: mutedText)),
+                    ]),
+                  ),
+              ]),
             ),
-      onTap: onTap,
-    );
-    if (onRemove == null) return tile;
-    return Dismissible(
-      key: ValueKey('my-repeater-swipe-${r.key}'),
-      direction: DismissDirection.endToStart,
-      // The row leaves with the list, once it is really removed.
-      confirmDismiss: (_) async {
-        onRemove!();
-        return false;
-      },
-      background: Container(
-        color: t.colorScheme.errorContainer,
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: Gap.l),
-        child: Text('Remove', style: TextStyle(color: t.colorScheme.onErrorContainer, fontWeight: FontWeight.w700)),
+          ]),
+        ),
       ),
-      child: tile,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Gap.s),
+      child: onRemove == null
+          ? tile
+          : Dismissible(
+              key: ValueKey('my-repeater-swipe-${r.key}'),
+              direction: DismissDirection.endToStart,
+              // The card leaves with the list, once it is really removed.
+              confirmDismiss: (_) async {
+                onRemove!();
+                return false;
+              },
+              background: Container(
+                color: t.colorScheme.errorContainer,
+                alignment: Alignment.centerRight,
+                padding: const EdgeInsets.only(right: Gap.l),
+                child: Text('Remove', style: TextStyle(color: t.colorScheme.onErrorContainer, fontWeight: FontWeight.w700)),
+              ),
+              child: tile,
+            ),
     );
   }
 }

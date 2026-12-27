@@ -1,7 +1,9 @@
 // A node's page in the Network tab (AZ-3.4). Website twin: `/nodes/:key`.
 //
-// Sections, each shown only when the API supplied it (absent = hidden, never an empty box): identity and position,
-// node actions, health, activity (packets per hour, packet types), SNR trend, heard by, neighbours (with the reach
+// A repeater or room server (Andy 12-26): five facts first (repeater_facts_view.dart), actions, neighbors on the map, when it was heard,
+// traffic, what it carries, share by day, then one closed row each for the rest. No verdict, no grade, no advice.
+// Any other node, each section shown only when the API supplied it (absent = hidden, never an empty box): identity and position,
+// node actions, when it is heard, activity (packets per hour, packet types), SNR trend, heard by, neighbours (with the reach
 // answer's both ways / one way: one list, on one map), paths through, your drives and drive reach (when it has a position), clock, battery, radio, hash size, recent adverts. The
 // app bar has the favourite star and Share (the region-host web link); the bell was removed in build 77 (it saved a
 // watch that never alerted).
@@ -25,9 +27,10 @@ import '../../map/still/place_map.dart';
 import '../../map/still/still_nodes.dart' show stillRepeatersOf;
 import '../../my_repeaters/my_repeaters_common.dart' show hubUrlOf;
 import '../../my_repeaters/owner_card.dart';
-import '../../nodes/node_actions.dart' show NodeActionBar;
+import '../../nodes/node_actions.dart' show NodeActionBar, NodeActionId;
 import '../../nodes/node_ref.dart';
 import '../../repeaters/network_maps.dart' show RepeaterMaps;
+import '../../repeaters/paths_map.dart' show pathsThroughCount;
 import '../../../core/repeater_detail_api.dart' show DailySnr;
 import '../../../core/region_overview_api.dart' show RegionDataState;
 import '../../app.dart' show AppScope;
@@ -40,6 +43,7 @@ import '../../tools/telemetry_screen.dart';
 import '../../tools/tools_host.dart';
 import '../../your_drives_section.dart';
 import '../../theme.dart';
+import '../analytics/site_links.dart' show regionSlugOfBase;
 import '../network_context.dart';
 import '../network_share.dart';
 import '../packets/packet_detail_screen.dart' show NetworkPacketScreen;
@@ -50,7 +54,7 @@ import '../tools/prefix_tool_screen.dart';
 import 'node_links.dart';
 import 'node_routes.dart';
 import 'node_ui.dart';
-import 'checkup_card.dart';
+import 'repeater_facts_view.dart';
 import '../../design/adaptive_tiles.dart';
 import '../../design/app_surfaces.dart' show PageColumn;
 
@@ -168,54 +172,15 @@ class NodePageBody extends StatelessWidget {
     );
     final relay = d.role == 'repeater' || d.role == 'room';
     final links = nodeLinks(context, page, regionSlug: regionSlug);
+    final body = relay ? _relay(context, d, ref, links) : _other(context, d, ref, links, hidden);
     return ListView(
       key: const Key('node-page'),
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.xl),
       children: [
         if (page.offlineAsOf != null) RegionOfflineAsOf(asOf: page.offlineAsOf!),
-        // First: what it is, whether it is alive, where it is, and what you can do with it.
-        _identity(context, d, hidden),
-        // A repeater or room: the maps of its neighbors and of the paths through it, first. Anything else with a public position
-        // gets the one-place map (MAP slice 5, page `node`, when the definition presets one).
-        if (relay)
-          RepeaterMaps(page: page, baseUrl: baseUrl, regionSlug: regionSlug, tiles: mapTiles ? null : false)
-        else if (MapPreview.presetOf('node') != null && !hidden && d.position != null)
-          Padding(
-            key: const Key('node-map'),
-            padding: const EdgeInsets.only(top: Gap.s),
-            child: StillPlaceMap(page: 'node', role: d.role, name: d.label, lat: d.position!.lat, lon: d.position!.lon, tiles: mapTiles ? null : false, nodeKey: d.key, repeaters: stillRepeatersOf(context, regionSlug: regionSlug)),
-          ),
-        // Dec 11 2026: the check-up (verdict, findings, what to do), the same answer as the website.
-        if (relay && page.checkup != null) CheckupCard(page.checkup!),
-        const SizedBox(height: Gap.s),
-        NodeActionBar(node: ref),
-        // App 1.0: the owner's block (alert for this one, manage over the radio) on a repeater they claimed or starred.
-        MyRepeaterOwnerCard(nodeKey: d.key, name: d.label, role: d.role),
-        NodeKeyRow(d.key),
-        // The region scopes it carries, from the anonymous regions request drivers' apps send (server answer, no airtime here).
-        if (d.role == 'repeater' && d.key.length == 64) RepeaterRegionsLine(repeaterKey: d.key),
-        if (d.health != null) _health(context, d),
-        // Then the rest, one closed row each (a tap opens it): the page is a few screens, not twenty.
-        if (page.activity != null) ..._activity(context, page.activity!),
-        if (page.heardBy != null && page.heardBy!.isNotEmpty) _heardBy(context, page),
-        if (links.isNotEmpty || (page.reach?.directObservers.isNotEmpty ?? false)) _neighbours(context, links),
-        if (d.batteryMv != null || !(page.battery?.isEmpty ?? true))
-          _battery(context, d, page.battery)
-        else if (page.battery != null && (d.role == 'repeater' || d.role == 'room'))
-          NodeSection(id: 'battery', title: 'Battery', collapsible: true, summary: 'No reading yet', children: [
-            Text(
-              AppScope.maybeOf(context)?.claims.active.any((c) => c.pubkey.toLowerCase() == d.key.toLowerCase()) ?? false
-                  ? 'Read it in My repeaters, with Check all.'
-                  : 'Its owner can read it in My repeaters, with Check all.',
-              key: const Key('node-battery-none'),
-            ),
-          ]),
-        if (page.clock != null || (d.clockSeverity != null && d.clockSeverity != 'no_clock')) _clock(context, d, page.clock),
-        if (d.radio != null) _radio(context, d.radio!),
-        if (d.recentAdverts.isNotEmpty) _adverts(context, d),
-        _about(context, d),
-        if (d.role == 'repeater' || d.role == 'room') _WithYourRadio(node: ref),
+        _identity(context, d, hidden, relay: relay),
+        ...body,
         // What this phone's own drives know about the node (they need its position, and show nothing without drives).
         if (!hidden && d.position != null) ...[
           Padding(
@@ -241,20 +206,78 @@ class NodePageBody extends StatelessWidget {
     );
   }
 
-  Widget _identity(BuildContext context, NodeDetail d, bool hidden) {
+  /// A repeater or room server (Andy 12-26): the owner's five facts first, then the figures behind them, then one closed row each for the rest.
+  List<Widget> _relay(BuildContext context, NodeDetail d, NodeRef ref, List<NodeLink> links) {
+    final f = (page.facts ?? const RepeaterFacts()).withPage(page);
+    final line = page.activity?.timeline ?? const <(DateTime, int, int?)>[];
+    final relays = line.any((r) => r.$3 != null);
+    final regionBase = _regionBase(f);
+    final paths = pathsThroughCount(page.paths ?? const <NodePathRow>[], d.key, matchedPaths: page.matchedPaths);
+    return [
+      RepeaterFactTiles(
+        facts: f,
+        units: AppScope.unitsOf(context),
+        mine: AppScope.maybeOf(context)?.claims.active.any((c) => c.pubkey.toLowerCase() == d.key.toLowerCase()) ?? false,
+        batterySeries: page.battery?.series ?? const [],
+        days: f.days.isNotEmpty ? [for (final x in f.days) x.relayed] : const [],
+      ),
+      NodeActionBar(node: ref, first: NodeActionId.admin),
+      // App 1.0: the owner's block (alert for this one) on a repeater they claimed or starred.
+      MyRepeaterOwnerCard(nodeKey: d.key, name: d.label, role: d.role),
+      RepeaterMaps(page: page, baseUrl: baseUrl, regionSlug: regionSlug, tiles: mapTiles ? null : false, showPaths: false),
+      if (line.isNotEmpty) HeardHours(line),
+      if (relays && !f.trafficShared) ...[
+        TrafficBars(line),
+        if (regionBase != null) CarriesSection(activity: page.activity!, baseUrl: regionBase),
+        ShareByDay(f),
+      ],
+      const SizedBox(height: Gap.s),
+      if (d.batteryMv != null || !(page.battery?.isEmpty ?? true)) _battery(context, d, page.battery, f),
+      if (links.isNotEmpty || (page.reach?.directObservers.isNotEmpty ?? false)) _neighbours(context, links),
+      if (page.heardBy != null && page.heardBy!.isNotEmpty) _heardBy(context, page),
+      if (page.paths != null)
+        NodeSection(id: 'paths', title: paths == 0 ? 'Paths through' : 'Paths through (${groupInt(paths)})', collapsible: true, summary: 'The ways packets took through it, on a map', children: [
+        RepeaterMaps(page: page, baseUrl: baseUrl, regionSlug: regionSlug, tiles: mapTiles ? null : false, showNeighbours: false, pathsTitle: false),
+      ]),
+      if (page.activity != null) ..._activity(context, page.activity!, timeline: !relays),
+      if (d.recentAdverts.isNotEmpty) _adverts(context, d),
+      _about(context, d, facts: f),
+      _WithYourRadio(node: ref),
+    ];
+  }
+
+  /// The host that answers for the region the repeater is in; null when nothing says which.
+  String? _regionBase(RepeaterFacts f) {
+    final slug = f.regionSlug;
+    if (slug == null) return regionSlug == 'hub' ? null : baseUrl;
+    return slug == regionSlugOfBase(baseUrl) ? baseUrl : 'https://$slug.$networkApexHost';
+  }
+
+  /// A companion, a sensor, or a node whose role is not known.
+  List<Widget> _other(BuildContext context, NodeDetail d, NodeRef ref, List<NodeLink> links, bool hidden) => [
+        if (MapPreview.presetOf('node') != null && !hidden && d.position != null)
+          Padding(
+            key: const Key('node-map'),
+            padding: const EdgeInsets.only(top: Gap.s),
+            child: StillPlaceMap(page: 'node', role: d.role, name: d.label, lat: d.position!.lat, lon: d.position!.lon, tiles: mapTiles ? null : false, nodeKey: d.key, repeaters: stillRepeatersOf(context, regionSlug: regionSlug)),
+          ),
+        const SizedBox(height: Gap.s),
+        NodeActionBar(node: ref),
+        NodeKeyRow(d.key),
+        if (d.health != null) _heard(context, d),
+        if (page.activity != null) ..._activity(context, page.activity!),
+        if (page.heardBy != null && page.heardBy!.isNotEmpty) _heardBy(context, page),
+        if (links.isNotEmpty || (page.reach?.directObservers.isNotEmpty ?? false)) _neighbours(context, links),
+        if (d.batteryMv != null || !(page.battery?.isEmpty ?? true)) _battery(context, d, page.battery, null),
+        if (page.clock != null || (d.clockSeverity != null && d.clockSeverity != 'no_clock')) _clock(context, d, page.clock),
+        if (d.radio != null) _radio(context, d.radio!),
+        if (d.recentAdverts.isNotEmpty) _adverts(context, d),
+        _about(context, d),
+      ];
+
+  Widget _identity(BuildContext context, NodeDetail d, bool hidden, {required bool relay}) {
     final t = Theme.of(context);
     final status = d.health?.status;
-    final pos = d.position;
-    final posText = hidden
-        ? 'Position hidden by the owner'
-        : pos != null
-            ? '${pos.lat.toStringAsFixed(4)}, ${pos.lon.toStringAsFixed(4)}${pos.precision.startsWith('rounded') ? ' (rounded)' : ''}'
-            : switch (d.positionReason) {
-                'hidden_by_owner' => 'Position hidden by the owner',
-                'off_map' => offMapLine(d.offMap),
-                'invalid' => 'The position in its advert is not valid',
-                _ => 'No advert with a position yet',
-              };
     final heard = d.lastHeardAt ?? d.health?.lastHeardAt;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const SizedBox(height: Gap.xs),
@@ -265,21 +288,45 @@ class NodePageBody extends StatelessWidget {
         if (status != null) ...[StatusDot(status, size: 12), const SizedBox(width: Gap.s)],
         Expanded(child: Text([nodeRoleLabel(d.role), if (status != null) nodeStatusLabel(status, label: d.health?.statusLabel)].join(' · '), style: t.textTheme.titleMedium)),
       ]),
-      Text(heard == null ? 'Not heard yet' : 'Last heard ${relativeTime(heard)}',
+      if (!relay) Text(heard == null ? 'Not heard yet' : 'Last heard ${relativeTime(heard)}',
           key: const Key('node-heard'), style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
       if (d.aka.isNotEmpty) Text('Also seen as ${d.aka.join(', ')}', style: t.textTheme.bodySmall),
-      const SizedBox(height: Gap.xs),
-      KvRow('Position', posText, valueKey: const Key('node-position')),
+      if (!relay) ...[const SizedBox(height: Gap.xs), KvRow('Position', _positionText(d, hidden), valueKey: const Key('node-position'))],
     ]);
+  }
+
+  static String _positionText(NodeDetail d, bool hidden) {
+    final pos = d.position;
+    return hidden
+        ? 'Position hidden by the owner'
+        : pos != null
+            ? '${pos.lat.toStringAsFixed(4)}, ${pos.lon.toStringAsFixed(4)}${pos.precision.startsWith('rounded') ? ' (rounded)' : ''}'
+            : switch (d.positionReason) {
+                'hidden_by_owner' => 'Position hidden by the owner',
+                'off_map' => offMapLine(d.offMap),
+                'invalid' => 'The position in its advert is not valid',
+                _ => 'No advert with a position yet',
+              };
   }
 
   /// The rarely needed identity facts, closed by default: the short IDs packets carry, first seen, last advert, claim,
   /// and how many relays share its short ID.
-  Widget _about(BuildContext context, NodeDetail d) {
+  Widget _about(BuildContext context, NodeDetail d, {RepeaterFacts? facts}) {
     final col = d.hashSize == null ? null : d.collisions[(d.hashSize ?? 1).toString()];
     // The ID this node uses on air: its own size when known, else the one-byte one.
     final shortId = d.prefixes['${d.hashSize ?? 1}'] ?? d.prefixes['1'] ?? d.prefix;
-    return NodeSection(id: 'hash', title: 'More about this node', collapsible: true, summary: 'Short ID, first seen, last advert', children: [
+    final what = switch (d.role) { 'repeater' => 'repeater', 'room' => 'room server', _ => 'node' };
+    final h = d.health, skew = facts?.clockSkewS;
+    return NodeSection(id: 'hash', title: 'More about this $what', collapsible: true, summary: facts == null ? 'Short ID, first seen, last advert' : 'Short ID, regions, clock, position, key', children: [
+      if (facts != null) ...[
+        NodeKeyRow(d.key),
+        KvRow('Position', _positionText(d, d.label.contains('\u{1F6AB}')), valueKey: const Key('node-position')),
+        // The region scopes it carries, from the anonymous regions request drivers' apps send (server answer, no airtime here).
+        if (d.role == 'repeater' && d.key.length == 64) RepeaterRegionsLine(repeaterKey: d.key),
+        if (skew != null) KvRow('Clock', clockText(skew), valueKey: const Key('node-clock')) else if (page.clock?.severity == 'no_clock') const KvRow('Clock', 'Not set', valueKey: Key('node-clock')),
+        if (h?.avgSnr != null) KvRow('Average SNR', snrText(h!.avgSnr)),
+        if (h?.avgHops != null) KvRow('Average hops', h!.avgHops!.toStringAsFixed(1)),
+      ],
       KvRow('Short ID in packets', [d.prefixes['1'] ?? d.prefix, ?d.prefixes['2'], ?d.prefixes['3']].join(' · ')),
       if (shortId.isNotEmpty)
         PageLink(
@@ -294,10 +341,11 @@ class NodePageBody extends StatelessWidget {
       if (d.firstSeen != null) KvRow('First seen', relativeTime(d.firstSeen)),
       if (d.lastAdvertAt != null) KvRow('Last advert', relativeTime(d.lastAdvertAt)),
       if (d.claimed == true) const KvRow('Claimed', 'Claimed by its owner'),
+      if (facts != null && d.radio != null) ..._radioRows(d.radio!),
     ]);
   }
 
-  Widget _health(BuildContext context, NodeDetail d) {
+  Widget _heard(BuildContext context, NodeDetail d) {
     final h = d.health!;
     final how = switch (h.lastHeardHow) {
       'own_packet' => 'its own packet',
@@ -305,7 +353,7 @@ class NodePageBody extends StatelessWidget {
       'relay_likely' => 'a packet it likely relayed',
       _ => null,
     };
-    return NodeSection(id: 'health', title: 'Health', children: [
+    return NodeSection(id: 'heard', title: 'When it is heard', children: [
       if (how != null) KvRow('Heard through', how),
       if (h.offlineAfterH != null) KvRow('Silent after', '${h.offlineAfterH!.round()} h${h.thresholdKind == 'adaptive' ? ' (learned from this node)' : ''}'),
       if (h.packetsToday != null) KvRow('Packets today', groupInt(h.packetsToday!)),
@@ -318,8 +366,6 @@ class NodePageBody extends StatelessWidget {
       if (h.heard30d != null) KvRow('Heard (30 d)', shareText(h.heard30d!)),
       if (h.heard7d != null || h.heard24h != null || h.heard30d != null)
         Text('Heard = the share of busy hours in which someone heard this node.', style: Theme.of(context).textTheme.bodySmall),
-      if (d.usefulnessGrade != null)
-        KvRow('Usefulness', '${d.usefulnessGrade}${d.usefulnessScore == null ? '' : ' (${shareText(d.usefulnessScore!)})'}'),
     ]);
   }
 
@@ -328,10 +374,10 @@ class NodePageBody extends StatelessWidget {
 
   static String _packets(int n) => '${groupInt(n)} ${n == 1 ? 'packet' : 'packets'}';
 
-  List<Widget> _activity(BuildContext context, NodeActivity a) {
+  List<Widget> _activity(BuildContext context, NodeActivity a, {bool timeline = true}) {
     final pal = chartPalette(context);
     final out = <Widget>[];
-    if (a.timeline.isNotEmpty) {
+    if (timeline && a.timeline.isNotEmpty) {
       final peak = a.timeline.reduce((x, y) => y.$2 > x.$2 ? y : x);
       out.add(NodeSection(id: 'activity', title: 'Activity', collapsible: true, summary: 'Busiest hour: ${_packets(peak.$2)} at ${_hour(peak.$1)}', children: [
         ChartFrame(
@@ -406,7 +452,9 @@ class NodePageBody extends StatelessWidget {
     ]);
   }
 
-  Widget _neighbours(BuildContext context, List<NodeLink> links) => NodeSection(id: 'neighbours', title: 'Neighbor list (${links.length})', collapsible: true, summary: 'One radio hop away · tap one to open it', children: [
+  Widget _neighbours(BuildContext context, List<NodeLink> links) => NodeSection(id: 'neighbours', title: 'Neighbor list (${links.length})', collapsible: true, summary: links.isEmpty
+        ? 'Observers in direct range'
+        : '${links.take(3).map((l) => l.onMap.name).join(', ')}${links.length > 3 ? ' and ${links.length - 3} more' : ''}', children: [
         NodeMoreList(id: 'neighbours', children: [
         for (final l in links)
           AppListTile(
@@ -428,33 +476,29 @@ class NodePageBody extends StatelessWidget {
       ]);
 
   Widget _clock(BuildContext context, NodeDetail d, NodeClock? c) {
-    final sev = c?.severity ?? d.clockSeverity ?? 'no_clock';
     final skew = c?.skewRecentS ?? c?.skewS ?? d.clockSkewS;
     final drift = c?.driftSPerDay ?? d.clockDriftSPerDay;
-    return NodeSection(id: 'clock', title: 'Clock', collapsible: true, summary: [clockSeverityLabel(sev), if (skew != null) skewText(skew)].join(' · '), children: [
-      KvRow('Clock', clockSeverityLabel(sev), valueKey: const Key('node-clock')),
-      if (skew != null) KvRow('Offset', skewText(skew)),
+    return NodeSection(id: 'clock', title: 'Clock', collapsible: true, summary: skew == null ? 'Not set' : clockText(skew), children: [
+      KvRow('Clock', skew == null ? 'Not set' : clockText(skew), valueKey: const Key('node-clock')),
       if (drift != null) KvRow('Drift', driftText(drift)),
-      if (c?.bimodal == true) const KvRow('Note', 'It jumps between two times, so it probably restarts without a clock'),
+      if (c?.bimodal == true) const KvRow('Note', 'It jumps between two times'),
     ]);
   }
 
-  Widget _battery(BuildContext context, NodeDetail d, NodeBattery? b) {
+  Widget _battery(BuildContext context, NodeDetail d, NodeBattery? b, RepeaterFacts? facts) {
     final mv = b?.latestMv ?? d.batteryMv;
-    final status = b?.status ?? d.batteryStatus ?? 'unknown';
     final pal = chartPalette(context);
     // A repeater's readings carry their own time; an observer's are one per UTC day.
     final read = b?.source == 'telemetry';
     String day(DateTime t) => read ? relativeTime(t) : utcDayLabel(t, label: false);
-    final word = switch (status) { 'ok' => 'OK', 'low' => 'Low', 'critical' => 'Critical', _ => 'Unknown' };
     final units = AppScope.unitsOf(context);
     final temps = b?.tempSeries ?? const <(DateTime, double)>[];
     String Function(DateTime) axis(DateTime from, DateTime to) => (t) => read && to.difference(from).inDays.abs() < 4 ? timeOfDay(t, showZone: false) : utcDayLabel(t, label: false);
     final temp = b?.latestTempC == null ? null : units.temperature(b!.latestTempC!);
     // The temperature is not always from the same answer as the battery: then it carries its own time.
     final tempApart = temp != null && b?.latestAt != null && b?.latestTempAt != null && b!.latestAt!.difference(b.latestTempAt!).inMinutes.abs() >= 1;
-    return NodeSection(id: 'battery', title: temp == null ? 'Battery' : 'Battery and temperature', collapsible: true, summary: [if (mv != null) voltsText(mv), if (mv != null || temp == null) word, ?temp].join(' · '), children: [
-      if (mv != null) KvRow('Battery', '${voltsText(mv)} · $word', valueKey: const Key('node-battery')),
+    return NodeSection(id: 'battery', title: temp == null || facts != null ? 'Battery' : 'Battery and temperature', collapsible: true, summary: facts != null && facts.batteryMv != null ? batteryReadText(facts) : [if (mv != null) voltsText(mv), ?temp].join(' · '), children: [
+      if (mv != null) KvRow('Battery', voltsText(mv), valueKey: const Key('node-battery')),
       if (b?.latestTempC != null) KvRow('Temperature', tempApart ? '$temp, ${relativeTime(b.latestTempAt)}' : temp!, valueKey: const Key('node-temperature')),
       if (b?.latestAt != null || b?.latestTempAt != null) KvRow('Read', relativeTime(b!.latestAt ?? b.latestTempAt), valueKey: const Key('node-battery-read')),
       if (b != null && b.series.length > 1)
@@ -468,8 +512,6 @@ class NodePageBody extends StatelessWidget {
             yLabel: 'V',
             // days alone repeat under the chart while the readings cover less than a few of them
             xFormat: axis(b.series.first.$1, b.series.last.$1),
-            refLine: b.lowBelowMv / 1000,
-            refLabel: 'low',
           ),
         ),
       if (temps.length > 1)
@@ -487,7 +529,9 @@ class NodePageBody extends StatelessWidget {
     ]);
   }
 
-  Widget _radio(BuildContext context, NodeRadio r) => NodeSection(id: 'radio', title: 'Radio', collapsible: true, summary: [?r.model, ?r.preset, if (r.model == null && r.preset == null && r.freqMhz != null) '${trimNumber(r.freqMhz!, 3)} MHz'].join(' · '), children: [
+  Widget _radio(BuildContext context, NodeRadio r) => NodeSection(id: 'radio', title: 'Radio', collapsible: true, summary: [?r.model, ?r.preset, if (r.model == null && r.preset == null && r.freqMhz != null) '${trimNumber(r.freqMhz!, 3)} MHz'].join(' · '), children: _radioRows(r));
+
+  static List<Widget> _radioRows(NodeRadio r) => [
         if (r.model != null) KvRow('Model', r.model!),
         if (r.firmware != null) KvRow('Firmware', r.firmware!),
         if (r.preset != null) KvRow('Preset', r.preset!),
@@ -495,7 +539,7 @@ class NodePageBody extends StatelessWidget {
         if (r.bwKhz != null || r.sf != null)
           KvRow('Settings', [if (r.bwKhz != null) 'BW ${trimNumber(r.bwKhz!, 2)} kHz', if (r.sf != null) 'SF ${r.sf}', if (r.cr != null) 'CR ${r.cr}'].join(' · ')),
         if (r.differsFromNearby) const KvRow('Note', 'Its radio settings differ from nearby nodes'),
-      ]);
+      ];
 
   Widget _adverts(BuildContext context, NodeDetail d) => NodeSection(id: 'adverts', title: 'Recent adverts', collapsible: true, summary: 'Its last ${d.recentAdverts.take(10).length} "I am here" broadcasts · tap one for the packet', children: [
         for (final a in d.recentAdverts.take(10))

@@ -110,9 +110,13 @@ class RepeaterMaps extends StatelessWidget {
 
   /// Used when the network has no position for it.
   final double? lat, lon;
-  final bool showNeighbours;
+  final bool showNeighbours, showPaths;
+
+  /// False where the paths sit under a heading of their own.
+  final bool pathsTitle;
   final bool? tiles;
-  const RepeaterMaps({super.key, required this.page, required this.baseUrl, required this.regionSlug, this.lat, this.lon, this.showNeighbours = true, this.tiles});
+  const RepeaterMaps(
+      {super.key, required this.page, required this.baseUrl, required this.regionSlug, this.lat, this.lon, this.showNeighbours = true, this.showPaths = true, this.pathsTitle = true, this.tiles});
 
   @override
   Widget build(BuildContext context) {
@@ -127,7 +131,7 @@ class RepeaterMaps extends StatelessWidget {
     final place = placeOnly(d.label, la, lo, d.key, tiles);
     return Column(key: const Key('repeater-maps'), crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
       if (showNeighbours) ...[
-        mapsTitle(context, links.isEmpty ? 'Neighbors' : 'Neighbors (${groupInt(links.length)})', key: 'maps-neighbours'),
+        mapsTitle(context, !showPaths ? 'Neighbors on the map' : links.isEmpty ? 'Neighbors' : 'Neighbors (${groupInt(links.length)})', key: 'maps-neighbours'),
         if (placed)
           NeighbourMap(
             name: d.label,
@@ -142,8 +146,11 @@ class RepeaterMaps extends StatelessWidget {
           mapsNote(context, links.isEmpty ? (page.neighbours == null && page.reach == null ? 'Its neighbors did not load. Open this page again in a moment.' : 'No neighbors heard yet.') : 'None of its neighbors has a known position.', key: 'maps-neighbours-none'),
         ],
       ],
-      mapsTitle(context, rows.isEmpty ? 'Paths through' : 'Paths through (${groupInt(pathsThroughCount(all, d.key, matchedPaths: page.matchedPaths))})', key: 'maps-paths'),
-      if (rows.isEmpty) ...[
+      if (showPaths && pathsTitle)
+        mapsTitle(context, rows.isEmpty ? 'Paths through' : 'Paths through (${groupInt(pathsThroughCount(all, d.key, matchedPaths: page.matchedPaths))})', key: 'maps-paths'),
+      if (!showPaths)
+        ...const <Widget>[]
+      else if (rows.isEmpty) ...[
         if (!showNeighbours || placed) ?place,
         mapsNote(context, page.paths == null ? 'Its paths did not load. Open this page again in a moment.' : 'No packets seen going through it yet.', key: 'maps-paths-none'),
       ] else

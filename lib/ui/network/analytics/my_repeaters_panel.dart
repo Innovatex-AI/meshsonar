@@ -158,7 +158,7 @@ class _MyRepeatersPanelState extends State<MyRepeatersPanel> {
         padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.xl),
         children: [
           KeyedSubtree(key: const Key('my-repeaters-updated'), child: UpdatedLine(at: _loadedAt, clock: widget.clock, onReturn: () => unawaited(_load(quiet: true)), padding: EdgeInsets.zero)),
-          // Overhaul 12-13: one My repeaters screen (health, alerts, every region); this panel is only their traffic here.
+          // Overhaul 12-13: one My repeaters screen (the owner's facts, alerts, every region); this panel is only their traffic here.
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
@@ -183,7 +183,7 @@ class _MyRepeatersPanelState extends State<MyRepeatersPanel> {
               if (relays != null) _Figure(id: 'relays', label: 'Relayed in 24 h', value: groupInt(relays)),
             ]),
             const SizedBox(height: Gap.m),
-            Text('Worst first', style: muted),
+            Text('Longest silent first', style: muted),
             for (final r in rows) _RepeaterTile(row: r, onTap: () => openNetworkNode(context, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, nodeKey: r.key)),
           ],
           if (notes.isNotEmpty) Padding(padding: const EdgeInsets.only(top: Gap.m), child: Text('${notes.join('; ')}.', key: const Key('my-repeaters-note'), style: muted)),

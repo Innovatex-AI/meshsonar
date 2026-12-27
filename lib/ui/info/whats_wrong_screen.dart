@@ -41,9 +41,8 @@ class WhatsWrongScreen extends StatelessWidget {
           const HelpStep('Still no?', 'Forget the radio in your phone\'s Bluetooth settings, restart the radio, then connect again.'),
         ]),
         ('repeater', Icons.cell_tower, 'My repeater went quiet', [
-          HelpStep('See when it was last heard', 'My repeaters shows it, and can alert you next time.', MyRepeatersScreen.open),
+          HelpStep('See when it was last heard', 'See when it was last heard, and which observer heard it.', MyRepeatersScreen.open),
           HelpStep('Go near it and look for it', 'Discover shows it if it is still on air.', (_) => onOpen(MoreItem.discover)),
-          const HelpStep('Not there?', 'Check its power, then its antenna and cable.'),
         ]),
       ];
 
