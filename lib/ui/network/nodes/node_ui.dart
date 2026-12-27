@@ -12,7 +12,7 @@ import '../../../core/time_format.dart';
 import '../../../core/units.dart' show refreshChoices, refreshWord;
 import '../../../core/v1/nodes_api.dart';
 import '../../app.dart';
-import '../../design/app_surfaces.dart' show showAppToast;
+import '../../design/app_surfaces.dart' show AppAction, showAppActionSheet, showAppToast;
 import '../../drive/drive_clock.dart' show UiForeground;
 import '../network_context.dart';
 import '../../../radio/path_tools.dart' show unnamedLabel;
@@ -393,22 +393,19 @@ class _UpdatedLineState extends State<UpdatedLine> {
       child: Row(children: [
         Expanded(child: Text(UpdatedLine.textOf(at, widget.clock()), style: muted)),
         if (app != null && widget.onReturn != null)
-          PopupMenuButton<int>(
+          TextButton(
             key: const Key('refresh-every'),
-            tooltip: 'Refresh every ${refreshWord(_minutes)}',
-            initialValue: _minutes,
-            onSelected: (m) => unawaited(app.updateSettings(app.settings.copyWith(refreshMinutes: m))),
-            itemBuilder: (_) => [
-              const PopupMenuItem<int>(enabled: false, child: Text('Refresh every')),
-              for (final m in refreshChoices) PopupMenuItem(key: Key('refresh-$m'), value: m, child: Text(refreshWord(m))),
-            ],
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(refreshWord(_minutes), style: muted),
-                Icon(Icons.arrow_drop_down, size: 20, color: t.colorScheme.onSurfaceVariant),
-              ]),
-            ),
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48), padding: const EdgeInsets.symmetric(horizontal: Gap.xs)),
+            onPressed: () async {
+              final m = await showAppActionSheet<int>(context, title: 'Refresh every', actions: [
+                for (final m in refreshChoices) AppAction(refreshWord(m), m, key: Key('refresh-$m'), checked: m == _minutes),
+              ]);
+              if (m != null) unawaited(app.updateSettings(app.settings.copyWith(refreshMinutes: m)));
+            },
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(refreshWord(_minutes), style: muted, semanticsLabel: 'Refresh every ${refreshWord(_minutes)}'),
+              Icon(Icons.arrow_drop_down, size: 20, color: t.colorScheme.onSurfaceVariant),
+            ]),
           ),
         if (widget.onRefresh != null)
           IconButton(
