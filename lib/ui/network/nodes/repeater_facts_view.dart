@@ -377,7 +377,8 @@ double hourTone(int n) => n >= 60 ? 1 : n >= 30 ? .72 : n >= 10 ? .48 : n > 0 ? 
 /// When it was heard: seven rows of 24 hours. A tap says the hour's count.
 class HeardHours extends StatefulWidget {
   final List<(DateTime, int, int?)> timeline;
-  const HeardHours(this.timeline, {super.key});
+  final List<FactDay> facts;
+  const HeardHours(this.timeline, {super.key, this.facts = const []});
   @override
   State<HeardHours> createState() => _HeardHoursState();
 }
@@ -387,7 +388,7 @@ class _HeardHoursState extends State<HeardHours> {
 
   @override
   Widget build(BuildContext context) {
-    final days = heardDays(widget.timeline);
+    final days = heardDays(widget.timeline, facts: widget.facts);
     if (days.isEmpty) return const SizedBox.shrink();
     final t = Theme.of(context), cs = t.colorScheme;
     final ink = _Ink.of(context);
@@ -408,7 +409,7 @@ class _HeardHoursState extends State<HeardHours> {
               final hit = r >= 0 && r < days.length && h >= 0 && h < 24 && days[r].hours[h] != null ? (r, h) : null;
               setState(() => _pick = hit == _pick ? null : hit);
             },
-            child: _canvas(days.length * row + 18 * ink.scale, (days.length, widget.timeline, pick, cs, ink.scale, activeTimeZone, use24HourClock), (c, s) {
+            child: _canvas(days.length * row + 18 * ink.scale, (days.length, widget.timeline, widget.facts, pick, cs, ink.scale, activeTimeZone, use24HourClock), (c, s) {
               final w = (s.width - left) / 24;
               for (final (y, d) in days.indexed) {
                 _word(c, day(d.day), Offset(0, y * row + (row - 3 - 13 * ink.scale) / 2), ink.small);

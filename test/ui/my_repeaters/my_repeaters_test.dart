@@ -135,7 +135,7 @@ void main() {
     expect(find.descendant(of: find.byKey(Key('my-repeater-status-$k3')), matching: find.text('Not heard lately')), findsOneWidget);
     Finder on(String k, String text) => find.descendant(of: find.byKey(Key('my-repeater-$k')), matching: find.text(text));
     expect(on(k1, '1,843 packets'), findsOneWidget, reason: 'passed on in 24 h, from the list itself when the facts did not load');
-    expect(on(k1, 'No reading yet'), findsOneWidget);
+    expect(on(k1, 'No reading'), findsOneWidget);
     expect(on(k1, 'Not known yet'), findsOneWidget, reason: 'neighbors: unknown is never 0');
     expect(find.text('Room server'), findsOneWidget);
     expect(find.byKey(const Key('my-repeaters-updated')), findsOneWidget);

@@ -87,6 +87,11 @@ void main() {
     expect(days.first.hours.sublist(4, 9), [null, 3, 0, 70, 0]);
     expect(days.last.hours[5], 1);
     expect(days.last.hours[6], isNull);
+    // nobody in the region heard anything on the 20th: its empty hours are not counted, never "None"
+    final dark = heardDays([(t0, 3, 1), (t0.add(const Duration(hours: 2)), 0, 0), (t0.add(const Duration(days: 1)), 0, null)],
+        facts: [FactDay(DateTime.utc(days.first.day.year, days.first.day.month, 20), 0, regionPackets: 0)]);
+    expect(dark.first.hours.sublist(4, 9), [null, 3, null, null, null]);
+    expect(dark.last.hours[5], 0);
     expect(heardDays(const []), isEmpty);
     expect(heardDays([for (var h = 0; h < 24 * 9; h++) (t0.add(Duration(hours: h)), 1, null)]), hasLength(7));
   });

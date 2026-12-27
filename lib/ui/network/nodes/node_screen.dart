@@ -277,7 +277,7 @@ class NodePageBody extends StatelessWidget {
       // App 1.0: the owner's block (alert for this one) on a repeater they claimed or starred.
       MyRepeaterOwnerCard(nodeKey: d.key, name: d.label, role: d.role),
       RepeaterMaps(page: page, baseUrl: baseUrl, regionSlug: regionSlug, tiles: mapTiles ? null : false, showPaths: false),
-      if (line.isNotEmpty) HeardHours(line),
+      if (line.isNotEmpty) HeardHours(line, facts: f.days),
       if (relays && !f.trafficShared) ...[
         TrafficBars(line),
         if (regionBase != null) CarriesSection(activity: page.activity!, baseUrl: regionBase),

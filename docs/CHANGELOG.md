@@ -12,6 +12,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - Repeater pages: a neighbor or an observer in a bordering region shows that region's name, and opens there.
 - Network, Analytics: Repeaters compared is described by what it shows. The line promised "what to fix first", which the page no longer does.
 - Every page with live figures shows when it was updated, a refresh button, and how often it reads by itself: 1, 2, 5, 10, 15 or 30 minutes, or 1 hour. The choice is the same on all your devices and on the website. Nothing is read while the app is in the background or the page is covered.
+- A repeater's "When it was heard": a day on which nobody in the region listened stays blank. It read "None", as if the repeater had been silent.
 
 ## [1.0.30+169] — 2026-12-27 — A new drive report, search across regions, phones by model
 

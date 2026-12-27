@@ -483,7 +483,7 @@ class MyRepeaterTile extends StatelessWidget {
     CardFigure fig(String label, String value, List<String?> lines) => (label: label, value: value, lines: [for (final l in lines) if (l != null && l.isNotEmpty) l]);
     return RepeaterGraphs(
       battery: volts == null
-          ? facts == null && loading ? fig('Battery', '', ['Loading']) : fig('Battery', 'No reading yet', ['The app reads it when you check the repeater.'])
+          ? facts == null && loading ? fig('Battery', '', ['Loading']) : fig('Battery', 'No reading', ['The app reads it when you check the repeater.'])
           : fig('Battery', '${volts.toStringAsFixed(2)} V', [['Read ${ago(own ? ck!.at : f.batteryAt)}', if (!own && f.batteryTempC != null) units.temperature(f.batteryTempC!)].join(', ')]),
       passedOn: f.heardOutside && f.relayed24h == null
           ? fig('Passed on, 24 hours', 'Not counted', ['None of our observers heard it in 7 days'])
