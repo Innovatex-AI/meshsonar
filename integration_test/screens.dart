@@ -900,7 +900,7 @@ final List<ScreenStep> screens = [
     await shot(t, 'more');
     await _openMoreRow(t, 'more-help');
     if (!await waitFor(t, find.byKey(const Key('more-help-list')), timeout: const Duration(seconds: 5))) _stepFail('more: More › Help did not open');
-    for (final k in ['more-howItWorks', 'more-method', 'more-legend', 'more-report', 'more-myReports', 'more-privacy-policy']) {
+    for (final k in ['more-user-guide', 'more-howItWorks', 'more-method', 'more-legend', 'more-report', 'more-myReports', 'more-privacy-policy']) {
       if (find.byKey(Key(k)).evaluate().isEmpty) _stepFail('more: Help has no $k');
     }
     await shot(t, 'more-help');
