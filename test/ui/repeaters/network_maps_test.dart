@@ -38,6 +38,21 @@ void main() {
     expect(k('maps-place'), findsNothing);
   });
 
+  testWidgets('the count is the one of the repeater page: neighbors not seen for 2 days are named apart', (t) async {
+    // Real tablet, 12-26: Contacts said 27 where the repeater's page counts 24 and 3 more.
+    NeighbourRow row(int i, Duration ago) => NeighbourRow(
+        node: PacketNode(key: keyOf(i), name: 'R$i', role: 'repeater'), prefix: '2$i', count: 4, avgSnr: 6, lastAt: DateTime.now().subtract(ago), position: PacketPosition(40.09 + i / 100, -83.01));
+    await pumpMaps(
+        t,
+        NodePage(
+          detail: const NodeDetail(key: kEaston, name: 'Easton', role: 'repeater', position: PacketPosition(40.05, -82.91)),
+          neighbours: [row(0, const Duration(hours: 1)), row(1, const Duration(hours: 40)), row(2, const Duration(days: 5))],
+          paths: pathRows(),
+        ));
+    expect(find.text('Neighbors (2)'), findsOneWidget);
+    expect(find.text('1 more not seen in 2 days'), findsOneWidget);
+  });
+
   testWidgets('no data yet: the repeater on a map and a sentence for each', (t) async {
     await pumpMaps(t, pageOf(data: false));
     expect(k('maps-place'), findsOneWidget);
