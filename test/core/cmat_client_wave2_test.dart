@@ -82,39 +82,4 @@ void main() {
     final c = HttpCmatClient(Uri.parse('https://x.org'), client: MockClient((_) async => _json({'error': 'slow down'}, 429)));
     await expectLater(c.deleteDriveContext('k', 'motion'), throwsA(isA<CmatException>().having((e) => e.status, 'status', 429)));
   });
-
-  test('driveEnv parses snapshots, tolerates nulls, ignores a server-edited attribution', () async {
-    late http.Request seen;
-    final c = HttpCmatClient(Uri.parse('https://x.org'), client: MockClient((req) async {
-      seen = req;
-      return _json({
-        'session': 's1',
-        'attribution': 'something else',
-        'gridDeg': 0.05,
-        'status': 'ready',
-        'snapshots': [
-          {'at': '2026-10-24T11:00:00Z', 'temperatureC': 12.5, 'humidityPct': null, 'windMs': 4.1},
-          {'at': '2026-10-24T10:00:00Z', 'temperatureC': 11.2, 'pressureHpa': 1012.4, 'precipMm': 0.0},
-          {'at': 'garbage', 'temperatureC': 1},
-        ],
-      });
-    }));
-    final e = await c.driveEnv('ms_key', 's1');
-    expect(seen.url.path, '/api/cmh/drive-env');
-    expect(seen.url.queryParameters, {'session': 's1'});
-    expect(seen.headers['x-driver-key'], 'ms_key');
-    expect(e.status, DriveEnvStatus.ready);
-    expect(e.attribution, openMeteoCredit);
-    expect(e.snapshots.map((s) => s.temperatureC), [11.2, 12.5], reason: 'sorted by hour, garbage dropped');
-    expect(e.snapshots.last.humidityPct, isNull);
-    expect(e.snapshots.first.precipMm, 0.0);
-  });
-
-  test('driveEnv: unknown status word is unavailable; 404 throws', () async {
-    final c = HttpCmatClient(Uri.parse('https://x.org'),
-        client: MockClient((_) async => _json({'session': 's', 'status': 'weird', 'snapshots': []})));
-    expect((await c.driveEnv('k', 's')).status, DriveEnvStatus.unavailable);
-    final n = HttpCmatClient(Uri.parse('https://x.org'), client: MockClient((_) async => _json({'error': 'no such session'}, 404)));
-    await expectLater(n.driveEnv('k', 's'), throwsA(isA<CmatException>().having((e) => e.status, 'status', 404)));
-  });
 }

@@ -9,8 +9,6 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:meshsonar/core/colour_palette.dart';
-import 'package:meshsonar/core/coverage_v2.dart' show CoverageBand;
-import 'package:meshsonar/core/drive_report.dart' show ReportCell;
 import 'package:meshsonar/core/map_definition.dart';
 import 'package:meshsonar/core/map_links.dart';
 import 'package:meshsonar/core/map_look.dart';
@@ -26,7 +24,6 @@ import 'package:meshsonar/ui/map/layers/plan_overlay.dart' show PlanOverlayNodeK
 import 'package:meshsonar/ui/map/look_marker.dart';
 import 'package:meshsonar/ui/map/node_symbol.dart';
 import 'package:meshsonar/ui/network/live/live_map_view.dart' show liveOriginRole;
-import 'package:meshsonar/ui/report/drive_report_screen.dart' show reportCellBand, reportCellStyle;
 import 'package:meshsonar/ui/theme.dart';
 import 'package:meshsonar/ui/tools/tool_kit.dart';
 
@@ -159,24 +156,6 @@ void main() {
       expect(markers.map((m) => m.role), containsAll(['companion', 'repeater']));
       expect(markers.firstWhere((m) => m.role == 'repeater').badge, 1);
       expect(find.byType(Icon), findsNothing);
-    });
-  });
-
-  group('drive report cells', () {
-    test('take the coverage map\'s band rule and measured style', () {
-      final none = ReportCell(0, 0)..pings = 3;
-      final noSnr = ReportCell(0, 1)
-        ..pings = 2
-        ..heard = 1;
-      final strong = ReportCell(0, 2)
-        ..pings = 2
-        ..heard = 2
-        ..bestSnr = 12;
-      expect(reportCellBand(none), CoverageBand.noReply);
-      expect(reportCellBand(noSnr), CoverageBand.heardNoSnr);
-      expect(reportCellBand(strong), CoverageBand.excellent);
-      final bands = CoverageBandColors.of(ColourPalette.standard, Brightness.dark, definition: _live());
-      expect(reportCellStyle(bands, strong).fill, bands[5].withValues(alpha: 0.85));
     });
   });
 

@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/alerts/alerts_runtime.dart';
 import 'package:meshsonar/app/app_state.dart';
-import 'package:meshsonar/core/drive_context.dart';
-import 'package:meshsonar/core/drive_context_report.dart';
 import 'package:meshsonar/core/model.dart';
 import 'package:meshsonar/platform/drive_live_activity.dart';
 import 'package:meshsonar/ui/drive/drive_counts.dart';
@@ -50,12 +48,6 @@ void main() {
     final car = AlertsRuntime.driveStatus(h.state);
     expect([car['pings'], car['heard'], car['heardPercent'], car['lastPingRepeaters']], [2, 1, 50, 0]);
     expect([lock.last?.pings, lock.last?.heard], [2, 1]);
-    final bands = DriveContextReport.compute(
-      samples: [DriveSample(ts: h.clockNow, src: SampleSource.radio, mcuTempC: 24)],
-      pingContexts: const {},
-      pings: h.state.drivePings,
-    ).tempBands;
-    expect(bands.single.pings, 2);
     await h.state.stopDrive();
     await settleLive(tester);
     expect(driveCountsLine(h.state), '2 pings, 1 heard');

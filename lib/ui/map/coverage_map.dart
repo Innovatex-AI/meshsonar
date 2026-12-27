@@ -548,8 +548,7 @@ class CoverageMap extends StatefulWidget {
     }
   }();
 
-  /// The H3 engine; tests swap in one loaded by path.
-  @visibleForTesting
+  /// The H3 engine, also the drive report's; tests swap in one loaded by path.
   static H3? hexEngine = loadHexEngine();
 
   static const String userAgentPackageName = 'com.meshsonar.app';

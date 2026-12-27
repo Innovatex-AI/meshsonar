@@ -10,7 +10,7 @@ import '../design/app_surfaces.dart' show PageColumn;
 import 'package:flutter/material.dart';
 
 import '../../core/api.dart';
-import '../../core/drive_report.dart' show txPowerText;
+import '../../core/report/report_words.dart' show trimmed;
 import '../../core/drive_stats.dart' show formatDuration, signalWords;
 import '../../core/personal_progress.dart';
 import '../../core/rf_thresholds.dart';
@@ -511,7 +511,7 @@ class _Radio extends StatelessWidget {
     } else {
       final levels = {for (final d in tx) d.txDbm!};
       if (levels.length == 1) {
-        children.add(Text('Transmit power: ${txPowerText(levels.single)} on all ${tx.length} drive${tx.length == 1 ? '' : 's'} that recorded it.',
+        children.add(Text('Transmit power: ${trimmed(levels.single)} dBm on all ${tx.length} drive${tx.length == 1 ? '' : 's'} that recorded it.',
             key: const Key('progress-tx-constant'), style: t.textTheme.bodyMedium));
       } else {
         children.add(ChartFrame(
