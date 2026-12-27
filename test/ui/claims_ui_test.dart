@@ -314,8 +314,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('edit-radio-name')), 'North ridge');
       await tester.enterText(find.byKey(const Key('edit-radio-notes')), '');
-      await tester.tap(find.byKey(const Key('edit-radio-position')));
+      expect(find.text('To move it, set the position on the repeater'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('manage-hidden')));
       await tester.pump();
+      await tester.ensureVisible(find.byKey(const Key('edit-radio-save')));
       await tester.tap(find.byKey(const Key('edit-radio-save')));
       await tester.pumpAndSettle();
       expect(h.claims.patches.single, {'displayName': 'North ridge', 'notes': null, 'positionPublic': false});
@@ -324,17 +326,18 @@ void main() {
       // On again sends true: the server refuses an empty answer, which the old third choice "Default" sent.
       await tester.tap(find.byKey(ValueKey('edit-${k('b')}')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('edit-radio-position')));
+      await tester.tap(find.byKey(const Key('manage-shown')));
       await tester.pump();
+      await tester.ensureVisible(find.byKey(const Key('edit-radio-save')));
       await tester.tap(find.byKey(const Key('edit-radio-save')));
       await tester.pumpAndSettle();
       expect(h.claims.patches.last, {'positionPublic': true});
       expect(find.text('Position shown'), findsOneWidget);
     });
 
-    testWidgets('Remove from maps: asks first, says nothing is deleted, sends onMap false, then offers Put back on maps', (tester) async {
+    testWidgets('an observer: Remove from maps asks first, says nothing is deleted, sends onMap false, then offers Put back on maps', (tester) async {
       final h = await open(tester);
-      h.claims.claims.add(NodeClaim(pubkey: k('b'), nodeType: ClaimNodeType.repeater, method: ClaimMethod.advert, displayName: 'Hilltop', onMap: true));
+      h.claims.claims.add(NodeClaim(pubkey: k('b'), nodeType: ClaimNodeType.observer, method: ClaimMethod.advert, displayName: 'Hilltop', onMap: true));
       h.claims.claims.add(NodeClaim(pubkey: k('c'), nodeType: ClaimNodeType.companion, method: ClaimMethod.signature, nodeName: 'Pocket', onMap: true));
       await openScreen(tester, const MyRadiosScreen());
       await pumpUntil(tester, () => find.byKey(ValueKey('radio-${k('b')}')).evaluate().isNotEmpty);
@@ -357,6 +360,31 @@ void main() {
       await tester.pumpAndSettle();
       expect(h.claims.patches.last, {'onMap': true});
       expect(find.byKey(ValueKey('remove-from-maps-${k('b')}')), findsOneWidget);
+    });
+
+    testWidgets('a repeater: Take down at once, then Put back; one an admin took down has no button', (tester) async {
+      final h = await open(tester);
+      h.claims.claims.add(NodeClaim(pubkey: k('b'), nodeType: ClaimNodeType.repeater, method: ClaimMethod.advert, displayName: 'Hilltop', onMap: true));
+      h.claims.claims.add(NodeClaim(
+          pubkey: k('d'), nodeType: ClaimNodeType.repeater, method: ClaimMethod.advert, displayName: 'Old tower', onMap: false, offMap: const OffMap(reason: 'removed', by: 'super_admin')));
+      await openScreen(tester, const MyRadiosScreen());
+      await pumpUntil(tester, () => find.byKey(ValueKey('radio-${k('b')}')).evaluate().isNotEmpty);
+      await manage(tester, k('b'));
+      await tester.ensureVisible(find.byKey(ValueKey('take-down-${k('b')}')));
+      await tester.tap(find.byKey(ValueKey('take-down-${k('b')}')));
+      await tester.pumpAndSettle();
+      expect(h.claims.patches.single, {'onMap': false});
+      expect(find.text('Taken down. It returns if it is heard again.'), findsOneWidget); // the card behind the sheet
+      await tester.ensureVisible(find.byKey(ValueKey('put-back-${k('b')}')));
+      await tester.tap(find.byKey(ValueKey('put-back-${k('b')}')));
+      await tester.pumpAndSettle();
+      expect(h.claims.patches.last, {'onMap': true});
+      Navigator.of(tester.element(find.byKey(const Key('edit-radio-sheet')))).pop();
+      await tester.pumpAndSettle();
+      await manage(tester, k('d'));
+      expect(find.text('Taken down by an admin'), findsOneWidget);
+      expect(find.byKey(ValueKey('put-back-${k('d')}')), findsNothing);
+      expect(find.byKey(ValueKey('take-down-${k('d')}')), findsNothing);
     });
 
     testWidgets('a radio with no recent traffic says so and has no Put back button (it comes back when heard)', (tester) async {

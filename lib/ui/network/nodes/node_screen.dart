@@ -20,6 +20,7 @@ import '../../../core/time_format.dart';
 import '../../../core/v1/nodes_api.dart';
 import '../../charts/chart_frame.dart';
 import '../../charts/time_line_chart.dart';
+import '../../claims/my_radios_screen.dart' show ManageRepeaterButton;
 import '../../map/map_preview.dart' show MapPreview;
 import '../../map/still/place_map.dart';
 import '../../map/still/still_nodes.dart' show stillRepeatersOf;
@@ -92,6 +93,7 @@ class _NetworkNodeScreenState extends State<NetworkNodeScreen> with KeepLoaded<N
             appBar: AppBar(
               title: Text(p == null ? name : nodeRoleLabel(p.detail.role), key: const Key('node-title'), maxLines: 1, overflow: TextOverflow.ellipsis),
               actions: [
+                ManageRepeaterButton(nodeKey: widget.nodeKey),
                 FavouriteStar(kind: FavouriteKind.node, id: widget.nodeKey, name: p?.detail.name, region: widget.regionSlug),
                 NetworkShareButton(request: NetworkRequest.node(widget.nodeKey, region: widget.regionSlug), subject: '$name on MeshSonar'),
               ],
