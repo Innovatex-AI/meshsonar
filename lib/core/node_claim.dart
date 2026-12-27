@@ -7,7 +7,7 @@
 //   GET    /api/cmh/claim-status    ?challengeId=                          -> {state, claim?, seenAdvertAt?}
 //   GET    /api/cmh/my-radios                                              -> {claims: [Claim]}
 //   DELETE /api/cmh/claim           ?pubkey=                               -> {released: true}
-//   PATCH  /api/cmh/claim           {pubkey, displayName?, positionPublic?, onMap?, notes?} -> {claim}
+//   PATCH  /api/cmh/claim           {pubkey, displayName?, positionPublic?, observerPosition?, onMap?, notes?} -> {claim}
 // All with `x-driver-key`. The server NEVER receives a repeater admin password. Pure Dart: no Flutter imports.
 import 'dart:typed_data';
 

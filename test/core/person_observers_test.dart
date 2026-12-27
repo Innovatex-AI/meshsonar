@@ -97,7 +97,6 @@ void main() {
       expect(o.health?.batteryMv, 3630);
       expect(o.health?.batteryLow, isTrue);
       expect(o.editableName, 'Hilltop North');
-      expect(o.positionShown, isTrue);
     });
 
     test('a phone observer', () {
@@ -140,7 +139,6 @@ void main() {
       expect(f.iata, isNull);
       expect(f.lastHeardAt, isNull);
       expect(f.positionPublic, isNull);
-      expect(f.positionShown, isTrue, reason: 'unset = shown, as on the site');
       expect(f.position, ObserverPosition.hidden);
       expect(f.health, isNull);
       expect(f.method, ClaimMethod.other);
