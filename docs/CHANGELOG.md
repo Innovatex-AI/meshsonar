@@ -3,6 +3,10 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.33+172] — 2026-12-27 — Drives of the whole account on every device
+
+- Drives: Your progress counts the week of the whole account, the same on every device, and one line opens the drives that are not stored on this one. A tablet showed its own single drive as if there were no others.
+
 ## [1.0.32+171] — 2026-12-27 — Small faults found on the real devices
 
 - Drive report: a repeater close by reads in feet or meters under Farthest and Distance. It read "0.0 mi".
@@ -13,7 +17,6 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - Tablets: every sheet ends above Android's taskbar. The last button of Manage, Take down, stood under it.
 - An observer you own: its position is shown exactly, to about 0.6 mi or not at all. There was only on and off.
 - Linking a device: the last step names the button the website shows, Add this phone.
-- Drives: Your progress counts the week of the whole account, the same on every device, and one line opens the drives that are not stored on this one. A tablet showed its own single drive as if there were no others.
 - A T-Deck or a ThinkNode M9 with MeshSonar Firmware gets its own firmware updates and maps over Bluetooth.
 
 ## [1.0.31+170] — 2026-12-27 — Manage your repeater, see across region lines, refresh when you want
