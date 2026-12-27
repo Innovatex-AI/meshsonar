@@ -54,6 +54,11 @@ class EtagClient extends http.BaseClient {
   /// Set while the most recent cacheable answer came from the disk copy because the network failed; cleared by the
   /// next live answer. This is the "as of" time of the data on screen.
   DateTime? offlineSince;
+  DateTime? _servedAt;
+
+  /// [offlineSince] while the stored copy was last served less than two minutes before [now].
+  DateTime? recentlyOffline(DateTime now) =>
+      _servedAt == null || now.difference(_servedAt!) > const Duration(minutes: 2) ? null : offlineSince;
 
   EtagClient(this._inner, this._cache, {this.serveStale = true, this.staleAfter = const Duration(seconds: 12)});
 
@@ -126,6 +131,7 @@ class EtagClient extends http.BaseClient {
     final serverDown = live != null && live.statusCode >= 500;
     if (serveStale && cached != null && (failure != null || serverDown)) {
       offlineSince = cached.fetchedAt;
+      _servedAt = DateTime.now();
       return _respond(200, utf8.encode(cached.body), const {}, etag: cached.etag, from: 'offline', asOf: cached.fetchedAt);
     }
     if (live == null) throw failure!; // nothing stored to fall back on: the caller's own error handling takes over
