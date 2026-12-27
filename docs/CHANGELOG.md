@@ -3,6 +3,10 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.35+174] — 2026-12-27 — Names keep clear of the card on a tablet
+
+- Map, on a tablet or a phone on its side: a region's or repeater's name no longer runs under the card at the bottom left.
+
 ## [1.0.34+173] — 2026-12-27 — Neighbors too: the names are back
 
 - Map, Neighbors too: the names of the regions around yours are drawn again. 1.0.33 drew none on a phone: an empty box above the panel counted as if it covered the whole map.
