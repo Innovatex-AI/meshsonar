@@ -697,6 +697,7 @@ definition. The website's cases are in `test/fixtures/path-model.fixture.json`: 
 | `core/report_pdf.dart` | core | PDF document model (heading, text, facts, table, bars, line) and `renderReportPdf` on the `pdf` package: vector charts, Barlow embedded when given, missing glyphs as "?". |
 | `core/drive_report_pdf.dart` | core | `driveReportPdf`: the drive report as a `ReportDoc` (units, local time + zone). |
 | `core/drive_report_battery.dart` | core | The report's phone battery line (`batteryUseOf`, `batteryLine`, `loadDriveBatteryLine`) and the local mode-at-start file (`recordDrivePowerMode`). |
+| `core/drive_analysis.dart` | core | `DriveAnalysis`: the numbers of the new drive report (answers by ping type, signal bands, both ways, distance, speed, reply time, each repeater, longest gap), `hiddenPlaces` (what a shared report must not show) and `earlierReplyRate`. No screen uses it yet. Twin of `drive-analysis.ts` on the website. |
 | `core/region_report_pdf.dart` | core | `regionReportPdf`: the `region-report` body as a `ReportDoc` (UTC, every row, server status notes). |
 | `core/plan/plan_model.dart`, `plan_controller.dart`, `plan_codec.dart`, `plan_export.dart`, `plan_api.dart`, `plan_analysis.dart`, `link_model.dart`, `saved_plans.dart`, `plan_repository.dart`, `plan_store.dart` | core | The Planner's pure-Dart core (section 1.3). |
 | `core/plan_contract.dart`, `core/mqtt_contract.dart` | core | Planner wire types and MQTT slot / preset types (exported from `core/api.dart`). |
