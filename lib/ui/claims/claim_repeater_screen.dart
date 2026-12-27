@@ -1,5 +1,5 @@
 // "Claim a repeater": prove a repeater is yours with its admin password, through your own radio, over the mesh.
-// The password stays in memory on this phone and goes only to the radio; a successful ADMIN login is the proof, and
+// The password is typed, or the one this phone remembers for that repeater; it goes only to the radio; a successful ADMIN login is the proof, and
 // nothing on the repeater is changed. The flow itself is lib/core/claim_flow.dart; this screen only shows it.
 import 'dart:async';
 
@@ -14,6 +14,7 @@ import '../../core/node_claim.dart';
 import '../app.dart';
 import '../widgets.dart' show SetUpPhoneFirst;
 import 'claim_widgets.dart';
+import 'remembered_password.dart';
 import '../design/app_surfaces.dart';
 import '../design/adaptive_tiles.dart';
 import '../../radio/path_tools.dart' show meshId, unnamedLabel;
@@ -68,6 +69,7 @@ class _ClaimRepeaterScreenState extends State<ClaimRepeaterScreen> {
   String? _key;
   String _name = '';
   final _password = TextEditingController();
+  late final _remembered = RememberedPassword(_password);
   final _search = TextEditingController();
   final _paste = TextEditingController();
   String? _pasteError;
@@ -124,6 +126,7 @@ class _ClaimRepeaterScreenState extends State<ClaimRepeaterScreen> {
         ? s.claims.startRestore(widget.restore!, _password.text)
         : s.claims.startRepeaterClaim(pubkey: key, password: _password.text, nodeName: _name);
     _password.clear(); // the flow holds it now; nothing on screen does
+    _remembered.again();
     if (f == null) return;
     setState(() => _follow(f));
   }
@@ -141,6 +144,14 @@ class _ClaimRepeaterScreenState extends State<ClaimRepeaterScreen> {
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     final t = Theme.of(context);
+    final ask = _flow == null && s.connected && _key != null && (widget.restore != null || !s.ownsRadio(_key!)) ? _key : null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _remembered.follow(s, ask, () {
+          if (mounted) setState(() {});
+        });
+      }
+    });
     final body = _flow == null ? _setup(context, s, t) : (_st.finished ? _result(context, t) : _progress(context, t));
     return PopScope(
       canPop: !_busy,
@@ -269,9 +280,9 @@ class _ClaimRepeaterScreenState extends State<ClaimRepeaterScreen> {
         autocorrect: false,
         enableSuggestions: false,
         maxLength: 15,
-        decoration: const InputDecoration(
-          label: Text('Repeater admin password', maxLines: 2),
-          helperText: 'Not saved. It never leaves this phone and your radio.',
+        decoration: InputDecoration(
+          label: const Text('Repeater admin password', maxLines: 2),
+          helperText: _remembered.helper,
           helperMaxLines: 3,
         ),
         onChanged: (_) => setState(() {}),

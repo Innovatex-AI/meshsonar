@@ -1,7 +1,7 @@
 // "Claim several repeaters" (ID step 6): prove and claim one repeater after another without leaving the screen. Each row says
 // where it is (not started, proving, claimed, failed and why); "Claim another" keeps the session and its rows. The proof for a
 // repeater is the admin login over your own radio (the server's `login` method); nothing on a repeater is changed, and each
-// repeater's admin password is typed per row, held by the running flow only and never stored.
+// repeater's admin password is typed per row or the one this phone remembers for it, and goes only to the radio.
 //
 // Plain public constructor: My radios opens it (button "Claim repeaters", shown while AppState.repeaterBatchEnabled).
 import 'package:flutter/material.dart';
@@ -15,6 +15,7 @@ import '../app.dart';
 import '../design/app_surfaces.dart';
 import 'claim_proof_label.dart';
 import 'claim_widgets.dart';
+import 'remembered_password.dart';
 import 'my_radios_screen.dart' show removeRadio;
 import '../design/adaptive_tiles.dart';
 import '../../radio/path_tools.dart' show meshId;
@@ -29,6 +30,7 @@ class _ClaimRepeatersScreenState extends State<ClaimRepeatersScreen> {
   final _search = TextEditingController();
   final _paste = TextEditingController();
   final Map<String, TextEditingController> _pw = {};
+  final Map<String, RememberedPassword> _remembered = {};
   String? _pasteError;
 
   /// The picker is open at the start (nothing to show yet) and after "Claim another".
@@ -47,11 +49,16 @@ class _ClaimRepeatersScreenState extends State<ClaimRepeatersScreen> {
 
   TextEditingController _pwFor(String key) => _pw.putIfAbsent(key, TextEditingController.new);
 
+  RememberedPassword _rememberedFor(String key) => _remembered.putIfAbsent(key, () => RememberedPassword(_pwFor(key)));
+
   void _prove(RepeaterBatchController b, String key) {
     final c = _pwFor(key);
     if (c.text.isEmpty) return;
     final ok = b.prove(key, c.text);
-    if (ok) c.clear(); // the flow holds it now; nothing on screen does
+    if (ok) {
+      c.clear(); // the flow holds it now; nothing on screen does
+      _rememberedFor(key).again();
+    }
     setState(() {});
   }
 
@@ -238,6 +245,15 @@ class _ClaimRepeatersScreenState extends State<ClaimRepeatersScreen> {
     final others = b.busy && b.activeKey != r.key;
     final canProve = connected && !others && r.state != BatchRowState.proving;
     final claim = s.claims.claimFor(r.key);
+    if (connected && !r.alreadyYours && (r.state == BatchRowState.notStarted || r.state == BatchRowState.failed)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _rememberedFor(r.key).follow(s, r.key, () {
+            if (mounted) setState(() {});
+          });
+        }
+      });
+    }
     return Card(
       key: ValueKey('batch-${r.key}'),
       child: Padding(
@@ -327,9 +343,10 @@ class _ClaimRepeatersScreenState extends State<ClaimRepeatersScreen> {
                     autocorrect: false,
                     enableSuggestions: false,
                     maxLength: 15,
-                    decoration: const InputDecoration(
-                      label: Text('Repeater admin password', maxLines: 2),
-                      helperText: 'Kept in memory on this phone only.',
+                    decoration: InputDecoration(
+                      label: const Text('Repeater admin password', maxLines: 2),
+                      helperText: _rememberedFor(r.key).helper,
+                      helperMaxLines: 3,
                     ),
                     onChanged: (_) => setState(() {}),
                   ),
