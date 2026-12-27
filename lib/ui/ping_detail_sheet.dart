@@ -33,7 +33,7 @@ String _ll(double v) => v.toStringAsFixed(5);
 
 String _result(DrivePing p) {
   if (p.kind == PingKind.rx) return 'Heard a packet';
-  if (p.heardNothing) return 'Heard nothing';
+  if (p.unanswered) return 'Heard nothing';
   final n = repeatersHeard(p).length;
   return 'Heard $n repeater${n == 1 ? '' : 's'}';
 }
@@ -92,7 +92,7 @@ class PingDetailSheet extends StatelessWidget {
     final p = ping;
     final units = AppScope.unitsOf(context);
     final snr = bestSnr(p);
-    final color = mc.forPing(heard: !p.heardNothing, snr: snr);
+    final color = mc.forPing(heard: !p.unanswered, snr: snr);
     // Rows the phone or radio did not record are left out (build 76; they used to show as a column of dashes).
     final facts = <(String, String)>[
       if (embedded) ('Time', tf.dateTime(p.ts, seconds: true, weekday: true)),
@@ -147,11 +147,13 @@ class PingDetailSheet extends StatelessWidget {
           const _Heading('Nearby check', null),
           _NeighborRow(n: p.neighbor!, lookup: lookup),
         ],
-        if (p.heardNothing)
+        if (p.unanswered)
           Padding(
             padding: const EdgeInsets.all(Gap.l),
             child: Text(
-              'No repeater answered this ping. It still counts: it shows where there is no coverage.',
+              p.noAnswer
+                  ? 'No repeater nearby answered this check.'
+                  : 'No repeater answered this ping. It still counts: it shows where there is no coverage.',
               style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant),
             ),
           ),

@@ -2,6 +2,7 @@
 // those are not pings this phone sent, so "N of M pings heard" counts sent pings on both sides. Counting them made the line
 // disagree with its own percentage ("26 of 40 pings heard (74%)").
 import '../../app/app_state.dart';
+import '../../core/drive_analysis.dart' show countedPings;
 import '../../core/model.dart';
 
 /// The newest ping this phone sent; on a listen-only drive the newest packet heard. [AppState.recentPings] is newest first.
@@ -35,9 +36,8 @@ String pingsAndPackets(int sent, int overheard) {
   return [if (sent > 0) '$sent ${sent == 1 ? 'ping' : 'pings'}', if (overheard > 0) packetsHeard(overheard)].join(', ');
 }
 
-String pingsAndPacketsOf(Iterable<DrivePing> all) {
-  final sent = all.where((p) => p.kind == PingKind.tx).length;
-  return pingsAndPackets(sent, all.length - sent);
+String pingsAndPacketsOf(List<DrivePing> all) {
+  return pingsAndPackets(countedPings(all).length, all.where((p) => p.kind == PingKind.rx).length);
 }
 
 String pingLogLine(AppState s) => pingsAndPackets(s.txPingCount, s.pingCount - s.txPingCount);

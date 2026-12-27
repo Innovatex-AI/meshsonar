@@ -187,7 +187,7 @@ class PersonalProgress {
       final noise = <double>[];
       final tx = <double, int>{};
       for (final p in pings) {
-        if (p.kind == PingKind.tx) {
+        if (p.kind == PingKind.tx && !p.noAnswer) {
           final c = cellIndexOf(p.lat, p.lon);
           cells.add(c);
           if (seenCells.add(c)) newCells++;

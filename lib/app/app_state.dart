@@ -3312,8 +3312,6 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   /// The drive's Live Activity (iOS Lock Screen and Dynamic Island). main.dart sets the real one; tests leave this.
   DriveActivitySink driveActivity = const NoDriveActivity();
   final Set<String> _actRepeaters = {};
-  double _actDistanceM = 0;
-  DrivePing? _actLastPing;
   DriveActivityState? _actShown;
   DateTime? _actShownAt;
 
@@ -3321,9 +3319,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         pings: _txCount,
         heard: _heardCount,
         repeaters: _actRepeaters.length,
-        distance: units.distance(_actDistanceM),
+        distance: units.distance(driveDistanceM),
         status: statusLine,
-        lastHeard: _actLastPing == null ? null : !_actLastPing!.heardNothing,
+        lastHeard: lastPingAnswered,
       );
 
   @visibleForTesting
@@ -3389,6 +3387,32 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   /// Every ping of the current drive, oldest first (the map and the ping log use the whole drive).
   final List<DrivePing> _drivePings = [];
   List<DrivePing> get drivePings => List.unmodifiable(_drivePings);
+
+  /// This drive's nearby checks nobody answered. They count as pings sent, but the map and the heard list leave them out.
+  final List<DrivePing> _missedChecks = [];
+
+  /// Everything this drive recorded, in time order: [drivePings] and the checks nobody answered.
+  List<DrivePing> get loggedPings => [..._drivePings, ..._missedChecks]..sort((a, b) => a.ts.compareTo(b.ts));
+
+  /// Metres driven, along every ping: the drive report's distance.
+  double get driveDistanceM {
+    if (_distanceOf != _drivePings.length + _missedChecks.length) {
+      final all = loggedPings;
+      _distanceOf = all.length;
+      _distanceM = 0;
+      for (var i = 1; i < all.length; i++) {
+        _distanceM += haversineM(all[i - 1].lat, all[i - 1].lon, all[i].lat, all[i].lon);
+      }
+    }
+    return _distanceM;
+  }
+
+  double _distanceM = 0;
+  int _distanceOf = 0;
+
+  /// Whether the last ping this phone sent was answered; null before the first.
+  bool? get lastPingAnswered => _lastPingAnswered;
+  bool? _lastPingAnswered;
 
   /// Who's in range: repeaters heard this drive; "live" until not heard for settings.heardHoldPings pings.
   final HeardTracker heard = HeardTracker();
@@ -3712,6 +3736,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       _lastFinishedSessionId = null;
       _recent.clear();
       _drivePings.clear();
+      _missedChecks.clear();
+      _distanceOf = -1;
+      _lastPingAnswered = null;
       heard
         ..holdPings = s.heardHoldPings
         ..reset();
@@ -3754,7 +3781,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         onHealth: (h) => gpsHealth.value = h,
         access: services.locationAccess?.check,
         background: services.backgroundLocation,
-        firstPingPending: () => _txCount == 0,
+        firstPingPending: () => _txCount == _missedChecks.length,
         distance: (m) => units.shortLength(m),
         // Battery (build 70): no radio caps the GPS at High; a drive left parked / without a radio ends and is saved.
         radioConnected: () => connected,
@@ -3833,8 +3860,6 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       unawaited(_ctx?.start());
       _scheduleDriveSync();
       _actRepeaters.clear();
-      _actDistanceM = 0;
-      _actLastPing = null;
       _actShown = _activityState();
       _actShownAt = services.clock();
       unawaited(driveActivity.start(services.clock(), _actShown!));
@@ -3903,7 +3928,13 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     final sid = _session?.id;
     if (sid == null) return;
     if (ping.noAnswer) {
-      // "No answer" is upload-only: no count, no map, no heard list (wardriving plan v2, V6).
+      // A check nobody answered counts as a ping sent, as in the drive report. No map and no heard list: a miss is no gap.
+      _pingCount++;
+      _txCount++;
+      _missedChecks.add(ping);
+      _lastPingAnswered = false;
+      notifyListeners();
+      _activityUpdate(now: true);
       _enqueueWrite(sid, ping);
       return;
     }
@@ -3914,9 +3945,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       onTxPing?.call(ping);
       if (!ping.heardNothing) _heardCount++;
       _smartCells.record(ping.lat, ping.lon, {for (final e in ping.echoes) e.repeater}.length);
-      final prev = _actLastPing;
-      if (prev != null) _actDistanceM += haversineM(prev.lat, prev.lon, ping.lat, ping.lon);
-      _actLastPing = ping;
+      _lastPingAnswered = !ping.unanswered;
       for (final e in ping.echoes) {
         _actRepeaters.add(e.repeater);
       }
