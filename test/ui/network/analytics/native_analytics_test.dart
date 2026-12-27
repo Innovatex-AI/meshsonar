@@ -257,6 +257,12 @@ void main() {
       expect(find.byKey(const Key('my-repeaters-updated')), findsOneWidget);
       expect(t.takeException(), isNull);
     });
+
+    test('longest silent first, also among repeaters of one status', () {
+      RepeaterInsight r(String key, int? minutesAgo, {String status = 'active'}) =>
+          RepeaterInsight(key: key, name: key, status: status, lastHeardAt: minutesAgo == null ? null : DateTime.utc(2026, 12, 27).subtract(Duration(minutes: minutesAgo)));
+      expect(myRepeatersInOrder([r('a', 1), r('b', 200), r('c', 5), r('d', 9000, status: 'silent')]).map((x) => x.key), ['d', 'b', 'c', 'a']);
+    });
   });
 
   group('Status (W9)', () {

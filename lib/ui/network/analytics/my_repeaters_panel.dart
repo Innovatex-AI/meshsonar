@@ -27,12 +27,14 @@ import '../nodes/node_ui.dart' show StatusDot, UpdatedLine, readableName;
 import '../packets/packet_ui.dart' show dotJoin, snrText;
 import '../../design/adaptive_tiles.dart';
 
-/// Worst status first, then by name.
+/// Longest silent first: by status, then by when it was last heard (never first), then by name.
 List<RepeaterInsight> myRepeatersInOrder(Iterable<RepeaterInsight> rows) {
   int rank(String s) => switch (s) { 'silent' => 0, 'degraded' => 1, 'unknown' => 2, _ => 3 };
   return [...rows]..sort((a, b) {
       final r = rank(a.status).compareTo(rank(b.status));
-      return r != 0 ? r : a.label.toLowerCase().compareTo(b.label.toLowerCase());
+      if (r != 0) return r;
+      final never = DateTime.utc(1970), h = (a.lastHeardAt ?? never).compareTo(b.lastHeardAt ?? never);
+      return h != 0 ? h : a.label.toLowerCase().compareTo(b.label.toLowerCase());
     });
 }
 
