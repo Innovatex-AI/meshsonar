@@ -136,7 +136,7 @@ void main() {
     });
     test('draws a repeater over the time it was heard, ten minutes at least and never past the drive', () {
       final r = m.named.first;
-      ReportRepeater some(int a, int b) => ReportRepeater(stats: r.stats, label: r.label, known: true, position: r.position, readings: r.readings.sublist(a, b), hexes: r.hexes, hiddenReadings: 0, relayedReplies: 0, mapSnr: r.mapSnr);
+      ReportRepeater some(int a, int b) => ReportRepeater(stats: r.stats, label: r.label, known: true, position: r.position, readings: r.readings.sublist(a, b), hexes: r.hexes, hiddenReadings: 0, relayedReplies: 0);
       final (from, to) = heardSpan(some(8, 10), m);
       expect(to.difference(from), const Duration(minutes: 10));
       expect(heardSpan(some(0, 2), m).$1, m.start);
@@ -170,6 +170,11 @@ void main() {
         final pages = await reportPdf(input(d, x, f: const ReportFmt(Units.metric), choices: const ReportChoices(off: {}, repeaters: RepeaterPages.pages)));
         expect(words(pages).join(' '), isNot(matches('NaN|null|Infinity')));
       }
+    });
+    test('a repeater\'s card, page and list give the same signal; a card of overheard packets says so', () {
+      final r = m.named.first, card = repeaterCard(r, fmt).snr, page = repeaterTiles(r, fmt).firstWhere((x) => x.label == 'Signal').value;
+      expect(card, '$page dB');
+      expect(page, snrText(r.stats.medianReplySnr));
     });
     test('the hexagons are the website\'s, and a repeater\'s map draws a line to each', () {
       final r = m.named.single, s = repeaterScene(m, r);

@@ -264,7 +264,7 @@ class _OverviewState extends State<_Overview> {
             Text('No packets are kept for these floods. They are kept for 90 days.', style: reportLead(context)),
         ]),
       if (on(ReportSection.maps) && m.mapped.isNotEmpty)
-        ReportCard(key: const Key('report-maps'), wide: true, title: 'Repeater maps', lead: '$mapsText Tap one for its own page.', children: [
+        ReportCard(key: const Key('report-maps'), wide: true, title: 'Repeater maps', lead: '$cardsText Tap one for its own page.', children: [
           LayoutBuilder(builder: (context, box) {
             final n = math.max(1, (box.maxWidth / 300).floor()), w = (box.maxWidth - (n - 1) * Gap.s) / n;
             return Wrap(spacing: Gap.s, runSpacing: Gap.s, children: [for (final x in cards) SizedBox(width: w, child: _RepeaterCard(v, x, () => openRepeater(x.id)))]);
@@ -331,7 +331,7 @@ class _RepeaterCard extends StatelessWidget {
                   Text(r.label, style: reportTitle(context).copyWith(fontSize: 13)),
                   const SizedBox(height: 2),
                   Wrap(spacing: Gap.m, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                    Row(mainAxisSize: MainAxisSize.min, children: [InkDot(snrInk(r.mapSnr, v.m.sf)), const SizedBox(width: 5), Text(x.snr, style: reportLead(context).copyWith(fontSize: 12))]),
+                    Row(mainAxisSize: MainAxisSize.min, children: [InkDot(snrInk(signalOf(r), v.m.sf)), const SizedBox(width: 5), Text(x.snr, style: reportLead(context).copyWith(fontSize: 12))]),
                     Text(x.hexagons, style: reportLead(context).copyWith(fontSize: 12)),
                     Text(x.far, style: reportLead(context).copyWith(fontSize: 12)),
                   ]),

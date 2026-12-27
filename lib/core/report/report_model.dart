@@ -191,8 +191,6 @@ class ReportRepeater {
   /// Direct readings at hidden places, and replies that came through another repeater.
   final int hiddenReadings, relayedReplies;
 
-  /// The middle SNR of [readings], which is what its map shows.
-  final double? mapSnr;
   const ReportRepeater({
     required this.stats,
     required this.label,
@@ -202,7 +200,6 @@ class ReportRepeater {
     required this.hexes,
     required this.hiddenReadings,
     required this.relayedReplies,
-    required this.mapSnr,
   });
   String get id => stats.id;
   bool get named => stats.named;
@@ -465,7 +462,6 @@ class ReportModel {
             hexes: hexesOf(shown, h3, sf),
             hiddenReadings: mine.length - shown.length,
             relayedReplies: s.replies - mine.where((x) => x.r.kind != ReadingKind.overheard).length,
-            mapSnr: medianOf([for (final x in shown) ?x.snr]),
           );
         }(),
     ];
