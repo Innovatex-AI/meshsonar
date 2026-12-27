@@ -254,13 +254,25 @@ int bestRoute(FloodView x) {
 
 typedef Project = Pt Function(HexPoint p);
 
-/// Where places fall on plain paper [w] by [h], for a map without a base map.
-Project flatProjection(SceneBounds b, double w, double h, {double pad = 24, double maxZoom = 15}) {
-  double y(double lat) => math.log(math.tan(math.pi / 4 + lat * math.pi / 360)) * 180 / math.pi;
-  final k = math.min(math.min((w - 2 * pad) / (b.east - b.west), (h - 2 * pad) / (y(b.north) - y(b.south))), 256 * math.pow(2, maxZoom) / 360);
-  final cx = (b.west + b.east) / 2, cy = (y(b.north) + y(b.south)) / 2;
-  return (p) => (w / 2 + (p.lon - cx) * k, h / 2 - (y(p.lat) - cy) * k);
+/// The part of the world a still map shows: its middle in degrees (upright: Mercator degrees) and pixels per degree.
+typedef StillView = ({double k, double cx, double cy, double w, double h});
+
+double mercatorDeg(double lat) => math.log(math.tan(math.pi / 4 + lat * math.pi / 360)) * 180 / math.pi;
+
+/// [b] as large as it fits [w] by [h].
+StillView stillView(SceneBounds b, double w, double h, {double pad = 24, double maxZoom = 15}) {
+  final north = mercatorDeg(b.north), south = mercatorDeg(b.south);
+  return (
+    k: math.min(math.min((w - 2 * pad) / (b.east - b.west), (h - 2 * pad) / (north - south)), 256 * math.pow(2, maxZoom) / 360),
+    cx: (b.west + b.east) / 2,
+    cy: (north + south) / 2,
+    w: w,
+    h: h,
+  );
 }
+
+/// Where places fall on such a map.
+Project projectionOf(StillView v) => (p) => (v.w / 2 + (p.lon - v.cx) * v.k, v.h / 2 - (mercatorDeg(p.lat) - v.cy) * v.k);
 
 bool _hits(List<double> a, List<double> b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 

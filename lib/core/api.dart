@@ -22,6 +22,7 @@ import 'region_lookup.dart';
 import 'server_url.dart';
 import 'time_format.dart';
 import 'units.dart';
+import 'report/report_model.dart' show DriveRoutes;
 
 export 'mqtt_contract.dart';
 export 'plan_contract.dart';
@@ -85,6 +86,12 @@ class SessionSummary {
 }
 
 /// Local, crash-safe storage on the device. Every ping is written the moment it's captured.
+/// A store that also hands out the nearby checks nobody answered, which [DriveStore.pings] leaves out (the map and the
+/// lists show answered pings and floods; the drive report counts every ping).
+abstract interface class AllPings {
+  Future<List<DrivePing>> allPings(String sessionId);
+}
+
 abstract class DriveStore {
   Future<void> startSession(DriveSession session);
 
@@ -542,6 +549,10 @@ abstract class CmatClient {
 
   /// `GET driver-drive?id=`: a drive of this account with every ping the server holds (owner view, untrimmed).
   Future<ServerDriveDetail> driverDrive(String driverKey, String sessionId) => throw const CmatException('not supported by this client');
+
+  /// `GET driver-drive?id=&part=routes`: where the drive's floods went, by ping. Null from a server that does not know it.
+  /// Asked apart from the drive because it takes the server seconds.
+  Future<DriveRoutes?> driverDriveRoutes(String driverKey, String sessionId) => throw const CmatException('not supported by this client');
 
   /// `POST driver-drive-update`: rename ([label], empty clears it) and/or hide from the public maps ([hidden]).
   Future<void> updateServerDrive(String driverKey, String sessionId, {String? label, bool clearLabel = false, bool? hidden}) =>

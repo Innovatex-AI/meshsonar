@@ -51,6 +51,7 @@ import 'report_body.dart' show problemReportMaxBytes;
 import 'drive_end.dart';
 import 'observer_status.dart';
 import 'telemetry_uploader.dart';
+import 'report/report_model.dart' show DriveRoutes;
 
 /// One rejected ping, as reported by the server (only the first 20 are listed).
 class PingRejection {
@@ -445,6 +446,12 @@ class HttpCmatClient implements CmatClient, TelemetryTransport, ObserverStatusTr
   Future<ServerDriveDetail> driverDrive(String driverKey, String sessionId) async {
     final j = await _send('GET', 'driver-drive', driverKey: driverKey, query: {'id': sessionId}, timeout: const Duration(seconds: 90));
     return ServerDriveDetail.tryParse(j) ?? (throw const CmatException('server sent an unreadable answer', status: 200));
+  }
+
+  @override
+  Future<DriveRoutes?> driverDriveRoutes(String driverKey, String sessionId) async {
+    final j = await _send('GET', 'driver-drive', driverKey: driverKey, query: {'id': sessionId, 'part': 'routes'}, timeout: const Duration(seconds: 90));
+    return DriveRoutes.tryParse(j['routes']);
   }
 
   @override

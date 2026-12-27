@@ -115,6 +115,7 @@ import 'chat_controller.dart' show ChatController;
 import 'meshtrack_wiring.dart' show FileMtLastKnownStore, MeshTrackGroupOps, MeshTrackService, MeshTrackWiring, MtChatBinding, MtLastKnownStore;
 import 'drive_auto_end_notice.dart';
 import 'drive_power_governor.dart' show DriveAutoEnd;
+import '../core/report/report_model.dart' show DriveRoutes;
 
 part 'observer_wiring.dart';
 
@@ -486,6 +487,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   Future<RevealedKey> revealKeyOnServer(String kind, String id) async => client.revealKey(_requireKey(), kind: kind, id: id);
 
   Future<ServerDriveDetail> loadServerDrive(String sessionId) async => client.driverDrive(_requireKey(), sessionId);
+
+  /// Where the floods of a drive went; null when the server has not been taught to say.
+  Future<DriveRoutes?> loadServerDriveRoutes(String sessionId) async => client.driverDriveRoutes(_requireKey(), sessionId);
 
   Future<void> updateServerDrive(String sessionId, {String? label, bool clearLabel = false, bool? hidden}) async {
     // Hidden: a confirmation still waiting keeps nothing; the server drops the drive's positions by drive_ref (section 8.7).

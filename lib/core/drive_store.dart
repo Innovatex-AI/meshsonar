@@ -119,7 +119,7 @@ Future<List<String>> closeOrphanedSessions(DriveStore store, {Set<String> except
   return closed;
 }
 
-class JsonlDriveStore implements DriveStore, RecordedPingCount, TraceStore, MapHealthStore, SyncLedger, ZoneHeldLedger, StorageSized, DriveContextLedger, ContextSyncLedger, ChunkedExport {
+class JsonlDriveStore implements DriveStore, AllPings, RecordedPingCount, TraceStore, MapHealthStore, SyncLedger, ZoneHeldLedger, StorageSized, DriveContextLedger, ContextSyncLedger, ChunkedExport {
   final Directory root;
   final Directory _sessionsDir;
   final Map<String, Future<void>> _locks = {};
@@ -612,6 +612,9 @@ class JsonlDriveStore implements DriveStore, RecordedPingCount, TraceStore, MapH
   @override
   Future<List<DrivePing>> pings(String sessionId) =>
       _locked(sessionId, () async => (await _readPings(sessionId)).where((p) => !p.noAnswer).toList()); // "no answer" is upload-only
+
+  @override
+  Future<List<DrivePing>> allPings(String sessionId) => _locked(sessionId, () => _readPings(sessionId));
 
   @override
   Future<int> recordedPings(String sessionId) => _locked(sessionId, () async => (await _readPings(sessionId)).length);

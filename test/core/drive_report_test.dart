@@ -94,7 +94,7 @@ ReportData data(List<DrivePing> pings) => ReportData(
     );
 
 Future<Drawing> flatStill(Scene s, double w, double h, {double pad = 24, double nameSize = 11.5, double marks = 1}) async =>
-    Drawing(w, h, s.bounds == null ? const [] : sceneShapes(s, flatProjection(s.bounds!, w, h, pad: pad), w, h, light: true, nameSize: nameSize, marks: marks));
+    Drawing(w, h, s.bounds == null ? const [] : sceneShapes(s, projectionOf(stillView(s.bounds!, w, h, pad: pad, maxZoom: s.maxZoom)), w, h, light: true, nameSize: nameSize, marks: marks));
 
 ReportPdfWriter writer() {
   ByteData font(String n) => ByteData.sublistView(File('assets/fonts/pdf/ibm-plex-$n.ttf').readAsBytesSync());

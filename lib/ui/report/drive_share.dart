@@ -1,145 +1,249 @@
-// The one Share sheet for a drive (Round 5 D-6). The drive card's menu, the drive detail screen and the report all open
-// it, with the same four rows under the same names:
-//   Report (PDF)                 the report: numbers, charts in vector, repeaters and grid cells;
-//   Summary (text)               the report's numbers as a short text;
-//   Spreadsheet (CSV)            every table of the report in one CSV file, including the exact track;
-//   Drive file (for re-upload)   the drive in Drive Format v1 (JSON), exact track, for uploading again elsewhere.
-// Build 76 had "Share", "Export" and "Export & share" for the drive file and hid the PDF behind an icon.
-// Exported files are UTC whatever the time setting and say so (Round 2 N-U8); a drive with no pings has no PDF or CSV
-// (never an empty file).
+// Share a drive: the picture for a text, the PDF and the spreadsheet, made on the phone. The start and end of the drive are
+// left out unless the person shows them, and privacy zones always. The drive's own file, for uploading it again, has the
+// exact track and stands apart at the bottom.
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Ink;
+import 'package:flutter/services.dart' show rootBundle;
 
-import '../../app/app_state.dart';
-import '../../app/drive_context_hook.dart' show contextLedgerOf;
-import '../../core/api.dart' show DriveEnvStatus, WeatherSnapshot;
-import '../../core/drive_report.dart';
-import '../../core/drive_report_battery.dart' show loadDriveBatteryLine;
-import '../../core/drive_report_export.dart';
-import '../../core/drive_report_pdf.dart';
-import '../../core/drive_stats.dart' show formatDuration;
-import '../../core/drive_store.dart' show JsonlDriveStore;
-import '../../core/time_format.dart' show utcStamp;
-import '../app.dart';
-import '../design/app_surfaces.dart' show AppAction, AppToastKind, showAppActionSheet, showAppToast;
-import '../onboarding/ui_prefs.dart' show driveLabel;
-import 'drive_report_screen.dart' show loadDriveReport;
-import 'pdf_export.dart';
+import '../../core/drive_analysis.dart' show hiddenPlaces;
+import '../../core/report/report_choices.dart';
+import '../../core/report/report_model.dart';
+import '../../core/report/report_pdf_pages.dart';
+import '../../core/report/report_pdf_writer.dart';
+import '../../core/report/report_picture.dart';
+import '../../core/report/report_scenes.dart' show MapMode, driveScene;
+import '../../core/report/report_spreadsheet.dart';
+import '../../core/report/shapes.dart' show Drawing;
+import '../../core/time_format.dart' as tf;
+import '../app.dart' show AppScope;
+import '../design/app_surfaces.dart';
+import '../design/app_widgets.dart' show AppSwitchTile;
+import '../map/coverage_map.dart' show CoverageMap;
+import '../onboarding/ui_prefs.dart' show uiPrefsFor;
+import '../theme.dart';
+import 'drive_report_screen.dart' show loadReportView;
+import 'report_customize.dart' show ReportLabel, ReportSheet;
+import 'report_draw.dart';
+import 'report_maps.dart';
+import 'report_parts.dart';
+import 'report_view.dart';
 
-/// The drive's name, or its start in UTC: the title inside an exported file ("2026-10-24 21:39 UTC").
-String exportTitleOf(AppState s, DriveReport r) => driveLabel(s, r.session.id, r.session.label) ?? utcStamp(r.session.startedAt);
+/// Meters left out at each end of a shared drive; more when the person's own setting is more.
+const double kHideEndsM = 500;
 
-/// The phone battery headline of [sessionId] ("Battery: 82% → 61% ..."); null with fewer than 2 battery samples.
-Future<String?> driveBatteryLine(AppState s, String sessionId) {
-  final store = s.services.store;
-  return loadDriveBatteryLine(contextLedgerOf(s.services), store is JsonlDriveStore ? store.root : null, sessionId);
+/// The model of what is shared. Throws when the privacy zones could not be read: then nothing may leave the phone.
+Future<ReportModel> sharedModel(ReportView v, {required bool hideEnds}) async {
+  final zones = v.app.privacyZones, gate = await zones.ensureLoaded();
+  if (!gate.loaded) throw StateError('The privacy zones could not be read.');
+  final hidden = hiddenPlaces(v.d.pings, trimM: hideEnds ? math.max(kHideEndsM, zones.trimM.toDouble()) : 0, zones: zones.zones);
+  return ReportModel.build(v.d, h3: CoverageMap.hexEngine, units: v.f.units, hidden: hidden, from: v.from, to: v.to);
 }
 
-/// The server's hourly weather for this drive, for the exports: only when the report's Weather block would show it
-/// (server does weather, key approved, category on, drive uploaded) and the answer is `ready`. Anything else exports
-/// without a weather section; nothing is invented and the export is never held up (8 s at most).
-Future<List<WeatherSnapshot>> weatherForExport(AppState s, DriveReport r) async {
-  if (!s.driveWeatherEnabled) return const [];
-  try {
-    final unsynced = (await s.services.store.unsyncedPings(r.session.id)).length;
-    if (r.sortedPings.length - unsynced <= 0) return const [];
-    final res = await s.driveWeather(r.session.id).timeout(const Duration(seconds: 8));
-    return res.env.status == DriveEnvStatus.ready ? res.env.snapshots : const [];
-  } catch (_) {
-    return const [];
+enum ReportFile {
+  picture('Picture, for texts'),
+  pdf('PDF, the full report'),
+  sheet('Spreadsheet, every ping');
+
+  final String label;
+  const ReportFile(this.label);
+}
+
+String _day(DateTime t) {
+  final w = tf.wallClock(t);
+  return '${w.year}-${'${w.month}'.padLeft(2, '0')}-${'${w.day}'.padLeft(2, '0')}';
+}
+
+/// Makes one of the files. [r]: the PDF of that repeater only.
+Future<File> makeReportFile(ReportView v, ReportModel m, ReportFile kind, {required ReportInks Function() pictureInks, required List<int> signal, ReportRepeater? r}) async {
+  final dir = await v.app.services.exportDir(), day = _day(m.start);
+  File named(String n) => File('${dir.path}/$n');
+  switch (kind) {
+    case ReportFile.sheet:
+      return named('drive-$day.csv').writeAsString(reportCsv(m, v.d, v.f), flush: true);
+    case ReportFile.picture:
+      final image = await drawingImage(await reportPicture(m, v.d, v.f, v.title, stillsFor(dark: true)), pictureInks());
+      try {
+        final png = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+        return await named('drive-$day.png').writeAsBytes(png.buffer.asUint8List(), flush: true);
+      } finally {
+        image.dispose();
+      }
+    case ReportFile.pdf:
+      final fonts = await Future.wait([for (final n in const ['sans-400', 'sans-600', 'mono-500']) rootBundle.load('assets/fonts/pdf/ibm-plex-$n.ttf')]);
+      final writer = ReportPdfWriter(sans: fonts[0], bold: fonts[1], mono: fonts[2]);
+      final input = PdfInput(d: v.d, m: m, f: v.f, choices: v.choices, title: v.title, still: stillsFor(dark: false, forPdf: true), text: writer);
+      final pages = r == null ? await reportPdf(input) : await oneRepeaterPdf(r, input);
+      final Uint8List bytes = await writer.write(pages, inks: paperInks(signal), title: r == null ? '${v.title}, ${v.f.dateYear(m.start)}' : r.label);
+      final safe = r == null ? 'drive-report' : r.label.replaceAll(RegExp(r'[^A-Za-z0-9._-]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
+      return named('${safe.isEmpty ? 'repeater' : safe}-$day.pdf').writeAsBytes(bytes, flush: true);
   }
 }
 
-/// The rows of the Share sheet, in order.
-enum DriveShareChoice { pdf, text, csv, driveFile }
+/// The Share sheet of an open report.
+Future<void> showReportShare(BuildContext context, ReportView v, {ValueChanged<ReportChoices>? onChoices}) =>
+    showAppSheet<void>(context, detents: const [0.92], builder: (_, c) => _Share(controller: c, view: Future.value(v), onChoices: onChoices));
 
-/// Opens the Share sheet for [sessionId]. [report] and [battery] are passed by the report screen, which already has
-/// them; from the card and the detail screen the report is built when a row that needs it is picked.
-Future<void> showDriveShareSheet(BuildContext context, String sessionId, {DriveReport? report, String? battery}) async {
+/// The same, for one repeater.
+Future<void> shareRepeaterReport(BuildContext context, ReportView v, ReportRepeater r) =>
+    showAppSheet<void>(context, detents: const [0.5, 0.92], builder: (_, c) => _Share(controller: c, view: Future.value(v), repeater: r.id));
+
+/// The same from the list of drives and the drive's own page, where the report is not open.
+Future<void> showDriveShareSheet(BuildContext context, String sessionId) {
   final s = AppScope.read(context);
-  var pings = report?.sortedPings.length;
-  if (pings == null) {
-    for (final x in s.sessions) {
-      if (x.session.id == sessionId) pings = x.pingCount;
+  return showAppSheet<void>(context, detents: const [0.92], builder: (_, c) => _Share(controller: c, view: loadReportView(s, sessionId)));
+}
+
+class _Share extends StatefulWidget {
+  final ScrollController controller;
+  final Future<ReportView> view;
+  final String? repeater;
+  final ValueChanged<ReportChoices>? onChoices;
+  const _Share({required this.controller, required this.view, this.repeater, this.onChoices});
+  @override
+  State<_Share> createState() => _ShareState();
+}
+
+class _ShareState extends State<_Share> {
+  ReportView? _v;
+  ReportModel? _m;
+  Drawing? _preview;
+  late ReportChoices _c;
+  ReportFile? _busy;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.view.then((v) {
+      if (!mounted) return;
+      _v = v;
+      _c = v.choices.copyWith(hideEnds: true);
+      unawaited(_build());
+    }, onError: (Object _) {
+      if (mounted) setState(() => _failed = true);
+    });
+  }
+
+  ReportView get _view => ReportView(app: _v!.app, sessionId: _v!.sessionId, title: _v!.title, d: _v!.d, m: _v!.m, f: _v!.f, choices: _c, onPhone: _v!.onPhone, from: _v!.from, to: _v!.to);
+
+  Future<void> _build() async {
+    final hide = _c.hideEnds;
+    setState(() {
+      _m = null;
+      _preview = null;
+      _failed = false;
+    });
+    try {
+      final m = await sharedModel(_view, hideEnds: hide);
+      if (!mounted || hide != _c.hideEnds) return;
+      setState(() => _m = m);
+      if (widget.repeater != null) return;
+      final d = await reportPicture(m, _v!.d, _v!.f, _v!.title, stillsFor(dark: true));
+      if (mounted && hide == _c.hideEnds) setState(() => _preview = d);
+    } catch (e) {
+      _v!.app.diagnostics.add('Sharing a drive report: $e');
+      if (mounted) setState(() => _failed = true);
     }
   }
-  final hasPings = (pings ?? 0) > 0;
-  final v = await showAppActionSheet<DriveShareChoice>(
-    context,
-    title: 'Share',
-    message: hasPings ? 'The spreadsheet and the drive file contain your exact track. The report shows where you drove.' : null,
-    actions: [
-      if (hasPings) const AppAction('Report (PDF)', DriveShareChoice.pdf, key: Key('report-export-pdf')),
-      const AppAction('Summary (text)', DriveShareChoice.text, key: Key('report-export-text')),
-      if (hasPings) const AppAction('Spreadsheet (CSV)', DriveShareChoice.csv, key: Key('report-export-csv')),
-      const AppAction('Drive file (for re-upload)', DriveShareChoice.driveFile, key: Key('share-drive-file')),
-    ],
-  );
-  if (v == null || !context.mounted) return;
-  await shareDrive(context, sessionId, v, report: report, battery: battery);
-}
 
-/// Makes and shares one of the Share sheet's files.
-Future<void> shareDrive(BuildContext context, String sessionId, DriveShareChoice choice, {DriveReport? report, String? battery}) async {
-  final s = AppScope.read(context);
-  if (choice == DriveShareChoice.driveFile) {
-    await s.exportAndShare(sessionId);
-    return;
-  }
-  void fail(String message, Object e) {
-    s.diagnostics.add('$message $e'); // the raw error is for the log, not for the driver
-    if (context.mounted) showAppToast(context, message, kind: AppToastKind.error);
+  void _choose(ReportChoices c) {
+    final again = c.hideEnds != _c.hideEnds;
+    setState(() => _c = c);
+    final keep = widget.onChoices;
+    keep == null ? unawaited(uiPrefsFor(_v!.app).setDriveReport(c.encode())) : keep(c);
+    if (again) unawaited(_build());
   }
 
-  DriveReport r;
-  try {
-    r = report ?? await loadDriveReport(s, sessionId);
-  } catch (e) {
-    fail('Couldn\'t build the report.', e);
-    return;
-  }
-  final line = battery ?? (report == null ? await driveBatteryLine(s, sessionId).catchError((Object _) => null) : null);
-  // On a weak signal the weather can take seconds: say something is happening instead of a tap that seems lost.
-  final slow = Timer(const Duration(seconds: 1), () {
-    if (context.mounted) showAppToast(context, 'Making the file…');
-  });
-  final List<WeatherSnapshot> w;
-  try {
-    w = await weatherForExport(s, r);
-  } finally {
-    slow.cancel();
-  }
-  final base = 'meshsonar-report-${sessionId.split('-').first}';
-  final title = exportTitleOf(s, r);
-  try {
-    switch (choice) {
-      case DriveShareChoice.pdf:
-        final light = MeshSonarColors.light;
-        final colors = DrivePdfColors(
-          signal: (snr) => light.forPing(heard: true, snr: snr).toARGB32(),
-          neutral: DrivePdfColors.standard.neutral,
-          warning: light.warning.toARGB32(),
-        );
-        await shareReportPdf(s, '$base.pdf',
-            driveReportPdf(r, title: title, units: s.units, duration: formatDuration, weather: w, battery: line, colors: colors));
-      case DriveShareChoice.text:
-        await _write(s, '$base.txt',
-            r.toText(title: 'MeshSonar drive report: $title', units: s.units, duration: formatDuration, weather: w, battery: line));
-      case DriveShareChoice.csv:
-        await _write(s, '$base.csv', r.toCsv(nameOf: s.repeaterName, weather: w));
-      case DriveShareChoice.driveFile:
-        break;
+  Future<void> _send(ReportFile kind) async {
+    final m = _m, v = _view, palette = MeshSonarColors.of(context).palette, id = widget.repeater;
+    if (m == null || _busy != null) return;
+    setState(() {
+      _busy = kind;
+      _failed = false;
+    });
+    try {
+      final r = id == null ? null : m.repeaters.where((x) => x.id == id).firstOrNull;
+      final file = await makeReportFile(v, m, kind, pictureInks: () => ReportInks.picture(palette), signal: paperSignal(palette), r: r);
+      await v.app.services.shareFile(file);
+    } catch (e) {
+      v.app.diagnostics.add('Sharing a drive report as ${kind.name}: $e');
+      if (mounted) setState(() => _failed = true);
     }
-  } catch (e) {
-    fail(choice == DriveShareChoice.pdf ? 'Couldn\'t make the PDF. The summary and the spreadsheet still work.' : 'Couldn\'t share the report.', e);
+    if (mounted) setState(() => _busy = null);
   }
-}
 
-Future<void> _write(AppState s, String name, String text) async {
-  final dir = await s.services.exportDir();
-  final f = File('${dir.path}/$name');
-  await f.writeAsString(text);
-  await s.services.shareFile(f);
+  @override
+  Widget build(BuildContext context) {
+    final v = _v, m = _m, one = widget.repeater != null, d = _preview;
+    if (v == null) {
+      return ReportSheet(controller: widget.controller, title: 'Share', children: [
+        if (_failed) const ReportNote('This drive could not be read.') else const Padding(padding: EdgeInsets.all(Gap.xl), child: Center(child: CircularProgressIndicator())),
+      ]);
+    }
+    final empty = v.m.points.isEmpty;
+    final noPlace = m != null && !empty && driveScene(m, MapMode.signal, v.f).scene.bounds == null;
+    return ReportSheet(controller: widget.controller, title: 'Share', children: [
+      if (!one && !empty) _preview0(d),
+      if (empty) const ReportNote('Nothing was recorded on this drive.'),
+      if (!empty) ...[
+        const ReportLabel('Send as'),
+        for (final (i, k) in (one ? const [ReportFile.pdf] : ReportFile.values).indexed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Gap.s),
+            child: _button(k, one ? 'PDF of this repeater' : k.label, first: i == 0, on: m != null && _busy == null),
+          ),
+        if (_failed) Semantics(liveRegion: true, child: const ReportNote('That did not work. Check your connection and try again.')),
+        if (!one) ...[
+          const ReportLabel('Repeaters in the PDF'),
+          ReportSegments<RepeaterPages>(
+            label: 'Repeaters in the PDF',
+            value: _c.repeaters,
+            options: [for (final p in RepeaterPages.values) (p, p.label)],
+            onChanged: (p) => _choose(_c.copyWith(repeaters: p)),
+          ),
+        ],
+        const SizedBox(height: Gap.s),
+        AppSwitchTile(key: const Key('report-hide-ends'), inset: 0, title: 'Hide start and end of the drive', value: _c.hideEnds, onChanged: _busy != null ? null : (on) => _choose(_c.copyWith(hideEnds: on))),
+        ReportNote('${noPlace ? 'This whole drive is within the hidden part, so it is shared without a map. ' : ''}Privacy zones are always cut out. Both apply to ${one ? 'the PDF' : 'the picture, the PDF and the spreadsheet'}.'),
+      ],
+      if (!one && v.onPhone) ...[
+        const SizedBox(height: Gap.l),
+        ReportLink('Drive file, for uploading it again', key: const Key('share-drive-file'), onTap: () => unawaited(v.app.exportAndShare(v.sessionId))),
+        Text('It has your exact track, also at hidden places.', style: reportLead(context)),
+      ],
+    ]);
+  }
+
+  Widget _button(ReportFile k, String label, {required bool first, required bool on}) {
+    final key = Key('report-send-${k.name}'), text = Text(_busy == k ? 'Making it' : label), go = on ? () => unawaited(_send(k)) : null;
+    const size = Size.fromHeight(48);
+    return first
+        ? FilledButton(key: key, style: FilledButton.styleFrom(minimumSize: size, alignment: Alignment.centerLeft), onPressed: go, child: text)
+        : OutlinedButton(key: key, style: OutlinedButton.styleFrom(minimumSize: size, alignment: Alignment.centerLeft), onPressed: go, child: text);
+  }
+
+  Widget _preview0(Drawing? d) {
+    final c = Theme.of(context).colorScheme, inks = ReportInks.picture(MeshSonarColors.of(context).palette);
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: DecoratedBox(
+          decoration: BoxDecoration(border: Border.all(color: c.outlineVariant), borderRadius: BorderRadius.circular(Corners.card)),
+          child: d == null
+              ? AspectRatio(aspectRatio: 0.72, child: Center(child: Text(_failed ? '' : 'Drawing the picture', style: reportLead(context))))
+              : Semantics(
+                  key: const Key('report-preview'),
+                  label: 'The picture that is sent',
+                  image: true,
+                  child: AspectRatio(aspectRatio: d.w / d.h, child: FittedBox(child: CustomPaint(size: Size(d.w, d.h), painter: ShapePainter(d, inks)))),
+                ),
+        ),
+      ),
+    );
+  }
 }
