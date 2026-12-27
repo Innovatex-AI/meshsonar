@@ -158,8 +158,7 @@ class RepeaterFacts {
       relayed24h: relayed24h ?? d.health?.relayed24h,
       relayed7d: relayed7d ?? (line.any((r) => r.$3 != null) ? line.fold<int>(0, (n, r) => n + (r.$3 ?? 0)) : null),
       neighbours: neighbours ?? (p.neighbours == null ? null : rows.length),
-      // One without a time counts as here, as on the server; when none has a time nothing is said.
-      neighboursNotSeen2d: neighboursNotSeen2d ?? (rows.every((n) => n.lastAt == null) ? null : rows.where((n) => !seenLately(n, now: now)).length),
+      neighboursNotSeen2d: neighboursNotSeen2d ?? _notSeen(rows, now),
       strongestName: neighboursNotSeen2d == null ? strongestName ?? best?.node?.name : strongestName,
       strongestSnrDb: neighboursNotSeen2d == null && strongestName == null ? best?.avgSnr : strongestSnrDb,
       regionPackets24h: regionPackets24h,
@@ -181,6 +180,13 @@ class RepeaterFacts {
       regionName: regionName,
     );
   }
+}
+
+/// Neighbors not seen for 2 days. One without a time counts as here, as on the server; but then nobody can say that all were
+/// seen, so with none known to be missing the answer is null.
+int? _notSeen(List<NeighbourRow> rows, DateTime? now) {
+  final n = rows.where((r) => !seenLately(r, now: now)).length;
+  return n == 0 && (rows.isEmpty || rows.any((r) => r.lastAt == null)) ? null : n;
 }
 
 /// Whether a neighbor was last seen within 2 days; one without a time counts as seen.

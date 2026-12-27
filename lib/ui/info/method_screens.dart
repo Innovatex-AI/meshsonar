@@ -106,7 +106,7 @@ List<_Section> _methodSectionsFor(Units u) => <_Section>[
       'Battery: the last voltage the repeater reported, or one read over the radio.',
       'Last heard: the newest packet from it or through it, and the observer that heard it. Active: heard in the last 48 hours. Quiet: up to 14 days ago. Not heard lately: longer.',
       'Passed on: packets whose path holds its Short ID. A 1-byte Short ID that another repeater nearby also uses is not counted.',
-      'Neighbors: the repeaters it heard directly, or that heard it directly, in the last 7 days.',
+      'Neighbors: the repeaters it heard directly, or that heard it directly, in the last 7 days. The ones not seen for 2 days are counted apart.',
       'Share of region traffic: the packets it passed on, out of all packets heard in the region in the same time.',
     ],
   ], fold: true),

@@ -127,6 +127,11 @@ void main() {
     }
 
     await show(h.rep.keyHex);
+    // The secure store answers in its own time: under a full test run two frames were not enough.
+    for (var i = 0; i < 50 && field().controller!.text.isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+      await tester.pump();
+    }
     expect(field().controller!.text, 'hill-admin');
     expect(field().obscureText, isTrue);
     expect(find.textContaining('Remembered on this phone'), findsOneWidget);

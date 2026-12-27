@@ -76,6 +76,31 @@ void main() {
     expect(rt.prefs.limitNoticeClosed, isTrue);
   });
 
+  for (final tab in ['chat', 'map']) {
+    testWidgets('a tablet with a taskbar: the notice and its buttons stand above it, $tab tab (real Android tablet, 12-26)', (tester) async {
+      tester.view.devicePixelRatio = 1.5;
+      tester.view.physicalSize = const Size(2112, 1320);
+      tester.view.padding = const FakeViewPadding(top: 36, bottom: 72);
+      tester.view.viewPadding = const FakeViewPadding(top: 36, bottom: 72);
+      addTearDown(tester.view.reset);
+      final (rt, _, _) = rig(tester, 'app');
+      final h = Harness();
+      await h.pumpApp(tester, lastTab: tab);
+      await settleLive(tester);
+      await h.state.connect(truck, RadioKind.bluetooth);
+      await rt.limits.refresh();
+      await settleLive(tester);
+      expect(find.byKey(const Key('shell-rail')), findsOneWidget);
+      const screen = 1320 / 1.5, taskbar = 72 / 1.5;
+      expect(tester.getRect(find.byKey(const Key('background-limit-strip'))).bottom, closeTo(screen - taskbar, .5));
+      await rt.prefs.closeLimitNotice();
+      await settleLive(tester);
+      expect(find.byKey(const Key('background-limit-strip')), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+    });
+  }
+
   test('the dismissal is saved', () async {
     final dir = await Directory.systemTemp.createTemp('limit');
     final f = File('${dir.path}/a.json');

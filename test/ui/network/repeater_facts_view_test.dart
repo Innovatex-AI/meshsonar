@@ -53,12 +53,23 @@ void main() {
     expect(inTile('battery', 'No reading'), findsOneWidget);
     expect(inTile('heard', 'Not heard yet'), findsOneWidget);
     expect(inTile('traffic', 'Not known'), findsOneWidget);
-    expect(inTile('neighbours', 'Not known yet'), findsOneWidget);
+    expect(inTile('neighbours', 'Not counted'), findsOneWidget);
     expect(find.byKey(const Key('fact-share')), findsNothing);
     expect(find.text('0'), findsNothing);
     expect(inTile('battery', 'Nobody has read it yet. Its owner can read it in the app.'), findsOneWidget);
     await show(t, RepeaterFactTiles(facts: const RepeaterFacts(), units: Units.metric, now: now, mine: true));
     expect(inTile('battery', 'Nobody has read it yet. Read it in My repeaters, with Check all.'), findsOneWidget);
+  });
+
+  testWidgets('a repeater not heard for 2 days has no neighbors now', (t) async {
+    final quiet = now.subtract(const Duration(days: 4));
+    await show(t, RepeaterFactTiles(facts: RepeaterFacts(lastHeardAt: quiet, neighbours: 2, neighboursNotSeen2d: 1, strongestName: 'TJ00', strongestSnrDb: 4), units: Units.metric, now: now));
+    expect(inTile('neighbours', 'None now'), findsOneWidget);
+    expect(inTile('neighbours', '2 before it went quiet'), findsOneWidget);
+    expect(find.textContaining('not seen in 2 days'), findsNothing);
+    expect(find.textContaining('Strongest'), findsNothing);
+    expect(neighbourWords(RepeaterFacts(lastHeardAt: quiet), now: now), ('None now', ''));
+    expect(neighbourWords(const RepeaterFacts(neighbours: 3), heardAt: now, now: now), ('3', ''));
   });
 
   testWidgets('a real 0 is a 0; a shared Short ID is not counted', (t) async {

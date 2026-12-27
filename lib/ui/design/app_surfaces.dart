@@ -159,6 +159,9 @@ class AppSheetScaffold extends StatelessWidget {
     final t = Theme.of(context);
     // The home indicator is under the keyboard while it is up, so the footer needs no room for it then.
     final bottom = MediaQuery.viewInsetsOf(context).bottom > 0 ? 0.0 : MediaQuery.viewPaddingOf(context).bottom;
+    // Android's button bar or a tablet's taskbar (48 and up) covers what is under it: the list ends above it. A swipe bar
+    // is thin and see-through: the list runs under it and leaves room after its last line.
+    final solidBar = bottom >= 40;
     final heading = title == null
         ? null
         : Padding(
@@ -186,6 +189,7 @@ class AppSheetScaffold extends StatelessWidget {
         return ListView(controller: controller, padding: EdgeInsets.zero, children: [
           ?heading,
           Padding(padding: padding, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children)),
+          if (footer == null) SizedBox(height: bottom),
           ?footer,
         ]);
       }
@@ -196,8 +200,10 @@ class AppSheetScaffold extends StatelessWidget {
             child: ListView(controller: controller, padding: padding, children: [
               if (scrollTitle) heading,
               ...children,
+              if (footer == null && !solidBar) SizedBox(height: bottom),
             ]),
           ),
+          if (footer == null && solidBar) SizedBox(key: const Key('app-sheet-bar-room'), height: bottom),
           ?footer,
         ],
       );

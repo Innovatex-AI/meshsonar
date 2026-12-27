@@ -185,7 +185,7 @@ class RepeaterReachStats extends StatelessWidget {
           row('Best SNR', tot.bestSnr == null ? '-' : '${formatSnrShort(tot.bestSnr!)} dB'),
           row('Median SNR', tot.medianSnr == null ? '-' : '${formatSnrShort(tot.medianSnr!)} dB'),
           if (tot.farthestKm != null) row('Farthest heard', distance(tot.farthestKm!)),
-          if (tot.lastHeardAt != null) row('Last heard', lastSeenText(tot.lastHeardAt!.toIso8601String())),
+          if (tot.lastHeardAt != null) row('Last ping heard', lastSeenText(tot.lastHeardAt!.toIso8601String())),
         ],
       ),
     );

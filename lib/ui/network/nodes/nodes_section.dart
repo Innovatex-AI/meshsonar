@@ -290,7 +290,7 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
             padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),
             child: Text(
               [
-                if (_legacy) 'Grades and clock figures are not available for this region yet.',
+                if (_legacy) 'Status and clock figures are not available for this region yet.',
                 ?_statusNote,
               ].join(' '),
               key: const Key('nodes-legacy-note'),
