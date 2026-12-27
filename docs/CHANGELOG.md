@@ -13,6 +13,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - Tablets: every sheet ends above Android's taskbar. The last button of Manage, Take down, stood under it.
 - An observer you own: its position is shown exactly, to about 0.6 mi or not at all. There was only on and off.
 - Linking a device: the last step names the button the website shows, Add this phone.
+- Drives: Your progress counts the week of the whole account, the same on every device, and one line opens the drives that are not stored on this one. A tablet showed its own single drive as if there were no others.
 - A T-Deck or a ThinkNode M9 with MeshSonar Firmware gets its own firmware updates and maps over Bluetooth.
 
 ## [1.0.31+170] — 2026-12-27 — Manage your repeater, see across region lines, refresh when you want

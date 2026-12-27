@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../app/app_state.dart';
 import '../core/api.dart';
-import '../core/driver_summary.dart' show ServerDrive;
+import '../core/driver_summary.dart' show DriverSummary, ServerDrive;
 import '../core/time_format.dart' as tf;
 import '../app/drive_report_loader.dart' show allPingsOf;
 import 'account/server_drive_screen.dart' show openServerDrive;
@@ -22,6 +22,7 @@ import 'drive/drive_counts.dart';
 import 'drive/first_drive_guide.dart';
 import 'drive_stats.dart';
 import 'onboarding/ui_prefs.dart';
+import 'other_drives.dart';
 import 'report/drive_report_screen.dart';
 import 'report/drive_share.dart' show showDriveShareSheet;
 import 'report/progress_screen.dart' show ProgressCard;
@@ -180,6 +181,33 @@ class _SessionsScreenState extends State<SessionsScreen> {
   /// Swiped away and being deleted; hidden so the Dismissible leaves the tree at once.
   final Set<String> _hidden = {};
 
+  /// The account's drives as the server lists them; null until it answered (or when it has nothing to say).
+  DriverSummary? _account;
+  bool _accountAsked = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_accountAsked || !AppScope.of(context).driverSummaryAvailable) return;
+    _accountAsked = true;
+    unawaited(_loadAccount());
+  }
+
+  Future<void> _loadAccount({bool force = false}) async {
+    final s = AppScope.read(context);
+    if (!s.driverSummaryAvailable) return;
+    try {
+      final r = await s.driverSummary(force: force);
+      if (mounted) setState(() => _account = r.summary);
+    } catch (_) {
+      // Nothing stored and no connection: the page shows this device's drives and says so.
+    }
+  }
+
+  Future<void> _refresh() async {
+    await Future.wait([AppScope.read(context).refreshSessions(), _loadAccount(force: true)]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
@@ -188,6 +216,8 @@ class _SessionsScreenState extends State<SessionsScreen> {
     final unsyncedTotal = list.fold<int>(0, (a, x) => a + x.unsyncedCount);
     final namesPending = list.where((x) => x.unsyncedCount == 0 && x.sessionResendPending).length;
     final pingTotal = list.fold<int>(0, (a, x) => a + x.txCount); // sent, as on the cards
+    final account = s.driverSummaryAvailable ? _account : null;
+    final elsewhere = drivesElsewhere(account, {for (final x in s.sessions) x.session.id});
     return Scaffold(
       appBar: AppBar(
         title: const Text('Drives'),
@@ -195,7 +225,7 @@ class _SessionsScreenState extends State<SessionsScreen> {
           IconButton(
             key: const Key('refresh-drives'),
             tooltip: 'Refresh',
-            onPressed: s.sessionsLoading ? null : () => s.refreshSessions(),
+            onPressed: s.sessionsLoading ? null : _refresh,
             icon: const Icon(Icons.refresh),
           ),
         ],
@@ -204,7 +234,7 @@ class _SessionsScreenState extends State<SessionsScreen> {
         child: ListenableBuilder(
           listenable: prefs,
           builder: (context, _) => RefreshIndicator(
-            onRefresh: s.refreshSessions,
+            onRefresh: _refresh,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
@@ -215,6 +245,7 @@ class _SessionsScreenState extends State<SessionsScreen> {
                 if (list.isNotEmpty)
                   _Overview(
                     drives: list.length,
+                    hereOnly: elsewhere.isNotEmpty,
                     pings: pingTotal,
                     unsynced: unsyncedTotal,
                     namesPending: namesPending,
@@ -222,8 +253,18 @@ class _SessionsScreenState extends State<SessionsScreen> {
                     keyApproved: s.keyApproved,
                     onSyncAll: () => s.syncAll(),
                   ),
-                if (list.isNotEmpty) ProgressCard(sessions: list, now: s.services.clock()),
-                if (list.isEmpty && s.sessionsError == null)
+                if (list.isNotEmpty || elsewhere.isNotEmpty)
+                  ProgressCard(sessions: list, elsewhere: elsewhere, hereOnly: s.driverSummaryAvailable && account == null, now: s.services.clock()),
+                if (account != null && elsewhere.isNotEmpty)
+                  DrivesElsewhereCard(
+                    summary: account,
+                    count: elsewhere.length,
+                    onTap: () async {
+                      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DrivesElsewhereScreen()));
+                      if (mounted) await _loadAccount(); // renamed or deleted there
+                    },
+                  ),
+                if (list.isEmpty && elsewhere.isEmpty && s.sessionsError == null)
                   Padding(
                     padding: const EdgeInsets.only(top: 80),
                     child: EmptyState(
@@ -278,6 +319,9 @@ class _SessionsScreenState extends State<SessionsScreen> {
 
 class _Overview extends StatelessWidget {
   final int drives;
+
+  /// The account has drives that are not on this device: the count says whose it is.
+  final bool hereOnly;
   final int pings;
   final int unsynced;
 
@@ -290,6 +334,7 @@ class _Overview extends StatelessWidget {
   final VoidCallback onSyncAll;
   const _Overview(
       {required this.drives,
+      this.hereOnly = false,
       required this.pings,
       required this.unsynced,
       this.namesPending = 0,
@@ -349,7 +394,7 @@ class _Overview extends StatelessWidget {
           Flexible(
             fit: large ? FlexFit.loose : FlexFit.tight,
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('$drives drive${drives == 1 ? '' : 's'} · $pings ping${pings == 1 ? '' : 's'}',
+              Text('$drives drive${drives == 1 ? '' : 's'}${hereOnly ? ' on this ${deviceWordOf(context)}' : ''} · $pings ping${pings == 1 ? '' : 's'}',
                   style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: c.onPrimaryContainer)),
               const SizedBox(height: 2),
               Text(line,

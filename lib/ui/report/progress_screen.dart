@@ -13,6 +13,7 @@ import '../../core/api.dart';
 import '../../core/report/report_words.dart' show trimmed;
 import '../../core/drive_stats.dart' show formatDuration, signalWords;
 import '../../core/personal_progress.dart';
+import '../../core/driver_summary.dart' show ServerDrive;
 import '../../core/rf_thresholds.dart';
 import '../../core/time_format.dart' as tf;
 import '../../core/units.dart';
@@ -534,24 +535,31 @@ class _Radio extends StatelessWidget {
 }
 
 /// The Drives tab's progress card: this ISO week from the drive list (no ping reading), and the way into the screen.
+/// [elsewhere]: the account's drives that are not on this device, so the week is the same on every device of the account.
+/// [hereOnly]: the account has more to ask for but did not answer, so the line says it counts this device only.
 class ProgressCard extends StatelessWidget {
   final List<SessionSummary> sessions;
   final DateTime now;
-  const ProgressCard({super.key, required this.sessions, required this.now});
+  final List<ServerDrive> elsewhere;
+  final bool hereOnly;
+  const ProgressCard({super.key, required this.sessions, required this.now, this.elsewhere = const [], this.hereOnly = false});
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final c = t.colorScheme;
     final monday = isoMonday(tf.wallClock(now));
-    final week = [for (final x in sessions) if (!isoMonday(tf.wallClock(x.session.startedAt)).isBefore(monday)) x];
-    final tx = week.fold<int>(0, (a, x) => a + x.txCount);
-    final heard = week.fold<int>(0, (a, x) => a + x.heardCount);
-    final pings = week.fold<int>(0, (a, x) => a + x.txCount);
-    final line = week.isEmpty
-        ? 'No drives yet this week (since Monday ${_day(monday)}).'
-        : 'This week (since Monday ${_day(monday)}): ${week.length} drive${week.length == 1 ? '' : 's'}, ${groupInt(pings)} ping${pings == 1 ? '' : 's'}'
-            '${tx == 0 ? '' : ', ${(100 * heard / tx).round()}% heard'}.';
+    bool inWeek(DateTime at) => !isoMonday(tf.wallClock(at)).isBefore(monday);
+    final week = [for (final x in sessions) if (inWeek(x.session.startedAt)) x];
+    final away = [for (final x in elsewhere) if (inWeek(x.startedAt)) x];
+    final drives = week.length + away.length;
+    final pings = week.fold<int>(0, (a, x) => a + x.txCount) + away.fold<int>(0, (a, x) => a + (x.pings ?? 0));
+    final heard = week.fold<int>(0, (a, x) => a + x.heardCount) + away.fold<int>(0, (a, x) => a + (x.heardPings ?? 0));
+    final where = hereOnly ? ' on this ${deviceWordOf(context)}' : '';
+    final line = drives == 0
+        ? 'No drives yet this week$where (since Monday ${_day(monday)}).'
+        : 'This week$where (since Monday ${_day(monday)}): $drives drive${drives == 1 ? '' : 's'}, ${groupInt(pings)} ping${pings == 1 ? '' : 's'}'
+            '${pings == 0 ? '' : ', ${(100 * heard / pings).round()}% heard'}.';
     return Card(
       key: const Key('progress-card'),
       margin: const EdgeInsets.fromLTRB(4, 0, 4, 10),

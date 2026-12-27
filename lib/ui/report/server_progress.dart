@@ -291,7 +291,7 @@ class _ServerBody extends StatelessWidget {
       style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
     ));
     for (final x in d.drives) {
-      children.add(_DriveRow(drive: x, here: load.localIds.contains(x.id), units: u, onChanged: onChanged));
+      children.add(ServerDriveRow(drive: x, here: load.localIds.contains(x.id), units: u, onChanged: onChanged));
     }
     return _list(children);
   }
@@ -319,12 +319,13 @@ class _Status extends StatelessWidget {
   }
 }
 
-class _DriveRow extends StatelessWidget {
+/// One drive as the server lists it; opens the phone's report when it is stored here, else the server's own page of it.
+class ServerDriveRow extends StatelessWidget {
   final ServerDrive drive;
   final bool here;
   final Units units;
   final VoidCallback onChanged;
-  const _DriveRow({required this.drive, required this.here, required this.units, required this.onChanged});
+  const ServerDriveRow({super.key, required this.drive, required this.here, required this.units, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
