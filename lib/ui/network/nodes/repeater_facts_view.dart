@@ -53,7 +53,7 @@ String sharedIdText(RepeaterFacts f) => 'Its 1-byte Short ID is also used by ${f
 (String?, String) neighbourWords(RepeaterFacts f, {DateTime? heardAt, DateTime? now}) {
   final n = f.neighbours, at = heardAt ?? f.lastHeardAt;
   if (at != null && (now ?? DateTime.now()).difference(at) > const Duration(hours: 48)) return ('None now', (n ?? 0) == 0 ? '' : '${groupInt(n!)} before it went quiet');
-  if (n == null) return (null, 'Not counted');
+  if (n == null) return (null, 'Not known');
   if (n == 0) return ('0', 'None seen in 7 days');
   final (seen, unseen) = neighbourCounts(f);
   return (
