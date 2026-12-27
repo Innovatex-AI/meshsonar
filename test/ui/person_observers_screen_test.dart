@@ -222,6 +222,17 @@ void main() {
       expect(h.proof.wire, contains('claim-update $_fixedKey positionPublic=true,observerPosition=rounded_1km'));
     });
 
+    testWidgets('My radios asks for the observer list itself when it has not arrived', (tester) async {
+      final h = await rp.open(tester, caps: _on, connect: false);
+      h.proof.observerList = PersonObservers([_fixed(pos: ObserverPosition.exact, positionPublic: null)], const []);
+      expect(h.state.personObservers.observers, isEmpty);
+      final claim = NodeClaim.parse({'pubkey': _fixedKey, 'nodeType': 'observer', 'method': 'signature'});
+      await rp.openScreen(tester, Scaffold(body: EditRadioSheet(claim: claim, state: h.state)));
+      await rp.settle(tester, () => find.byType(RadioGroup<ObserverPosition>).evaluate().isNotEmpty);
+      expect(find.byKey(const Key('edit-radio-position')), findsNothing);
+      expect(tester.widget<RadioGroup<ObserverPosition>>(find.byType(RadioGroup<ObserverPosition>)).groupValue, ObserverPosition.exact);
+    });
+
     testWidgets('clearing the name sends null (the radio\'s own name)', (tester) async {
       final h = await _open(tester, data: PersonObservers([_fixed()], const []));
       await tester.tap(find.byKey(Key('observer-edit-$_fixedKey')));
