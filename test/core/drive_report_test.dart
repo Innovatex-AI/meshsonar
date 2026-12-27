@@ -151,6 +151,16 @@ void main() {
       final part = build(d, from: at(10), to: at(19));
       expect((part.sent.length, part.points.first.alongM), (10, 0));
     });
+    test('a distance close by is in feet or meters, never 0.0', () {
+      const metric = ReportFmt(Units.metric);
+      expect((fmt.distTile(24), metric.distTile(24)), ((value: '80', unit: 'ft'), (value: '25', unit: 'm')));
+      expect((fmt.distTile(2414), fmt.distTile(null)), ((value: '1.5', unit: 'mi'), (value: none, unit: '')));
+      // one ping beside a repeater: its page, the drive's tiles and the ping types
+      final near = data([for (final p in drive().take(1)) p]), m = build(near);
+      expect(m.analysis.distanceM, 0);
+      final tile = reportTiles(m, near, fmt, Compare.none).firstWhere((t) => t.label == 'Distance');
+      expect((tile.value, tile.unit), ('0', 'ft'));
+    });
     test('an old drive kept only answered checks: every share counts floods only, and says so', () async {
       final o = data([for (final p in drive(DateTime.utc(2026, 12, 10, 20))) if (!p.noAnswer) p]), old = build(o);
       expect(old.checksIncomplete, isTrue);
