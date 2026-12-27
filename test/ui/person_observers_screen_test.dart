@@ -7,6 +7,7 @@ import 'package:meshsonar/core/api.dart';
 import 'package:meshsonar/core/node_claim.dart';
 import 'package:meshsonar/core/person_observers.dart';
 import 'package:meshsonar/ui/account/person_observers_screen.dart';
+import 'package:meshsonar/ui/claims/my_radios_screen.dart' show EditRadioSheet;
 import 'package:meshsonar/ui/widgets.dart' show ErrorBanner;
 
 import 'radio_proof_app_test.dart' as rp show open, openScreen, settle, ProofHarness;
@@ -184,11 +185,41 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.widget<TextField>(find.byKey(const Key('observer-edit-name'))).controller!.text, 'Hilltop North');
       await tester.enterText(find.byKey(const Key('observer-edit-name')), 'Hilltop East');
-      await tester.tap(find.byKey(const Key('observer-edit-position')));
+      expect(find.text('To about 0.6 mi').evaluate().length + find.text('To about 1 km').evaluate().length, 1);
+      await tester.tap(find.byKey(const Key('observer-pick-hidden')));
       await tester.pump();
       await tester.tap(find.byKey(const Key('observer-edit-save')));
       await rp.settle(tester, () => h.proof.wire.any((w) => w.startsWith('claim-update')));
-      expect(h.proof.wire, contains('claim-update $_fixedKey displayName=Hilltop East,positionPublic=false'));
+      expect(h.proof.wire, contains('claim-update $_fixedKey displayName=Hilltop East,positionPublic=false,observerPosition=hidden'));
+    });
+
+    testWidgets('a hidden observer is opened only by the setting its owner picks', (tester) async {
+      final h = await _open(tester, data: PersonObservers([_fixed(pos: ObserverPosition.hidden, positionPublic: null)], const []));
+      await tester.tap(find.byKey(Key('observer-edit-$_fixedKey')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<RadioGroup<ObserverPosition>>(find.byType(RadioGroup<ObserverPosition>)).groupValue, ObserverPosition.hidden);
+      await tester.tap(find.byKey(const Key('observer-pick-exact')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('observer-edit-save')));
+      await rp.settle(tester, () => h.proof.wire.any((w) => w.startsWith('claim-update')));
+      expect(h.proof.wire, contains('claim-update $_fixedKey positionPublic=true,observerPosition=exact'));
+    });
+
+    testWidgets('My radios offers an observer the same three settings', (tester) async {
+      final h = await rp.open(tester, caps: _on, connect: false);
+      h.proof.observerList = PersonObservers([_fixed(pos: ObserverPosition.exact, positionPublic: null)], const []);
+      await h.state.personObservers.refresh();
+      final claim = NodeClaim.parse({'pubkey': _fixedKey, 'nodeType': 'observer', 'method': 'signature'});
+      await rp.openScreen(tester, Scaffold(body: EditRadioSheet(claim: claim, state: h.state)));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('edit-radio-position')), findsNothing);
+      expect(tester.widget<RadioGroup<ObserverPosition>>(find.byType(RadioGroup<ObserverPosition>)).groupValue, ObserverPosition.exact);
+      await tester.tap(find.byKey(const Key('observer-pick-rounded1km')));
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(const Key('edit-radio-save')));
+      await tester.tap(find.byKey(const Key('edit-radio-save')));
+      await rp.settle(tester, () => h.proof.wire.any((w) => w.startsWith('claim-update')));
+      expect(h.proof.wire, contains('claim-update $_fixedKey positionPublic=true,observerPosition=rounded_1km'));
     });
 
     testWidgets('clearing the name sends null (the radio\'s own name)', (tester) async {
