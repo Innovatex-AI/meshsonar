@@ -404,6 +404,36 @@ void main() {
       });
     }
 
+    for (final (bar, name) in const [(56.0, 'a tablet taskbar'), (34.0, 'a swipe bar')]) {
+      testWidgets('a sheet without a pinned button keeps its last row clear of $name', (tester) async {
+        // Real tablet, 12-26: "Ping again" stood under the taskbar and could not be scrolled clear of it.
+        await setSize(tester, const Size(1000, 800));
+        tester.view.viewPadding = FakeViewPadding(bottom: bar);
+        addTearDown(tester.view.resetViewPadding);
+        await tester.pumpWidget(designApp(
+          platform: TargetPlatform.android,
+          home: (c) => TextButton(
+            key: const Key('open'),
+            onPressed: () => showAppSheet<void>(c, detents: const [0.5], builder: (ctx, sc) => AppSheetScaffold(
+              controller: sc,
+              title: 'Ping',
+              children: [
+                const SizedBox(height: 500),
+                TextButton(key: const Key('last'), onPressed: () {}, child: const Text('Ping again')),
+              ],
+            )),
+            child: const Text('open'),
+          ),
+        ));
+        await tester.tap(find.byKey(const Key('open')));
+        await tester.pumpAndSettle();
+        final list = tester.state<ScrollableState>(find.descendant(of: find.byType(AppSheetScaffold), matching: find.byType(Scrollable)));
+        list.position.jumpTo(list.position.maxScrollExtent);
+        await tester.pumpAndSettle();
+        expect(tester.getRect(find.byKey(const Key('last'))).bottom, lessThanOrEqualTo(800 - bar));
+      });
+    }
+
     testWidgets('non-modal: no barrier, the page behind still takes taps', (tester) async {
       await setSize(tester, const Size(400, 800));
       var taps = 0;
