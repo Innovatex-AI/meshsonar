@@ -10,6 +10,9 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - Analytics, My repeaters' traffic: Longest silent first sorts by when each repeater was last heard. Repeaters of one status stood by name.
 - My repeaters: the battery line has the same scale as on the website, at least 0.2 V, so a change of a few hundredths no longer looks like a drop.
 - A quiet repeater: When it was heard and Traffic run to now. They ended at the last hour with a packet, so a repeater not heard today had no row for today.
+- Tablets: every sheet ends above Android's taskbar. The last button of Manage, Take down, stood under it.
+- An observer you own: its position is shown exactly, to about 0.6 mi or not at all. There was only on and off.
+- Linking a device: the last step names the button the website shows, Add this phone.
 - A T-Deck or a ThinkNode M9 with MeshSonar Firmware gets its own firmware updates and maps over Bluetooth.
 
 ## [1.0.31+170] — 2026-12-27 — Manage your repeater, see across region lines, refresh when you want

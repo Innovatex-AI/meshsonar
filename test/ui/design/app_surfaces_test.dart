@@ -404,6 +404,32 @@ void main() {
       });
     }
 
+    testWidgets('a sheet that is no AppSheetScaffold: its last button can be scrolled clear of a tablet taskbar', (tester) async {
+      // Real tablet, 12-27: Take down at the end of the Manage sheet stood under the taskbar.
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1408, 880);
+      tester.view.viewPadding = const FakeViewPadding(bottom: 56);
+      tester.view.padding = const FakeViewPadding(bottom: 56);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(designApp(home: (c) => TextButton(
+            key: const Key('open'),
+            onPressed: () => showAppSheet<void>(
+              c,
+              detents: const [0.6],
+              builder: (_, controller) => SingleChildScrollView(
+                controller: controller,
+                child: const Column(children: [SizedBox(height: 900), SizedBox(key: Key('last'), height: 48, width: 200)]),
+              ),
+            ),
+            child: const Text('open'),
+          )));
+      await tester.tap(find.byKey(const Key('open')));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -900));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byKey(const Key('last'))).bottom, closeTo(880 - 56, .5));
+    });
+
     for (final (bar, name) in const [(56.0, 'a tablet taskbar'), (34.0, 'a swipe bar')]) {
       testWidgets('a sheet without a pinned button keeps its last row clear of $name', (tester) async {
         // Real tablet, 12-26: "Ping again" stood under the taskbar and could not be scrolled clear of it.

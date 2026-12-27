@@ -606,10 +606,12 @@ class _EditRadioSheetState extends State<EditRadioSheet> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom, bar = keyboard > 0 ? 0.0 : MediaQuery.viewPaddingOf(context).bottom;
     return Padding(
-      padding: EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, MediaQuery.viewInsetsOf(context).bottom + Gap.l),
+      padding: EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, keyboard),
       child: SingleChildScrollView(
         controller: widget.controller,
+        padding: EdgeInsets.only(bottom: Gap.l + bar),
         child: Column(
           key: const Key('edit-radio-sheet'),
           mainAxisSize: MainAxisSize.min,
