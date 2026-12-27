@@ -8,6 +8,7 @@
 A free, open-source [MeshCore](https://meshcore.co.uk) wardriving and companion app for iPhone, iPad and Android.
 
 [![Website](https://img.shields.io/badge/website-meshsonar.com-0f766e?style=flat-square)](https://meshsonar.com)
+[![User guide](https://img.shields.io/badge/user%20guide-meshsonar.com%2Fguide-0f766e?style=flat-square)](https://meshsonar.com/guide)
 [![iOS](https://img.shields.io/badge/iOS%20%7C%20iPadOS-App%20Store-0f766e?style=flat-square)](https://apps.apple.com/us/app/meshsonar/id6829266096)
 [![Android](https://img.shields.io/badge/Android-APK-0f766e?style=flat-square)](https://github.com/Innovatex-AI/meshsonar/releases/latest)
 [![Flutter](https://img.shields.io/badge/built%20with-Flutter-0f766e?style=flat-square)](https://flutter.dev)
@@ -20,7 +21,8 @@ through your radio, listens for every repeater that echoes it, and records where
 signal was (SNR). The drive lands on a live map, in a drive report, and on the shared community map at
 **[meshsonar.com](https://meshsonar.com)**, so everyone can see where the mesh actually reaches and where it does not.
 
-No account. No sign-up. Open the app and it creates its own driver key.
+No sign-up needed: open the app and it creates its own driver key. With an account, which is optional, your radios,
+starred repeaters and settings are the same on all your devices.
 
 It works with any MeshCore companion radio over Bluetooth, or over Wi-Fi if the radio has it, and it is a full companion
 app too: chats, channels, contacts, rooms and repeater administration.
@@ -28,38 +30,49 @@ app too: chats, channels, contacts, rooms and repeater administration.
 **Get it:** [App Store](https://apps.apple.com/us/app/meshsonar/id6829266096) (iPhone and iPad, iOS 18 or newer) ·
 [Android APK](https://github.com/Innovatex-AI/meshsonar/releases/latest) (Android 7.0 or newer) ·
 [Heltec V4 firmware](https://meshsonar.com/firmware/) ([source](https://github.com/Innovatex-AI/meshsonar-firmware)) ·
-[set-up steps](https://meshsonar.com/app)
+[set-up steps](https://meshsonar.com/app) ·
+[user guide with pictures](https://meshsonar.com/guide)
+
+<img src="docs/images/drive-report.jpg" width="100%" alt="A drive in progress, the saved drive on the map, and the drive report with its route, its charts and a map for each repeater">
 
 <table>
 <tr>
-<td width="33%"><img src="docs/images/drive.jpg" alt="Live drive: heard box, hexagon coverage, repeaters"></td>
-<td width="33%"><img src="docs/images/link-lines.jpg" alt="Tap a repeater: lines to every cell it was heard in, in a collapsed panel"></td>
-<td width="33%"><img src="docs/images/layers.jpg" alt="Map layers: hex coverage, links, repeaters, pings, network coverage"></td>
+<td width="33%"><a href="docs/images/map.jpg"><img src="docs/images/map.jpg" alt="Live coverage map on a tablet, map layers and a contacts map"></a></td>
+<td width="33%"><a href="docs/images/messages.jpg"><img src="docs/images/messages.jpg" alt="Chats on a tablet, a direct message and the message menu"></a></td>
+<td width="33%"><a href="docs/images/repeaters-and-tools.jpg"><img src="docs/images/repeaters-and-tools.jpg" alt="My repeaters, repeater status, trace path, line of sight and the received packets log"></a></td>
 </tr>
 <tr>
-<td align="center"><sub><b>Drive</b><br>who hears you, live</sub></td>
-<td align="center"><sub><b>Link lines</b><br>tap a repeater or a cell</sub></td>
-<td align="center"><sub><b>Layers</b><br>your drive and the network</sub></td>
+<td align="center"><sub><b>Map</b><br>measured and predicted coverage</sub></td>
+<td align="center"><sub><b>Messages</b><br>text without cell service</sub></td>
+<td align="center"><sub><b>Repeaters and tools</b><br>check, trace and plan</sub></td>
 </tr>
 </table>
 
-<sub>Screenshots are from a debug build with the built-in simulator (no radio, simulated GPS); release builds always use your real radio and GPS.</sub>
+<sub>People, messages and repeater names in the pictures are made up.</sub>
 
 ## What you get
 
 **Survey**
-- **Pings through your own radio.** Connect a MeshCore companion radio over Bluetooth. The app pings on the interval and distance you choose and listens for echoes for 10 seconds (the default listen window). A ping carries no location and nothing about you on the air: just `MS:` and 10 random characters.
+- **Pings through your own radio.** Connect a MeshCore companion radio over Bluetooth. The app pings on the interval and distance you choose and listens for echoes for 10 seconds (the default listen window). A ping carries no location: a check asks the repeaters in direct range, and a flood on `#wardriving` holds your radio's name, `MS:` and 10 random characters.
 - **Every echo recorded.** Which repeater, SNR, RSSI, hops and path, for every ping, including the pings nobody heard. "Heard nothing" is data too.
 - **Save first.** Every ping is on disk the moment it finishes. Drives upload when you are online, retry safely, and can be exported as files.
 - **Built for the road.** A drive keeps recording with the screen locked (iOS can still end a background app, so check the report), reconnects a dropped radio, handles bad GPS and clock drift, and keeps recording with no signal (pings are saved on the phone first and uploaded later).
 
 **See**
-- **A map that tells the truth.** Hexagons on the same grid as the website (H3, finer as you zoom in). Green and the other strength colours mean measured signal; **grey means mapped but nothing heard**; purple means heard but no signal reading.
+- **A map that tells the truth.** Hexagons on the same grid as the website (H3, finer as you zoom in). The strength colors mean measured signal, and places where **nobody answered** are on the map too. Predicted coverage is a layer of its own.
 - **Link lines.** Tap a repeater: orange lines run to every cell it was heard in. Tap a cell or a ping: lines run to every repeater that heard it. Each line carries its SNR. A small collapsed panel keeps the map in front, and expands for the numbers.
-- **Heard box and drive report.** Who is in range right now with distance and SNR, then after the drive: signal, noise, speed and elevation over the route, a map and a page for each repeater, how far your pings travelled, and a picture, PDF or spreadsheet to share.
+- **Heard box and drive report.** Who is in range right now with distance and SNR, then after the drive: signal, noise, speed and elevation over the route, a map and a page for each repeater, how far your pings traveled, and a picture, PDF or spreadsheet to share.
+- **Live map and packets.** Watch traffic move through your region, open any packet or node, and see each path a packet took by repeater name.
+- **Across regions.** Find a node in any region, show the regions around yours on the map, and see the links and repeaters that join them.
+- **Planner and Propagation Lab.** Check a link over real terrain, find spots for a new repeater, and see how far 915 MHz should reach now and over the next two days.
+
+**Message**
+- **Chats without cell service.** Direct messages, channels and rooms in one list, with reactions, delivery marks and the time each message was sent. What your radio stored while the phone was away comes in, in order.
 
 **Own your radios**
-- **Claim your radio or repeater.** Prove you control it by signing a challenge with your radio's key, or by logging in to your repeater over the mesh. Claiming only lets you manage a radio (name, position visibility); it never decides whether its data counts. Your repeater's admin password never leaves your phone.
+- **My repeaters.** Battery, last heard, neighbors, packets passed on and share of the region's traffic, for each repeater you claimed.
+- **Repeater admin over the mesh.** Status, settings and the command line, each part with its own refresh button.
+- **Claim your radio or repeater.** Prove you control it by signing a challenge with your radio's key, or by logging in to your repeater over the mesh. Claiming only lets you manage a radio (name, position, taking it off the map when it is gone); it never decides whether its data counts. Your repeater's admin password never leaves your phone.
 
 **Open and private by design**
 - Anyone with a key contributes; nothing is held back for approval. By default the start and end of each drive are trimmed before anything is shown (you can change the distance), and pings inside your own privacy zones never show. You can delete all your data and your key from inside the app.
@@ -106,6 +119,8 @@ Some contract tests run the real website endpoint code when a checkout of the we
 otherwise. Full details are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## Documentation
+
+**Using the app?** The [user guide](https://meshsonar.com/guide) shows every page and setting, with pictures. The documents below are for developers.
 
 | Document | What is in it |
 |---|---|
