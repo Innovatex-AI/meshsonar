@@ -23,6 +23,7 @@ import 'package:meshsonar/ui/network/network_context.dart';
 import 'package:meshsonar/ui/network/nodes/node_ui.dart';
 import 'package:meshsonar/ui/network/packets/packet_ui.dart' show plainServerText;
 import 'package:meshsonar/ui/network/network_share.dart';
+import 'package:meshsonar/ui/network/nodes/node_routes.dart' show homeOf;
 import 'package:meshsonar/ui/network/nodes/node_screen.dart';
 import 'package:meshsonar/ui/network/nodes/nodes_section.dart';
 import 'package:meshsonar/ui/network/nodes/observer_screen.dart';
@@ -473,6 +474,17 @@ void main() {
     for (final c in t.widgetList<TimeLineChart>(find.byType(TimeLineChart, skipOffstage: false))) {
       expect(c.refLabel, isNull, reason: 'no label drawn on top of the data line');
     }
+  });
+
+  test('a row from next door carries its region and opens there', () {
+    const day = {'slug': 'day', 'name': 'Dayton, OH'};
+    final n = NeighbourRow.tryParse({'node': {'key': hilltop, 'name': 'StillMesh'}, 'region': day})!;
+    expect(n.region!.name, 'Dayton, OH');
+    final h = HeardByRow.tryParse({'observer': {'id': westside, 'name': 'West', 'region': day}, 'packets': 3})!;
+    const home = 'https://cmh.meshsonar.com';
+    expect(homeOf(h.observer.region, baseUrl: home, regionSlug: 'cmh'), (baseUrl: 'https://day.meshsonar.com', regionSlug: 'day'));
+    expect(homeOf(null, baseUrl: home, regionSlug: 'cmh'), (baseUrl: home, regionSlug: 'cmh'));
+    expect(NeighbourRow.tryParse({'node': {'key': hilltop}})!.region, isNull);
   });
 
   testWidgets('node page hides the sections the API does not supply', (t) async {

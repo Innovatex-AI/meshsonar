@@ -489,6 +489,7 @@ class NodePageBody extends StatelessWidget {
           title: Text(readableName(h.observer.name), maxLines: 1, overflow: TextOverflow.ellipsis),
           trailing: const Icon(Icons.chevron_right),
           subtitle: Text([
+            ?h.observer.region?.name,
             observerKindLabel(h.observer.kind),
             h.direct ? 'heard directly' : 'heard through relays',
             '${groupInt(h.packets)} ${h.packets == 1 ? 'packet' : 'packets'}',
@@ -496,7 +497,10 @@ class NodePageBody extends StatelessWidget {
             if (h.bestSnr != null) 'best ${snrText(h.bestSnr)}',
             if (h.lastAt != null) 'last ${relativeTime(h.lastAt)}',
           ].join(' · ')),
-          onTap: () => openNetworkObserver(context, baseUrl: baseUrl, regionSlug: regionSlug, observerId: h.observer.id),
+          onTap: () {
+            final at = homeOf(h.observer.region, baseUrl: baseUrl, regionSlug: regionSlug);
+            openNetworkObserver(context, baseUrl: at.baseUrl, regionSlug: at.regionSlug, observerId: h.observer.id);
+          },
         ),
       ]),
       if (p.relayOnlyObservers != null && p.relayOnlyObservers! > 0)
@@ -514,13 +518,19 @@ class NodePageBody extends StatelessWidget {
           contentPadding: EdgeInsets.zero,
           title: Text(l.onMap.name, maxLines: 2, overflow: TextOverflow.ellipsis),
           subtitle: Text([
+            ?l.region?.name,
             if (l.row?.avgSnr != null) snrText(l.row!.avgSnr),
             if (l.row?.distanceKm ?? l.reach?.distanceKm case final km?) distanceText(context, km),
             if (l.reach != null) l.reach!.bidirectional ? 'both ways' : 'one way',
             if (l.row?.count case final n?) '${groupInt(n)} ${n == 1 ? 'packet' : 'packets'}',
           ].join(' · ')),
           trailing: l.row == null ? null : HopConfidenceBadge(hopConfidenceOf(l.row!.confidence)),
-          onTap: l.onMap.key == null ? null : () => openNetworkNode(context, baseUrl: baseUrl, regionSlug: regionSlug, nodeKey: l.onMap.key!),
+          onTap: l.onMap.key == null
+              ? null
+              : () {
+                  final at = homeOf(l.region, baseUrl: baseUrl, regionSlug: regionSlug);
+                  openNetworkNode(context, baseUrl: at.baseUrl, regionSlug: at.regionSlug, nodeKey: l.onMap.key!);
+                },
         );
     final t = Theme.of(context);
     return NodeSection(
