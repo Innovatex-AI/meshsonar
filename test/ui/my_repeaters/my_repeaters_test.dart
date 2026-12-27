@@ -11,7 +11,9 @@ import 'package:meshsonar/core/repeater_watch_api.dart';
 import 'package:meshsonar/core/v1/insights_api.dart';
 import 'package:meshsonar/core/v1/v1_client.dart' show resetV1NotLive;
 import 'package:meshsonar/ui/my_repeaters/my_repeaters_common.dart';
+import 'package:meshsonar/core/v1/nodes_api.dart' show NodesApi, nodesApiFactory;
 import 'package:meshsonar/ui/my_repeaters/my_repeaters_screen.dart';
+import 'package:meshsonar/ui/my_repeaters/repeater_graphs.dart';
 import 'package:meshsonar/ui/my_repeaters/owner_card.dart';
 import 'package:meshsonar/ui/network/network_context.dart';
 import 'package:meshsonar/ui/theme.dart';
@@ -112,6 +114,9 @@ void main() {
   });
 
   testWidgets('one hub call with the keys; repeaters and rooms only, worst first; Active/Quiet/Not heard lately figures', (t) async {
+    // a server without the cards and the check-up
+    addTearDown(() => nodesApiFactory = NodesApi.new);
+    nodesApiFactory = (b) => NodesApi(b, client: MockClient((_) async => http.Response('{"error":{"code":"not_found","message":"No /v1 endpoint","requestId":"r"}}', 404, headers: {'content-type': 'application/json'})));
     await star([k1, k2, k3, k4]);
     await pump(t, MyRepeatersScreen(clock: () => now));
     final asked = seen.single;
@@ -129,13 +134,59 @@ void main() {
     expect(t.widget<Text>(find.byKey(const Key('my-repeaters-head'))).data, '1 repeater not heard lately');
     expect(find.descendant(of: find.byKey(Key('my-repeater-status-$k3')), matching: find.text('Not heard lately')), findsOneWidget);
     Finder on(String k, String text) => find.descendant(of: find.byKey(Key('my-repeater-$k')), matching: find.text(text));
-    expect(on(k1, '1,843'), findsOneWidget, reason: 'passed on in 24 h, from the list itself when the facts did not load');
-    expect(on(k1, 'No reading'), findsOneWidget);
+    expect(on(k1, '1,843 packets'), findsOneWidget, reason: 'passed on in 24 h, from the list itself when the facts did not load');
+    expect(on(k1, 'No reading yet'), findsOneWidget);
     expect(on(k1, 'Not known yet'), findsOneWidget, reason: 'neighbors: unknown is never 0');
     expect(find.text('Room server'), findsOneWidget);
     expect(find.byKey(const Key('my-repeaters-updated')), findsOneWidget);
     expect(watchCalls, isEmpty, reason: 'alerts are off: the list stays on the phone');
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('each card draws battery, days and hours from one read of all cards; an unfinished one is asked for again', (t) async {
+    final asked = <Uri>[];
+    var whole = false;
+    addTearDown(() => nodesApiFactory = NodesApi.new);
+    nodesApiFactory = (b) => NodesApi(b, client: MockClient((r) async {
+          asked.add(r.url);
+          return json({
+            'data': {
+              'cards': [
+                {
+                  'key': k1,
+                  'facts': {'relayed24h': 371, 'relayed7d': 5644, 'batteryMv': 3900, 'batteryAt': '2026-12-06T05:00:00Z', 'neighbours': 20, 'neighboursNotSeen2d': 2, 'strongestNeighbour': {'name': 'Ridge', 'snrDb': 12.8}, 'days': [for (var d = 1; d < 8; d++) ['2026-12-0$d', d * 100, 5000, 9000]]},
+                  'series': {'battery': [['2026-12-05T05:00:00Z', 3790], ['2026-12-06T05:00:00Z', 3900]], 'tempC': null, 'tempAt': null, 'hours': {'from': '2026-11-30T07:00:00Z', 'packets': [null, 0, for (var h = 0; h < 166; h++) 5]}},
+                },
+                if (whole) {'key': k3, 'facts': {'heardOutside': true}, 'series': {'battery': [], 'hours': null}},
+              ],
+              'pending': [], 'missing': [],
+            },
+            'meta': {'apiVersion': '1.0', 'generatedAt': '2026-12-07T06:00:00.000Z', 'dataAt': null, 'status': {'state': whole ? 'ready' : 'partial', 'reason': null}},
+          });
+        }));
+    await star([k1, k3]);
+    for (final width in [375.0, 834.0]) {
+      whole = false;
+      asked.clear();
+      await t.pumpWidget(const SizedBox());
+      await pump(t, MyRepeatersScreen(clock: () => now), width: width);
+      Finder on(String k, Finder f) => find.descendant(of: find.byKey(Key('my-repeater-$k')), matching: f);
+      expect(asked.first.path, '/v1/repeater-cards');
+      expect(asked.first.queryParameters['keys']!.split(','), containsAll([k1, k3]));
+      expect(on(k1, find.byType(BatteryLine)), findsOneWidget);
+      expect(on(k1, find.byType(DayColumns)), findsOneWidget);
+      expect(on(k1, find.byType(HourStrip)), findsOneWidget);
+      expect(on(k1, find.text('Strongest Ridge, 12.8 dB')), findsOneWidget);
+      expect(on(k3, find.text('Loading')), findsWidgets);
+      whole = true;
+      await t.pump(const Duration(seconds: 4));
+      await t.pumpAndSettle();
+      expect(asked, hasLength(2));
+      expect(on(k3, find.text('Not counted')), findsOneWidget);
+      expect(on(k3, find.byType(HourStrip)), findsNothing);
+      expect(on(k3, find.text('Loading')), findsNothing);
+      expect(t.takeException(), isNull);
+    }
   });
 
   testWidgets('alerts: Turn on sends the three repeaters, Change sets 1 hour, Turn off forgets this phone', (t) async {

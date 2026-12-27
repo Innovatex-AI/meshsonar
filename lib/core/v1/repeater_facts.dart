@@ -67,6 +67,9 @@ class RepeaterFacts {
 
   /// Only maps outside MeshSonar's own observers hear it: hours, packets and shares were not counted, and are never shown as 0.
   final bool heardOutside;
+
+  /// Only its first byte was heard, which other repeaters share.
+  final bool notToldApart;
   const RepeaterFacts({
     this.lastHeardAt,
     this.lastHeardBy,
@@ -96,10 +99,11 @@ class RepeaterFacts {
     this.regionSlug,
     this.regionName,
     this.heardOutside = false,
+    this.notToldApart = false,
   });
 
   /// Its packets cannot be told from those of another repeater with the same 1-byte Short ID.
-  bool get trafficShared => !heardOutside && (relayed24h ?? 0) == 0 && (relayed7d ?? 0) == 0 && sharedBytes == 1 && (sharedOthers ?? 0) > 0;
+  bool get trafficShared => notToldApart || !heardOutside && (relayed24h ?? 0) == 0 && (relayed7d ?? 0) == 0 && sharedBytes == 1 && (sharedOthers ?? 0) > 0;
 
   factory RepeaterFacts.fromJson(Object? d) {
     final m = _m(d), f = _m(m['facts']), region = _m(m['region']), strongest = _m(f['strongestNeighbour']), shared = _m(f['sharedPrefix']);
@@ -132,6 +136,7 @@ class RepeaterFacts {
       regionSlug: _s(region['slug']),
       regionName: _s(region['name']),
       heardOutside: f['heardOutside'] == true,
+      notToldApart: f['notToldApart'] == true,
     );
   }
 
@@ -184,6 +189,7 @@ class RepeaterFacts {
       regionSlug: regionSlug,
       regionName: regionName,
       heardOutside: heardOutside,
+      notToldApart: notToldApart,
     );
   }
 }
