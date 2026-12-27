@@ -482,7 +482,7 @@ class _CarriesSectionState extends State<CarriesSection> {
             child: big
                 ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Text('$label ${shareShort(v)}', style: t.textTheme.bodyMedium), const SizedBox(height: Gap.xs), bar(v)])
                 : Row(children: [
-                    SizedBox(width: 130 * MediaQuery.textScalerOf(context).scale(10) / 10, child: Text(label, style: t.textTheme.bodyMedium)),
+                    SizedBox(width: 142 * MediaQuery.textScalerOf(context).scale(10) / 10, child: Text(label, style: t.textTheme.bodyMedium)),
                     Expanded(child: bar(v)),
                     SizedBox(
                         width: 52 * MediaQuery.textScalerOf(context).scale(10) / 10,

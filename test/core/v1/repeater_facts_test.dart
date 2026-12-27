@@ -54,7 +54,11 @@ void main() {
     final f = const RepeaterFacts().withPage(page(rows), now: now);
     expect((f.neighbours, f.neighboursNotSeen2d), (3, 1));
     final g = const RepeaterFacts().withPage(page([...rows, n('d', null)]), now: now);
-    expect((g.neighbours, g.neighboursNotSeen2d), (4, null), reason: 'one without a time: not told apart');
+    expect((g.neighbours, g.neighboursNotSeen2d), (4, 1), reason: 'one without a time counts as here');
+    final h = const RepeaterFacts().withPage(page([n('d', null), n('e', null)]), now: now);
+    expect((h.neighbours, h.neighboursNotSeen2d), (2, null), reason: 'none has a time: nothing is said about it');
+    final older = const RepeaterFacts(neighbours: 3).withPage(page(rows), now: now);
+    expect((older.neighbours, older.neighboursNotSeen2d), (3, 1), reason: 'a server that only counts them: the tile and the list say the same');
     expect(const RepeaterFacts().withPage(page(null)).neighbours, isNull);
     final own = const RepeaterFacts(neighbours: 20, neighboursNotSeen2d: 2).withPage(page(rows), now: now);
     expect((own.neighbours, own.neighboursNotSeen2d), (20, 2), reason: 'the server counts first');
