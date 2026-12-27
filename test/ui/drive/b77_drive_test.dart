@@ -166,6 +166,17 @@ extension on Offset {
 }
 
 void main() {
+  testWidgets('on a tablet the names on the map keep out of the Drive card', (tester) async {
+    await _pump(tester, size: const Size(1056, 660));
+    await _settle(tester);
+    final card = tester.getRect(find.byKey(const Key('drive-panel')));
+    final map = find.byKey(const Key('drive-map'));
+    final rects = (tester.state(map) as dynamic).debugOverlayRects() as List<Rect>;
+    final inMap = card.shift(-tester.getTopLeft(map));
+    expect(rects.any((r) => r.contains(inMap.topLeft) && r.contains(inMap.bottomRight)), isTrue, reason: '$card is not in $rects');
+    await _end(tester);
+  });
+
   group('F5 Layers and Legend replace the Drive panel', () {
     testWidgets('idle: Layers sits on the tab bar where the Drive panel was; closing it brings the panel back', (tester) async {
       await _pump(tester);
