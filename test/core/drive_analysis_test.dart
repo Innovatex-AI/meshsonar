@@ -113,6 +113,13 @@ void main() {
     expect(hiddenPlaces(const [], trimM: 500), isEmpty);
   });
 
+  test('a repeater heard only at hidden places has no nearest and no farthest: they would give the parking spot away', () {
+    final north = run(hidden: [true, true, false, false, false, false, false]).named.firstWhere((r) => r.label == 'North');
+    expect(north.distancesM, isEmpty);
+    expect([north.nearestM, north.farthestM], [null, null]);
+    expect(run(hidden: List.filled(drive.length, true)).farthest, isNull);
+  });
+
   test('a drive that comes back past its start hides that place too', () {
     final loop = [p(0, 0), p(60, 3), p(120, 0.2), p(180, 3), p(240, 6)];
     expect(hiddenPlaces(loop, trimM: 500), [true, false, true, false, true]);
