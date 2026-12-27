@@ -46,6 +46,20 @@ void main() {
     expect(f(0, 1, 0).trafficShared, isFalse);
   });
 
+  test('from the page alone: the neighbors of the list, and how many were last seen over 2 days ago', () {
+    final now = DateTime.utc(2026, 12, 26, 22);
+    NeighbourRow n(String k, Duration? ago) => NeighbourRow(node: PacketNode(key: k, name: k), avgSnr: 5, lastAt: ago == null ? null : now.subtract(ago));
+    final rows = [n('a', const Duration(hours: 1)), n('b', const Duration(hours: 48)), n('c', const Duration(hours: 49))];
+    NodePage page(List<NeighbourRow>? r) => NodePage(detail: NodeDetail(key: 'k'), neighbours: r);
+    final f = const RepeaterFacts().withPage(page(rows), now: now);
+    expect((f.neighbours, f.neighboursNotSeen2d), (3, 1));
+    final g = const RepeaterFacts().withPage(page([...rows, n('d', null)]), now: now);
+    expect((g.neighbours, g.neighboursNotSeen2d), (4, null), reason: 'one without a time: not told apart');
+    expect(const RepeaterFacts().withPage(page(null)).neighbours, isNull);
+    final own = const RepeaterFacts(neighbours: 20, neighboursNotSeen2d: 2).withPage(page(rows), now: now);
+    expect((own.neighbours, own.neighboursNotSeen2d), (20, 2), reason: 'the server counts first');
+  });
+
   test('hours: seven calendar days, not covered is null, silent is 0', () {
     final t0 = DateTime.utc(2026, 12, 20, 5);
     final days = heardDays([(t0, 3, 1), (t0.add(const Duration(hours: 2)), 70, 60), (t0.add(const Duration(days: 1)), 1, null)]);

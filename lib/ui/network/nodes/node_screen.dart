@@ -239,7 +239,7 @@ class NodePageBody extends StatelessWidget {
         NodeSection(id: 'paths', title: paths == 0 ? 'Paths through' : 'Paths through (${groupInt(paths)})', collapsible: true, summary: 'The ways packets took through it, on a map', children: [
         RepeaterMaps(page: page, baseUrl: baseUrl, regionSlug: regionSlug, tiles: mapTiles ? null : false, showNeighbours: false, pathsTitle: false),
       ]),
-      if (page.activity != null) ..._activity(context, page.activity!, timeline: !relays),
+      if (page.activity != null) ..._activity(context, page.activity!, timeline: !relays, types: false),
       if (d.recentAdverts.isNotEmpty) _adverts(context, d),
       _about(context, d, facts: f),
       _WithYourRadio(node: ref),
@@ -374,7 +374,7 @@ class NodePageBody extends StatelessWidget {
 
   static String _packets(int n) => '${groupInt(n)} ${n == 1 ? 'packet' : 'packets'}';
 
-  List<Widget> _activity(BuildContext context, NodeActivity a, {bool timeline = true}) {
+  List<Widget> _activity(BuildContext context, NodeActivity a, {bool timeline = true, bool types = true}) {
     final pal = chartPalette(context);
     final out = <Widget>[];
     if (timeline && a.timeline.isNotEmpty) {
@@ -402,7 +402,7 @@ class NodePageBody extends StatelessWidget {
         ),
       ]));
     }
-    if (a.types.isNotEmpty) {
+    if (types && a.types.isNotEmpty) {
       final sorted = a.types.entries.toList()..sort((x, y) => y.value.compareTo(x.value));
       out.add(NodeSection(id: 'types', title: 'Packet types', collapsible: true, summary: 'Mostly ${packetTypeLabel(sorted.first.key)} · ${_packets(sorted.fold<int>(0, (n, e) => n + e.value))}', children: [
         for (final e in sorted) KvRow(packetTypeLabel(e.key), groupInt(e.value)),
@@ -452,28 +452,45 @@ class NodePageBody extends StatelessWidget {
     ]);
   }
 
-  Widget _neighbours(BuildContext context, List<NodeLink> links) => NodeSection(id: 'neighbours', title: 'Neighbor list (${links.length})', collapsible: true, summary: links.isEmpty
-        ? 'Observers in direct range'
-        : '${links.take(3).map((l) => l.onMap.name).join(', ')}${links.length > 3 ? ' and ${links.length - 3} more' : ''}', children: [
-        NodeMoreList(id: 'neighbours', children: [
-        for (final l in links)
-          AppListTile(
-            key: Key('neighbour-${l.onMap.key ?? l.row?.prefix}'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(l.onMap.name, maxLines: 2, overflow: TextOverflow.ellipsis),
-            subtitle: Text([
-              if (l.row?.avgSnr != null) snrText(l.row!.avgSnr),
-              if (l.row?.distanceKm ?? l.reach?.distanceKm case final km?) distanceText(context, km),
-              if (l.reach != null) l.reach!.bidirectional ? 'both ways' : 'one way',
-              if (l.row?.count case final n?) '${groupInt(n)} ${n == 1 ? 'packet' : 'packets'}',
-            ].join(' · ')),
-            trailing: l.row == null ? null : HopConfidenceBadge(hopConfidenceOf(l.row!.confidence)),
-            onTap: l.onMap.key == null ? null : () => openNetworkNode(context, baseUrl: baseUrl, regionSlug: regionSlug, nodeKey: l.onMap.key!),
-          ),
-        ]),
-        if (page.reach?.directObservers.isNotEmpty ?? false)
-          KvRow('Observers in direct range', page.reach!.directObservers.map((o) => readableName(o.name)).join(', ')),
-      ]);
+  Widget _neighbours(BuildContext context, List<NodeLink> links) {
+    // The list holds as many as the page's own number says; the others stand under a line of their own.
+    final known = page.neighbours != null;
+    bool seen(NodeLink l) => !known || (l.row != null && seenLately(l.row!));
+    final now = [for (final l in links) if (seen(l)) l], before = [for (final l in links) if (!seen(l)) l];
+    Widget tile(NodeLink l) => AppListTile(
+          key: Key('neighbour-${l.onMap.key ?? l.row?.prefix}'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(l.onMap.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+          subtitle: Text([
+            if (l.row?.avgSnr != null) snrText(l.row!.avgSnr),
+            if (l.row?.distanceKm ?? l.reach?.distanceKm case final km?) distanceText(context, km),
+            if (l.reach != null) l.reach!.bidirectional ? 'both ways' : 'one way',
+            if (l.row?.count case final n?) '${groupInt(n)} ${n == 1 ? 'packet' : 'packets'}',
+          ].join(' · ')),
+          trailing: l.row == null ? null : HopConfidenceBadge(hopConfidenceOf(l.row!.confidence)),
+          onTap: l.onMap.key == null ? null : () => openNetworkNode(context, baseUrl: baseUrl, regionSlug: regionSlug, nodeKey: l.onMap.key!),
+        );
+    final t = Theme.of(context);
+    return NodeSection(
+        id: 'neighbours',
+        title: 'Neighbor list (${groupInt(now.length)})',
+        collapsible: true,
+        summary: now.isEmpty
+            ? (before.isEmpty ? 'Observers in direct range' : '${groupInt(before.length)} not seen lately')
+            : '${now.take(3).map((l) => l.onMap.name).join(', ')}${now.length > 3 ? ' and ${groupInt(now.length - 3)} more' : ''}',
+        children: [
+          NodeMoreList(id: 'neighbours', children: [for (final l in now) tile(l)]),
+          if (before.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: Gap.m),
+              child: Semantics(header: true, child: Text('Not seen lately', key: const Key('node-neighbours-before'), style: t.textTheme.labelLarge)),
+            ),
+            NodeMoreList(id: 'neighbours-before', children: [for (final l in before) tile(l)]),
+          ],
+          if (page.reach?.directObservers.isNotEmpty ?? false)
+            KvRow('Observers in direct range', page.reach!.directObservers.map((o) => readableName(o.name)).join(', ')),
+        ]);
+  }
 
   Widget _clock(BuildContext context, NodeDetail d, NodeClock? c) {
     final skew = c?.skewRecentS ?? c?.skewS ?? d.clockSkewS;

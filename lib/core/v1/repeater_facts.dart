@@ -131,7 +131,7 @@ class RepeaterFacts {
   }
 
   /// These facts with the gaps filled from the other answers of the same page.
-  RepeaterFacts withPage(NodePage p) {
+  RepeaterFacts withPage(NodePage p, {DateTime? now}) {
     final d = p.detail;
     HeardByRow? latest;
     for (final h in p.heardBy ?? const <HeardByRow>[]) {
@@ -156,9 +156,8 @@ class RepeaterFacts {
       hoursKnown7d: hoursKnown7d,
       relayed24h: relayed24h ?? d.health?.relayed24h,
       relayed7d: relayed7d ?? (line.any((r) => r.$3 != null) ? line.fold<int>(0, (n, r) => n + (r.$3 ?? 0)) : null),
-      // With its own count from the server the "not seen" figure belongs to it; from the list alone there is none.
       neighbours: neighbours ?? (p.neighbours == null ? null : rows.length),
-      neighboursNotSeen2d: neighbours == null ? null : neighboursNotSeen2d,
+      neighboursNotSeen2d: neighbours != null ? neighboursNotSeen2d : rows.isEmpty || rows.any((n) => n.lastAt == null) ? null : rows.where((n) => !seenLately(n, now: now)).length,
       strongestName: strongestName ?? best?.node?.name,
       strongestSnrDb: strongestName == null ? best?.avgSnr : strongestSnrDb,
       regionPackets24h: regionPackets24h,
@@ -181,6 +180,9 @@ class RepeaterFacts {
     );
   }
 }
+
+/// Whether a neighbor was last seen within 2 days; one without a time counts as seen.
+bool seenLately(NeighbourRow n, {DateTime? now}) => n.lastAt == null || (now ?? DateTime.now()).difference(n.lastAt!) <= const Duration(hours: 48);
 
 /// What the page shows of the types, in this order.
 const List<(String, String)> carriedTypes = [('REQ', 'Requests'), ('PATH', 'Paths'), ('GRP_TXT', 'Channel messages'), ('ADVERT', 'Adverts'), ('TXT_MSG', 'Direct messages')];

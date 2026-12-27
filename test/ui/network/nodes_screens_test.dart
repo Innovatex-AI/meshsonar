@@ -233,7 +233,7 @@ void main() {
     await t.pumpWidget(app(const NetworkNodeScreen(baseUrl: base, regionSlug: 'cmh', nodeKey: hilltop)));
     await settle(t);
     expect(find.byKey(const Key('node-title')), findsOneWidget);
-    for (final id in ['types', 'snr', 'heard-by', 'neighbours', 'paths', 'battery', 'hash', 'adverts']) {
+    for (final id in ['snr', 'heard-by', 'neighbours', 'paths', 'battery', 'hash', 'adverts']) {
       expect(find.byKey(Key('node-section-$id')), findsOneWidget, reason: id);
     }
     // Andy 12-26: the owner's facts first, no verdict, no grade.
@@ -252,7 +252,7 @@ void main() {
     expect(find.text('Last heard'), findsOneWidget, reason: 'its tile');
     expect(t.getTopLeft(find.byKey(const Key('node-facts'))).dy, lessThan(t.getTopLeft(find.byKey(const Key('node-actions'))).dy));
     expect(t.getTopLeft(find.byKey(const Key('node-actions'))).dy, lessThan(t.getTopLeft(find.byKey(const Key('fact-hours'))).dy));
-    for (final id in ['types', 'snr', 'heard-by', 'neighbours', 'paths', 'battery', 'hash', 'adverts']) {
+    for (final id in ['snr', 'heard-by', 'neighbours', 'paths', 'battery', 'hash', 'adverts']) {
       expect(find.descendant(of: find.byKey(Key('node-section-$id')), matching: find.byType(ExpansionTile)), findsOneWidget, reason: '$id is a closed row');
     }
     expect(find.text('4.8 dB · 7.9 km · both ways · 640 packets'), findsNothing, reason: 'the neighbor list starts closed');
@@ -262,7 +262,8 @@ void main() {
     // Neighbors and Reach were the same links twice: one list, with the direction.
     expect(find.byKey(const Key('node-section-reach')), findsNothing);
     expect(find.text('Neighbors on the map'), findsOneWidget);
-    expect(find.text('Neighbor list (3)'), findsOneWidget);
+    expect(find.text('Neighbor list (0)'), findsOneWidget, reason: 'the recorded answer is weeks old: nobody seen in the last 2 days');
+    expect(find.byKey(const Key('node-neighbours-before')), findsOneWidget);
     expect(find.text('4.8 dB · 7.9 km · both ways · 640 packets'), findsOneWidget);
     expect(find.text('8 dB · 3.6 km · one way · 210 packets'), findsOneWidget);
     // The server matched no other count, so the title is the paths in the list that go through it.
