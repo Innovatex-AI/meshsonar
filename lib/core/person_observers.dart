@@ -19,7 +19,7 @@ enum ObserverPosition {
   rounded1km,
   exact;
 
-  /// The claim PATCH that picks this one: `observerPosition` (site 0322), and `positionPublic` for a server without it.
+  /// The claim PATCH that picks this one: `observerPosition` (site 0323), and `positionPublic` for a server without it.
   Map<String, Object?> get change => {
         'positionPublic': this != hidden,
         'observerPosition': switch (this) { exact => 'exact', rounded1km => 'rounded_1km', hidden => 'hidden' },

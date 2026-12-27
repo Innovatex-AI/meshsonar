@@ -1559,7 +1559,7 @@
       "toaMs": 607.232,
       "sensitivityDbm": -130.04119982655925,
       "deltaDb": 2.5,
-      "floodLoadMs": 10322.944
+      "floodLoadMs": 10323.944
      },
      {
       "sf": 9,
@@ -2061,7 +2061,7 @@
       "toaMs": 607.232,
       "sensitivityDbm": -130.04119982655925,
       "deltaDb": 0,
-      "floodLoadMs": 10322.944
+      "floodLoadMs": 10323.944
      },
      {
       "sf": 9,
@@ -2563,7 +2563,7 @@
       "toaMs": 607.232,
       "sensitivityDbm": -130.04119982655925,
       "deltaDb": -1.9897000433601875,
-      "floodLoadMs": 10322.944
+      "floodLoadMs": 10323.944
      },
      {
       "sf": 9,
