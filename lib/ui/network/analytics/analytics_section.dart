@@ -46,7 +46,7 @@ const List<AnalyticsTab> analyticsTabs = [
   AnalyticsTab('route-patterns', 'Common paths', 'The paths packets take most, hop by hop'),
   AnalyticsTab('across', 'Across regions', 'Links that cross a region line, and the regions on both sides'),
   AnalyticsTab('distance', 'Distance', 'How far links reach, and the longest ones'),
-  AnalyticsTab('repeater-metrics', 'Repeaters compared', 'What to fix first, then every repeater side by side'),
+  AnalyticsTab('repeater-metrics', 'Repeaters compared', 'Every repeater side by side: when it was heard, its traffic and its share'),
   AnalyticsTab('rf-health', 'Noise and airtime', 'Noise floor, battery and airtime at each observer'),
   AnalyticsTab('clock-health', 'Clocks', 'Nodes with the wrong time set, and by how much'),
   AnalyticsTab('hash-stats', 'ID sizes', 'How long they are and how often they repeat'),

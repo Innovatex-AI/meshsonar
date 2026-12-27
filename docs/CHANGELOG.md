@@ -9,6 +9,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - A repeater that is gone: Take down leaves maps, lists and search. It returns if it is heard again, or with Put back.
 - See across region lines: with **Neighbors too** in the map's layers, the regions around yours are drawn with their borders, their names and all of their repeaters. It was called Everywhere, though inside a region it never showed more than the surroundings.
 - Network, Analytics, **Across regions**: the links that join a region to its neighbors, the repeaters that carry them, and two regions side by side.
+- Network, Analytics: Repeaters compared is described by what it shows. The line promised "what to fix first", which the page no longer does.
 
 ## [1.0.30+169] — 2026-12-27 — A new drive report, search across regions, phones by model
 
