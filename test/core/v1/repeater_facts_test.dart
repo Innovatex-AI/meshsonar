@@ -101,5 +101,7 @@ void main() {
     final o = InsightsOverview(typeMix: const [('REQ', 100, null), ('ADVERT', 100, null), ('GRP_TXT', 10, null)]);
     expect(carriedShares(a, o), [('Requests', .27), ('Channel messages', 0.0), ('Adverts', .16)]);
     expect(carriedShares(NodeActivity(types: const {'REQ': 1}, timeline: [(DateTime.utc(2026), 1, null)]), o), isEmpty, reason: 'relays not known');
+    // it shares its short ID: the types are its own adverts and a few more, not the 48 it passed on
+    expect(carriedShares(NodeActivity(types: const {'ADVERT': 9}, timeline: [(DateTime.utc(2026), 52, 48)]), o), isEmpty, reason: 'types of a part only');
   });
 }

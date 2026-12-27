@@ -212,6 +212,9 @@ const List<(String, String)> carriedTypes = [('REQ', 'Requests'), ('PATH', 'Path
 List<(String, double)> carriedShares(NodeActivity a, InsightsOverview region) {
   if (a.types.isEmpty || a.timeline.every((r) => r.$3 == null)) return const [];
   final own = a.timeline.fold<int>(0, (n, r) => n + r.$2 - (r.$3 ?? r.$2));
+  // A repeater whose short ID others share can come with the types of a few packets only: that is not what it carried.
+  final passedOn = a.timeline.fold<int>(0, (n, r) => n + (r.$3 ?? 0)), typed = a.types.values.fold<int>(0, (n, v) => n + v);
+  if (typed - own < passedOn / 2) return const [];
   final all = {for (final t in region.typeMix) t.$1: t.$2};
   return [
     for (final (type, label) in carriedTypes)
