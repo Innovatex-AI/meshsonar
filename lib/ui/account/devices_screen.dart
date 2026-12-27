@@ -25,7 +25,8 @@ const Duration keyRevealFor = Duration(seconds: 30);
 String _day(DateTime t) => tf.dateOnly(t);
 
 /// One line for a key row: what it is doing now first, then the dates, then how to recognise it.
-String keyLine(DriverKeyStatus status, {DateTime? createdAt, DateTime? lastSeenAt, String? keyHint}) => [
+String keyLine(DriverKeyStatus status, {DateTime? createdAt, DateTime? lastSeenAt, String? keyHint, String? model}) => [
+      ?model,
       statusWords(status),
       lastSeenAt == null ? 'no uploads yet' : 'last upload ${_day(lastSeenAt)}',
       if (createdAt != null) 'made ${_day(createdAt)}',
@@ -324,6 +325,8 @@ class _ThisPhoneState extends State<_ThisPhone> {
   }
 }
 
+final DateTime _long = DateTime.utc(2000);
+
 class _Account extends StatelessWidget {
   final DriverDevices devices;
   final VoidCallback onChanged;
@@ -332,7 +335,11 @@ class _Account extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    final others = devices.devices.where((d) => d.id != devices.driver.id).toList();
+    // In use first, the newest upload on top; the ones that were switched off fold away.
+    final others = devices.devices.where((d) => d.id != devices.driver.id).toList()
+      ..sort((a, b) => (b.lastSeenAt ?? b.createdAt ?? _long).compareTo(a.lastSeenAt ?? a.createdAt ?? _long));
+    final off = others.where((d) => d.status == DriverKeyStatus.revoked || d.status == DriverKeyStatus.rejected).toList();
+    others.removeWhere(off.contains);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, key: const Key('devices-account'), children: [
       Text('Your keys', style: t.textTheme.titleMedium),
       const SizedBox(height: Gap.xs),
@@ -347,10 +354,18 @@ class _Account extends StatelessWidget {
           key: const Key('devices-row-self'),
           leading: const Icon(Icons.smartphone),
           title: Text('${devices.driver.display} (this phone)'),
-          subtitle: Text(keyLine(devices.driver.status, createdAt: devices.driver.createdAt, lastSeenAt: devices.driver.lastSeenAt, keyHint: devices.driver.keyHint)),
+          subtitle: Text(keyLine(devices.driver.status, createdAt: devices.driver.createdAt, lastSeenAt: devices.driver.lastSeenAt, keyHint: devices.driver.keyHint, model: devices.driver.model)),
         ),
       ),
       for (final d in others) _OtherPhone(device: d),
+      if (off.isNotEmpty)
+        ExpansionTile(
+          key: const Key('devices-off'),
+          tilePadding: EdgeInsets.zero,
+          shape: const Border(),
+          title: Text('Switched off (${off.length})'),
+          children: [for (final d in off) _OtherPhone(device: d)],
+        ),
       const SizedBox(height: Gap.l),
       Text('MeshMapper forwarding', style: t.textTheme.titleMedium),
       const SizedBox(height: Gap.xs),
@@ -402,7 +417,7 @@ class _OtherPhone extends StatelessWidget {
           key: ValueKey('devices-row-${device.id}'),
           leading: const Icon(Icons.phone_iphone_outlined),
           title: Text(device.display),
-          subtitle: Text(keyLine(device.status, createdAt: device.createdAt, lastSeenAt: device.lastSeenAt, keyHint: device.keyHint)),
+          subtitle: Text(keyLine(device.status, createdAt: device.createdAt, lastSeenAt: device.lastSeenAt, keyHint: device.keyHint, model: device.model)),
           trailing: device.status == DriverKeyStatus.approved && device.revealable ? _RevealButton(kind: 'driver', id: device.id, label: 'Key for ${device.display}') : null,
         ),
       );

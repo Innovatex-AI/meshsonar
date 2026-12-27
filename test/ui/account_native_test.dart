@@ -242,6 +242,15 @@ void main() {
         'Works · last upload Oct 30, 2026 · made Oct 1, 2026 · ends in 1234');
   });
 
+  test('devices: phones with the same name are told apart by their model', () {
+    expect(deviceModelLine({'model': 'iPhone17,1', 'os': 'ios', 'osVersion': '26.1', 'appBuild': '167'}), 'iPhone 16 Pro · iOS 26.1');
+    expect(deviceModelLine({'model': 'iPad14,3', 'os': 'ios'}), 'iPad Pro 11-inch (4th gen) · iPadOS');
+    expect(deviceModelLine({'model': 'SM-X400', 'os': 'android', 'osVersion': '16'}), 'SM-X400 · Android 16');
+    expect(deviceModelLine(null), isNull);
+    expect(deviceModelLine({'appBuild': '167'}), isNull);
+    expect(keyLine(DriverKeyStatus.approved, keyHint: '1234', model: 'SM-X400 · Android 16'), 'SM-X400 · Android 16 · Works · no uploads yet · ends in 1234');
+  });
+
   testWidgets('devices: 375 pt wide at 2x text lays out with no overflow, and every button is at least 44 pt', (tester) async {
     await open(tester);
     usePhoneLargeText(tester);

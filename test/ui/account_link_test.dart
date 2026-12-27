@@ -81,6 +81,35 @@ void main() {
     expect(h.openedUrls.last.path, '/me/devices');
   });
 
+  testWidgets('Unlink this phone: asks first, then the phone lets go of the account key and gets its own', (tester) async {
+    final h = await open(tester, linked: true);
+    final before = h.state.settings.driverKey;
+    await tester.tap(find.byKey(const Key('account-unlink')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('account-unlink-sheet')), findsOneWidget);
+    h.lc.linked = false;
+    h.client.honourSignupKey = true; // the server takes the key this phone made
+    await tester.tap(find.byKey(const Key('account-unlink-confirm')));
+    await tester.pumpAndSettle();
+    expect(h.state.hasKey, isTrue, reason: 'never left without a key');
+    expect(h.state.settings.driverKey, isNot(before));
+    expect(find.byKey(const Key('account-link')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('Unlink while offline: nothing changes', (tester) async {
+    final h = await open(tester, linked: true);
+    final before = h.state.settings.driverKey;
+    h.client.statusError = const CmatException('no connection');
+    await tester.tap(find.byKey(const Key('account-unlink')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('account-unlink-confirm')));
+    await tester.pumpAndSettle();
+    expect(h.state.settings.driverKey, before);
+    expect(find.byKey(const Key('account-linked')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+  });
+
   testWidgets('Link to my account (Dec 21 2026): one tap, a code from this phone\'s key opens the website, then Linked', (tester) async {
     final h = await open(tester);
     await tester.tap(find.byKey(const Key('account-link')));
