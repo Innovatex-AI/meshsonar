@@ -230,19 +230,22 @@ class HeardDay {
 }
 
 /// The last seven calendar days of [timeline] (hourly), oldest first. An hour from before the first row or after the last is null; one
-/// between them with no row is 0. When the clocks go back, the hour that comes twice holds both.
+/// between them with no row is 0. With [now] the days end today: the server names only hours with packets, so the full hours since the
+/// last row are 0, and the running hour stays null until it has a row. When the clocks go back, the hour that comes twice holds both.
 /// `facts` = the days with the region's own packets: a day on which nobody in the region heard anything is not counted, never "None".
-List<HeardDay> heardDays(List<(DateTime, int, int?)> timeline, {List<FactDay> facts = const []}) {
+List<HeardDay> heardDays(List<(DateTime, int, int?)> timeline, {List<FactDay> facts = const [], DateTime? now}) {
   if (timeline.isEmpty) return const [];
   final by = {for (final r in timeline) r.$1.toUtc().millisecondsSinceEpoch ~/ 3600000: r.$2};
-  final first = by.keys.reduce((a, b) => a < b ? a : b), last = by.keys.reduce((a, b) => a > b ? a : b);
+  final first = by.keys.reduce((a, b) => a < b ? a : b), newest = by.keys.reduce((a, b) => a > b ? a : b);
+  final running = now == null ? newest : now.toUtc().millisecondsSinceEpoch ~/ 3600000;
+  final last = running > newest ? running : newest;
   final dark = {for (final d in facts) if (d.regionPackets == 0) d.day};
   final days = <DateTime, List<int?>>{};
   for (var h = first; h <= last; h++) {
     final w = wallClock(DateTime.fromMillisecondsSinceEpoch(h * 3600000, isUtc: true));
     final day = DateTime.utc(w.year, w.month, w.day), n = by[h] ?? 0;
     final row = days.putIfAbsent(day, () => List.filled(24, null));
-    if (n > 0 || !dark.contains(day)) row[w.hour] = (row[w.hour] ?? 0) + n;
+    if (n > 0 || !dark.contains(day) && (by.containsKey(h) || now == null || h < running)) row[w.hour] = (row[w.hour] ?? 0) + n;
   }
   final keys = days.keys.toList()..sort();
   return [for (final k in keys.length > 7 ? keys.sublist(keys.length - 7) : keys) HeardDay(k, days[k]!)];

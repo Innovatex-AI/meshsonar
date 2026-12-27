@@ -92,6 +92,12 @@ void main() {
         facts: [FactDay(DateTime.utc(days.first.day.year, days.first.day.month, 20), 0, regionPackets: 0)]);
     expect(dark.first.hours.sublist(4, 9), [null, 3, null, null, null]);
     expect(dark.last.hours[5], 0);
+    // The server names only the hours with packets: a quiet repeater's days still end today.
+    final quiet = heardDays([(t0, 3, 1)], now: t0.add(const Duration(days: 2, minutes: 10)));
+    expect(quiet, hasLength(3));
+    expect(quiet.first.hours[t0.hour], 3);
+    expect(quiet.expand((d) => d.hours).whereType<int>(), hasLength(48), reason: 'the full hours up to now; the running hour is not counted yet');
+    expect(heardDays([(t0, 3, 1)], now: t0.subtract(const Duration(hours: 5))), hasLength(1), reason: 'a clock behind the server cuts nothing');
     expect(heardDays(const []), isEmpty);
     expect(heardDays([for (var h = 0; h < 24 * 9; h++) (t0.add(Duration(hours: h)), 1, null)]), hasLength(7));
   });

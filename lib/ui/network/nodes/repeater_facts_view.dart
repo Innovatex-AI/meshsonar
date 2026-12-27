@@ -378,7 +378,10 @@ double hourTone(int n) => n >= 60 ? 1 : n >= 30 ? .72 : n >= 10 ? .48 : n > 0 ? 
 class HeardHours extends StatefulWidget {
   final List<(DateTime, int, int?)> timeline;
   final List<FactDay> facts;
-  const HeardHours(this.timeline, {super.key, this.facts = const []});
+
+  /// The end of the last day; the clock's when null.
+  final DateTime? now;
+  const HeardHours(this.timeline, {super.key, this.facts = const [], this.now});
   @override
   State<HeardHours> createState() => _HeardHoursState();
 }
@@ -388,7 +391,7 @@ class _HeardHoursState extends State<HeardHours> {
 
   @override
   Widget build(BuildContext context) {
-    final days = heardDays(widget.timeline, facts: widget.facts);
+    final days = heardDays(widget.timeline, facts: widget.facts, now: widget.now ?? DateTime.now());
     if (days.isEmpty) return const SizedBox.shrink();
     final t = Theme.of(context), cs = t.colorScheme;
     final ink = _Ink.of(context);
@@ -409,7 +412,7 @@ class _HeardHoursState extends State<HeardHours> {
               final hit = r >= 0 && r < days.length && h >= 0 && h < 24 && days[r].hours[h] != null ? (r, h) : null;
               setState(() => _pick = hit == _pick ? null : hit);
             },
-            child: _canvas(days.length * row + 18 * ink.scale, (days.length, widget.timeline, widget.facts, pick, cs, ink.scale, activeTimeZone, use24HourClock), (c, s) {
+            child: _canvas(days.length * row + 18 * ink.scale, (days.length, days.last.day, counted.length, widget.timeline, widget.facts, pick, cs, ink.scale, activeTimeZone, use24HourClock), (c, s) {
               final w = (s.width - left) / 24;
               for (final (y, d) in days.indexed) {
                 _word(c, day(d.day), Offset(0, y * row + (row - 3 - 13 * ink.scale) / 2), ink.small);
@@ -468,21 +471,25 @@ class _HeardHoursState extends State<HeardHours> {
 /// Packets it passed on, one bar per hour.
 class TrafficBars extends StatelessWidget {
   final List<(DateTime, int, int?)> timeline;
-  const TrafficBars(this.timeline, {super.key});
+
+  /// The end of the axis; the clock's when null.
+  final DateTime? now;
+  const TrafficBars(this.timeline, {super.key, this.now});
   @override
   Widget build(BuildContext context) {
     final by = {for (final r in timeline) if (r.$3 != null) r.$1.toUtc().millisecondsSinceEpoch ~/ 3600000: r.$3!};
     if (by.length < 2) return const SizedBox.shrink();
     final t = Theme.of(context), cs = t.colorScheme;
     final ink = _Ink.of(context);
-    final first = by.keys.reduce(math.min), last = by.keys.reduce(math.max), count = last - first + 1;
+    final first = by.keys.reduce(math.min), last = math.max(by.keys.reduce(math.max), (now ?? DateTime.now()).toUtc().millisecondsSinceEpoch ~/ 3600000);
+    final count = last - first + 1;
     final peakAt = by.entries.reduce((a, b) => b.value > a.value ? b : a);
     final (top, step) = countAxis(peakAt.value);
     DateTime at(int h) => DateTime.fromMillisecondsSinceEpoch(h * 3600000, isUtc: true);
     return FactSection(key: const Key('fact-traffic-chart'), title: 'Traffic', lead: 'Packets it passed on, per hour, last 7 days.', children: [
       Semantics(
         label: 'Busiest hour: ${groupInt(peakAt.value)} ${peakAt.value == 1 ? 'packet' : 'packets'} at ${shortDateTime(at(peakAt.key))}',
-        child: _canvas(140 + 14 * ink.scale, (timeline, cs, ink.scale, activeTimeZone), (c, s) {
+        child: _canvas(140 + 14 * ink.scale, (timeline, count, cs, ink.scale, activeTimeZone), (c, s) {
           final axis = 7.0 * ink.scale * '$top'.length + 6, bottom = 16 * ink.scale, h = s.height - bottom - 8, w = (s.width - axis) / count;
           for (var y = 0; y <= top; y += step) {
             final yy = 8 + h - y / top * h;
