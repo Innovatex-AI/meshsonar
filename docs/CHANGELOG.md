@@ -3,6 +3,11 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.35+175] — 2026-12-27 — The fonts of the PDF carry all their names
+
+- Drive report as a PDF: its three fonts have their full names again, as the App Store asks. The App Store refused 174 for them. Nothing looks different.
+- Every upload to Apple now runs Apple's own font check on the app first.
+
 ## [1.0.35+174] — 2026-12-27 — Names keep clear of the card on a tablet
 
 - Map, on a tablet or a phone on its side: a region's or repeater's name no longer runs under the card at the bottom left.
