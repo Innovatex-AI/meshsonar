@@ -69,6 +69,12 @@ void main() {
     expect(find.byKey(const Key('chat-pane-empty')), findsNothing);
     expect(find.byKey(const Key('composer-field')), findsOneWidget, reason: 'the conversation is in the pane');
     expect(find.byKey(const Key('chat-scroll')), findsOneWidget, reason: 'the list is still on screen beside it');
+    // Another radio is connected: its list stands on the left, and the first radio's chat is gone from the pane (real tablet, 12-26).
+    kit.controller.debugUseRadio('another-radio');
+    await tester.pumpAndSettle();
+    expect(find.text('Ohio'), findsNothing);
+    expect(find.byKey(const Key('chat-pane-empty')), findsOneWidget);
+    expect(kit.controller.send(ch.convKey, 'hello').error, anyOf(contains('another radio'), contains('not connected')));
     await tester.pump(const Duration(seconds: 7));
   });
 }

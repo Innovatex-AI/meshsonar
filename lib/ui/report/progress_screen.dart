@@ -550,7 +550,7 @@ class ProgressCard extends StatelessWidget {
     final pings = week.fold<int>(0, (a, x) => a + x.txCount);
     final line = week.isEmpty
         ? 'No drives yet this week (since Monday ${_day(monday)}).'
-        : 'This week (since Monday ${_day(monday)}): ${week.length} drive${week.length == 1 ? '' : 's'}, ${groupInt(pings)} pings'
+        : 'This week (since Monday ${_day(monday)}): ${week.length} drive${week.length == 1 ? '' : 's'}, ${groupInt(pings)} ping${pings == 1 ? '' : 's'}'
             '${tx == 0 ? '' : ', ${(100 * heard / tx).round()}% heard'}.';
     return Card(
       key: const Key('progress-card'),
