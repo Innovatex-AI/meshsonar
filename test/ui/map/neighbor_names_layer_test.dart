@@ -58,6 +58,42 @@ void main() {
     expect(find.text('Dayton, OH'), findsOneWidget);
   });
 
+  testWidgets('a card the host lays over the map covers no name: the name under it is not drawn', (t) async {
+    t.view.physicalSize = const Size(1056, 660);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    const square = [LatLng(39.5, -84.5), LatLng(39.5, -83.5), LatLng(40.5, -83.5), LatLng(40.5, -84.5)];
+    final card = GlobalKey();
+    Widget page(double left, double clearance) => MaterialApp(
+      theme: meshSonarTheme(Brightness.light),
+      home: Scaffold(
+        body: Stack(children: [
+          Positioned.fill(
+            child: CoverageMap(
+              pings: const [],
+              showTiles: false,
+              fallbackCenter: const LatLng(40, -84),
+              bottomClearance: clearance,
+              cardOver: card,
+              neighborBorders: const [(name: 'Dayton, OH', rings: [square])],
+            ),
+          ),
+          Positioned(left: left, top: 300, width: 340, height: 100, child: ColoredBox(key: card, color: Colors.white)),
+        ]),
+      ),
+    );
+    await t.pumpWidget(page(16, 16));
+    await t.pump();
+    await t.pumpWidget(page(16, 17)); // boxes are read one frame after the layout
+    await t.pump();
+    expect(find.text('Dayton, OH'), findsOneWidget, reason: 'the card is beside the name');
+    await t.pumpWidget(page(400, 18));
+    await t.pump();
+    await t.pumpWidget(page(400, 19));
+    await t.pump();
+    expect(find.text('Dayton, OH'), findsNothing, reason: 'the card is over the name');
+  });
+
   test('a name an edge would cut moves inside; one whose spot is taken or off the screen is not there', () {
     const screen = Size(400, 800), size = Size(100, 24);
     final bounds = labelBoundsFor(screen, const EdgeInsets.only(top: 100, bottom: 200));

@@ -96,6 +96,7 @@ class _DriveScreenState extends State<DriveScreen> with TickerProviderStateMixin
   final PingDebounce _debounce = PingDebounce();
   double? _navBar;
   double? _clearance;
+  final _cardKey = GlobalKey(debugLabel: 'drive-card');
   bool _wasDriving = false;
   bool? _remoteWas;
 
@@ -356,6 +357,7 @@ class _DriveScreenState extends State<DriveScreen> with TickerProviderStateMixin
                   creditClearance: floating ? 16 + mq.viewPadding.bottom : g.dockExtent + stripH,
                   rotatable: panel.detent == PanelDetent.immersive,
                   panelHost: _transient,
+                  cardOver: floating ? _cardKey : null,
                   // Floating card: the transient panel is a card too, stacked on top of the Drive card. Phone: Layers and the
                   // Legend sit where the Drive panel was (Round 1 F5); an inspector sits on the Drive panel.
                   panelInset: floating ? 16 + mq.viewPadding.bottom + g.dockHeight + 8 + stripH : (replaced ? under : null),
@@ -380,6 +382,7 @@ class _DriveScreenState extends State<DriveScreen> with TickerProviderStateMixin
                       DrivePanel(
                     hidden: idlePill || replaced,
                     cardWidth: cardWidth,
+                    cardKey: floating ? _cardKey : null,
                     cardLeft: cardLeft,
                     strip: strip == null ? null : DockStripView(info: strip),
                     controller: panel,
@@ -440,7 +443,10 @@ class _MapPane extends StatelessWidget {
   final MapPanelHostController panelHost;
   final double? panelInset;
   /// The map's "…" (map actions) button: hidden while the Drive panel is Open (it pushed the button column into the status capsule).
-  const _MapPane({required this.state, required this.model, required this.panelHost, this.panelInset, this.collapseCapsule = false, this.topClearance = 0, this.bottomClearance = 0, this.creditClearance, this.rotatable = false});
+  /// See CoverageMap.cardOver.
+  final GlobalKey? cardOver;
+
+  const _MapPane({required this.state, required this.model, required this.panelHost, this.panelInset, this.cardOver, this.collapseCapsule = false, this.topClearance = 0, this.bottomClearance = 0, this.creditClearance, this.rotatable = false});
 
   /// The legend as the map's transient panel (a second tap on the chip closes it): the one Legend panel of every map.
   void _toggleLegend() {
@@ -504,6 +510,7 @@ class _MapPane extends StatelessWidget {
           creditClearance: creditClearance,
           panelHost: panelHost,
           panelInset: panelInset,
+          cardOver: cardOver,
           repeaterLabel: s.repeaterLabel,
           heard: model.heard,
           networkCells: model.visibleNetworkCells,

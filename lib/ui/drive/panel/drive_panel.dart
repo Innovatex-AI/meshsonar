@@ -38,11 +38,14 @@ class DrivePanel extends StatelessWidget {
 
   /// Floating card (iPad / landscape phone): width and left edge. Null = the full-width phone panel.
   final double? cardWidth;
+
+  /// Names the floating card, so the map under it can keep its names out of the card's box.
+  final Key? cardKey;
   final double cardLeft;
 
   /// The panel is not drawn (idle Immersive shows only the Start pill); a drag or spring brings it back.
   final bool hidden;
-  const DrivePanel({super.key, required this.controller, required this.dock, this.mediumChildren = const [], this.strip, this.cardWidth, this.cardLeft = 16, this.hidden = false});
+  const DrivePanel({super.key, required this.controller, required this.dock, this.mediumChildren = const [], this.strip, this.cardWidth, this.cardKey, this.cardLeft = 16, this.hidden = false});
 
   /// The shared state of a detent (design/map_panel.dart). Immersive has none: it is this panel's own "Hidden".
   static MapPanelState? stateOf(PanelDetent d) => switch (d) {
@@ -76,7 +79,7 @@ class DrivePanel extends StatelessWidget {
               width: cardWidth,
               bottom: below,
               height: h + stripH,
-              child: _Surface(controller: controller, dock: dock, mediumChildren: mediumChildren, height: h, strip: strip, floating: cardWidth != null),
+              child: _Surface(key: cardKey, controller: controller, dock: dock, mediumChildren: mediumChildren, height: h, strip: strip, floating: cardWidth != null),
             ),
           ],
         );
@@ -92,7 +95,7 @@ class _Surface extends StatelessWidget {
   final double height;
   final Widget? strip;
   final bool floating;
-  const _Surface({required this.controller, required this.dock, required this.mediumChildren, required this.height, this.strip, this.floating = false});
+  const _Surface({super.key, required this.controller, required this.dock, required this.mediumChildren, required this.height, this.strip, this.floating = false});
 
   @override
   Widget build(BuildContext context) {

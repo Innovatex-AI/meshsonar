@@ -414,6 +414,10 @@ class CoverageMap extends StatefulWidget {
   /// host shows through this controller (layers, legend). Null = the map keeps its own.
   final MapPanelHostController? panelHost;
 
+  /// A card the host lays over the map itself, outside the map's own slots (the Drive card on a tablet): names keep out of
+  /// its box. Its place is read when the names are laid out, so a card that is not on screen covers nothing.
+  final GlobalKey? cardOver;
+
   /// Where the transient panel's bottom edge sits, from the bottom of the map: the resting top of the persistent panel under
   /// it. Null = [bottomClearance].
   final double? panelInset;
@@ -517,7 +521,7 @@ class CoverageMap extends StatefulWidget {
     this.topClearance = 0,
     this.bottomClearance = 0,
     this.creditClearance,
-    this.panelHost,
+    this.panelHost, this.cardOver,
     this.panelInset,
     this.baseStyle = BaseMapStyle.chart,
     this.onBoundsChanged,
@@ -2971,7 +2975,7 @@ class _CoverageMapState extends State<CoverageMap> {
       final mapBox = context.findRenderObject();
       if (mapBox is! RenderBox || !mapBox.hasSize) return const [];
       final out = <Rect>[];
-      for (final k in [_stackKey, _buttonsKey, _creditKey, ..._slotKeys.values]) {
+      for (final k in [_stackKey, _buttonsKey, _creditKey, ..._slotKeys.values, ?widget.cardOver]) {
         final c = k.currentContext;
         if (c == null || !c.mounted) continue;
         final o = c.findRenderObject();
