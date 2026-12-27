@@ -148,7 +148,7 @@ class _StatusScreenState extends State<StatusScreen> {
             const SizedBox(width: Gap.s),
             Expanded(child: Text(statusOverallWords(r.overall), key: const Key('status-overall'), style: t.textTheme.titleLarge)),
           ]),
-          UpdatedLine(at: _loadedAt, clock: widget.clock, onReturn: () => unawaited(_load(quiet: true)), padding: const EdgeInsets.only(top: Gap.xs)),
+          UpdatedLine(at: _loadedAt, clock: widget.clock, onReturn: () => unawaited(_load(quiet: true)), onRefresh: _load, padding: EdgeInsets.zero),
           if (r.notices.isNotEmpty) ...[
             const SizedBox(height: Gap.m),
             for (final n in r.notices) Padding(padding: const EdgeInsets.only(bottom: Gap.xs), child: Text(n, style: t.textTheme.bodyMedium)),

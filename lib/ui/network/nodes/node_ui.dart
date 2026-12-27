@@ -1,13 +1,15 @@
 // Shared bits of the Nodes screens (AZ-3.4): the favourite star, the status dot, a section card, key-value rows, the
-// "Updated X ago · pull to refresh" line, and plain value formatting (distance through Units, volts, clock offsets).
+// refresh line (UpdatedLine), and plain value formatting (distance through Units, volts, clock offsets).
 // The bell (Watch) was removed in build 77 (Round 2 N-U9): it saved a watch that never alerted. Watches already saved
 // stay on the phone (lib/core/v1/favourites_store.dart) and are simply not shown.
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 
 import '../../../core/time_format.dart';
+import '../../../core/units.dart' show refreshChoices, refreshWord;
 import '../../../core/v1/nodes_api.dart';
 import '../../app.dart';
 import '../../design/app_surfaces.dart' show showAppToast;
@@ -290,65 +292,93 @@ class FavouriteStar extends StatelessWidget {
       });
 }
 
-/// "Updated 5 min ago · pull to refresh" at the top of a list that loads once and does not poll (Round 2 N-U11):
-/// the rows say "heard 22 min ago" as of the load, so a list left open says how old it is. Ticks on its own.
-/// Coming back to a page (another tab, the page above it closed, the app opened again) that is older than [oldAfter] calls
-/// [onReturn], which loads it again without a word when that fails. A page that stays in front is never polled.
+/// The one refresh control of every page that reads from the server: "Updated 2 min ago", the time between two reads (1 minute to 1 hour, one
+/// choice for the whole app and the website, kept with the account) and a refresh button. Pulling down still works.
+///
+/// An open page reads again by itself at the chosen time, quietly ([onReturn]; a failure leaves what is there). It never does while the app is in the
+/// background, or the page is behind another page or tab: it catches up when it is seen again. Each page adds its own few seconds, so phones do not
+/// all ask in the same second. The button rests for [rest] after a press.
 class UpdatedLine extends StatefulWidget {
   /// When the list was loaded; null shows nothing.
   final DateTime? at;
   final DateTime Function() clock;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onReturn;
-  static const Duration oldAfter = Duration(minutes: 5);
-  const UpdatedLine({super.key, required this.at, this.clock = DateTime.now, this.onReturn, this.padding = const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0)});
 
-  static String textOf(DateTime at, DateTime now) {
-    final ago = relativeTime(at, now: now);
-    return 'Updated $ago \u00B7 pull to refresh';
-  }
+  /// The button: what pulling the page down does.
+  final Future<void> Function()? onRefresh;
+  static const Duration rest = Duration(seconds: 10);
+  const UpdatedLine({super.key, required this.at, this.clock = DateTime.now, this.onReturn, this.onRefresh, this.padding = const EdgeInsets.fromLTRB(Gap.l, 0, Gap.xs, 0)});
+
+  static String textOf(DateTime at, DateTime now) => 'Updated ${relativeTime(at, now: now)}';
 
   @override
   State<UpdatedLine> createState() => _UpdatedLineState();
 }
 
 class _UpdatedLineState extends State<UpdatedLine> {
-  Timer? _tick;
+  Timer? _tick, _resting;
+  bool _busy = false, _onTop = true;
+
+  /// The last read this line asked for by itself: one that failed is not asked for again before the chosen time is over.
+  DateTime? _asked;
+  final Duration _own = Duration(milliseconds: math.Random().nextInt(5000));
 
   @override
   void initState() {
     super.initState();
-    _tick = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted) setState(() {});
+    _tick = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted) return;
+      setState(() {}); // the age in the text
+      _due();
     });
     UiForeground.ensureObserving();
-    UiForeground.notifier.addListener(_sight);
+    UiForeground.notifier.addListener(_due);
   }
-
-  bool _onTop = true, _seen = true;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final was = _onTop;
     _onTop = TickerMode.valuesOf(context).enabled;
-    _sight();
+    if (!was) _due(); // back on screen; a page that just opened asks for its own list first
   }
 
-  void _sight() {
-    final now = _onTop && UiForeground.value, back = now && !_seen;
-    _seen = now;
+  int get _minutes => AppScope.maybeOf(context)?.settings.refreshMinutes ?? 1;
+
+  void _due() {
     final at = widget.at;
-    if (!back || at == null || widget.onReturn == null || widget.clock().difference(at) < UpdatedLine.oldAfter) return;
+    if (!mounted || at == null || widget.onReturn == null || _busy || !_onTop || !UiForeground.value) return;
+    final now = widget.clock(), asked = _asked;
+    final last = asked != null && asked.isAfter(at) ? asked : at;
+    if (now.difference(last) < Duration(minutes: _minutes) + _own) return;
+    _asked = now;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) widget.onReturn?.call();
     });
     WidgetsBinding.instance.ensureVisualUpdate();
   }
 
+  Future<void> _press() async {
+    setState(() => _busy = true);
+    _resting = Timer(UpdatedLine.rest, () {
+      _resting = null;
+      if (mounted) setState(() {});
+    });
+    try {
+      await widget.onRefresh!();
+    } catch (_) {
+      // the page says so
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   void dispose() {
-    UiForeground.notifier.removeListener(_sight);
+    UiForeground.notifier.removeListener(_due);
     _tick?.cancel();
+    _resting?.cancel();
     super.dispose();
   }
 
@@ -356,10 +386,38 @@ class _UpdatedLineState extends State<UpdatedLine> {
   Widget build(BuildContext context) {
     final at = widget.at;
     if (at == null) return const SizedBox.shrink();
-    final t = Theme.of(context);
+    final t = Theme.of(context), app = AppScope.maybeOf(context);
+    final muted = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
     return Padding(
       padding: widget.padding,
-      child: Text(UpdatedLine.textOf(at, widget.clock()), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+      child: Row(children: [
+        Expanded(child: Text(UpdatedLine.textOf(at, widget.clock()), style: muted)),
+        if (app != null && widget.onReturn != null)
+          PopupMenuButton<int>(
+            key: const Key('refresh-every'),
+            tooltip: 'Refresh every ${refreshWord(_minutes)}',
+            initialValue: _minutes,
+            onSelected: (m) => unawaited(app.updateSettings(app.settings.copyWith(refreshMinutes: m))),
+            itemBuilder: (_) => [
+              const PopupMenuItem<int>(enabled: false, child: Text('Refresh every')),
+              for (final m in refreshChoices) PopupMenuItem(key: Key('refresh-$m'), value: m, child: Text(refreshWord(m))),
+            ],
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(refreshWord(_minutes), style: muted),
+                Icon(Icons.arrow_drop_down, size: 20, color: t.colorScheme.onSurfaceVariant),
+              ]),
+            ),
+          ),
+        if (widget.onRefresh != null)
+          IconButton(
+            key: const Key('refresh-now'),
+            tooltip: 'Refresh',
+            onPressed: _busy || _resting != null ? null : _press,
+            icon: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.refresh, size: 20),
+          ),
+      ]),
     );
   }
 }

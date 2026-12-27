@@ -293,7 +293,7 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
         ),
         _filters(context),
         // An offline copy says its own age below; a fresh list says when it was loaded.
-        if (_asOf == null && _state == _Load.ready) KeyedSubtree(key: const Key('nodes-updated'), child: UpdatedLine(at: _loadedAt, clock: widget.clock, onReturn: _onReturn)),
+        if (_asOf == null && _state == _Load.ready) KeyedSubtree(key: const Key('nodes-updated'), child: UpdatedLine(at: _loadedAt, clock: widget.clock, onReturn: _onReturn, onRefresh: _load)),
         if (_asOf != null) Padding(padding: const EdgeInsets.symmetric(horizontal: Gap.l), child: RegionOfflineAsOf(asOf: _asOf!, onRetry: _load)),
         if (_legacy || _statusNote != null)
           Padding(

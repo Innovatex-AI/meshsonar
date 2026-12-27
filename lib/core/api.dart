@@ -874,6 +874,9 @@ class Settings {
 
   /// 12 / 24-hour clock or the phone's choice; light / dark theme or the phone's (Settings > Units & display, like the site).
   final ClockPreference clock;
+
+  /// Minutes between two reads of an open page (UpdatedLine), the same choice as on the website.
+  final int refreshMinutes;
   final ThemePreference theme;
 
   /// Settings > Storage > Tester tools is shown (tap the version in About 7 times; overhaul 12-13).
@@ -982,6 +985,7 @@ class Settings {
     this.regionLast,
     this.units = UnitsPreference.auto,
     this.clock = ClockPreference.auto,
+    this.refreshMinutes = 1,
     this.theme = ThemePreference.auto,
     this.testerTools = false,
     this.unitOverrides = const UnitOverrides(),
@@ -1030,6 +1034,7 @@ class Settings {
     String? regionLast,
     UnitsPreference? units,
     ClockPreference? clock,
+    int? refreshMinutes,
     ThemePreference? theme,
     bool? testerTools,
     UnitOverrides? unitOverrides,
@@ -1076,6 +1081,7 @@ class Settings {
         regionLast: regionLast ?? this.regionLast,
         units: units ?? this.units,
         clock: clock ?? this.clock,
+        refreshMinutes: refreshMinutes ?? this.refreshMinutes,
         theme: theme ?? this.theme,
         testerTools: testerTools ?? this.testerTools,
         unitOverrides: unitOverrides ?? this.unitOverrides,
@@ -1123,6 +1129,7 @@ class Settings {
         if (regionLast != null) 'region_last': regionLast,
         if (units != UnitsPreference.auto) 'units': units.name,
         if (clock != ClockPreference.auto) 'clock': clock.name,
+        if (refreshMinutes != 1) 'refresh_minutes': refreshMinutes,
         if (theme != ThemePreference.auto) 'theme': theme.name,
         if (testerTools) 'tester_tools': true,
         if (!unitOverrides.isEmpty) 'unit_overrides': unitOverrides.toJson(),
@@ -1172,6 +1179,7 @@ class Settings {
         regionLast: _str(j['region_last']),
         units: UnitsPreference.parse(j['units']),
         clock: ClockPreference.parse(j['clock']),
+        refreshMinutes: refreshChoices.contains(j['refresh_minutes']) ? j['refresh_minutes'] as int : 1,
         theme: ThemePreference.parse(j['theme']),
         testerTools: j['tester_tools'] == true,
         unitOverrides: UnitOverrides.fromJson(j['unit_overrides']),

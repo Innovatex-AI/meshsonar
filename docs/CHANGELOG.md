@@ -3,13 +3,14 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [1.0.31+170] — 2026-12-27 — Manage your repeater, see across region lines
+## [1.0.31+170] — 2026-12-27 — Manage your repeater, see across region lines, refresh when you want
 
 - Manage a repeater you claimed, from My radios or from the bar of its page: show it on the map where the repeater says it is, or hide its position.
 - A repeater that is gone: Take down leaves maps, lists and search. It returns if it is heard again, or with Put back.
 - See across region lines: with **Neighbors too** in the map's layers, the regions around yours are drawn with their borders, their names and all of their repeaters. It was called Everywhere, though inside a region it never showed more than the surroundings.
 - Network, Analytics, **Across regions**: the links that join a region to its neighbors, the repeaters that carry them, and two regions side by side.
 - Network, Analytics: Repeaters compared is described by what it shows. The line promised "what to fix first", which the page no longer does.
+- Every page with live figures shows when it was updated, a refresh button, and how often it reads by itself: 1, 2, 5, 10, 15 or 30 minutes, or 1 hour. The choice is the same on all your devices and on the website. Nothing is read while the app is in the background or the page is covered.
 
 ## [1.0.30+169] — 2026-12-27 — A new drive report, search across regions, phones by model
 

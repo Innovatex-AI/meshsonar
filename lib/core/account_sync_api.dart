@@ -16,7 +16,7 @@ enum AccountKind { node, observer, mute, setting }
 class AccountItem {
   final AccountKind kind;
 
-  /// Node and mute: the 64-hex key. Observer: its id. Setting: `units`, `clock` or `alertQuietMin`.
+  /// Node and mute: the 64-hex key. Observer: its id. Setting: `units`, `clock`, `refresh` or `alertQuietMin`.
   final String id;
   final String? name, region, value;
   final DateTime addedAt;

@@ -610,12 +610,12 @@ void main() {
       await t.pumpWidget(app(Scaffold(body: view)));
       await settle(t);
       int asked() => s.seen.where((u) => u.path == path).length;
-      expect(find.text('Updated 12 min ago \u00B7 pull to refresh'), findsOneWidget);
+      expect(find.text('Updated 12 min ago'), findsOneWidget);
       expect(asked(), 1);
       await t.pump(const Duration(seconds: 4));
       await settle(t);
       expect(asked(), 2);
-      expect(find.text('Updated just now \u00B7 pull to refresh'), findsOneWidget);
+      expect(find.text('Updated just now'), findsOneWidget);
       await t.pump(const Duration(minutes: 1));
       expect(asked(), 2, reason: 'once, not a poll');
     });
@@ -642,10 +642,10 @@ void main() {
     for (final (chip, label) in [('all', 'All 4'), ('online', 'Online 3'), ('meshsonar', 'MeshSonar 1'), ('phone', 'Phone 1'), ('outside', 'Outside 2')]) {
       expect(find.descendant(of: find.byKey(Key('observers-chip-$chip')), matching: find.text(label)), findsOneWidget, reason: chip);
     }
-    expect(find.text('Updated just now \u00B7 pull to refresh'), findsOneWidget);
+    expect(find.text('Updated just now'), findsOneWidget);
     clock = now.add(const Duration(minutes: 5));
     await t.pump(const Duration(seconds: 31));
-    expect(find.text('Updated 5 min ago \u00B7 pull to refresh'), findsOneWidget, reason: 'the line ticks on its own');
+    expect(find.text('Updated 5 min ago'), findsOneWidget, reason: 'the line ticks on its own');
     // Online first: the stale outside feed is the last row.
     final rows = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('observer-row-') && !(w.key as ValueKey<String>).value.contains('-what-') && !(w.key as ValueKey<String>).value.contains('-figures-'));
     final ids = [for (final e in rows.evaluate()) ((e.widget.key as ValueKey<String>).value)];
@@ -699,7 +699,7 @@ void main() {
     await t.pumpWidget(app(const Scaffold(body: NodeDirectoryView(baseUrl: base, regionSlug: 'cmh'))));
     await settle(t);
     expect(find.byKey(const Key('nodes-updated')), findsOneWidget);
-    expect(find.textContaining('pull to refresh'), findsOneWidget);
+    expect(find.byType(UpdatedLine), findsOneWidget);
     expect(find.byKey(const Key('node-row-relayed-$hilltop')), findsOneWidget);
     expect(t.widget<Text>(find.byKey(const Key('node-row-relayed-$hilltop'))).data, 'relayed 1,843 in 24 h');
     expect(t.widget<Text>(find.byKey(const Key('node-row-line-$hilltop'))).data, isNot(contains('relayed')));

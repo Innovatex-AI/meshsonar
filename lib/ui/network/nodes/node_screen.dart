@@ -12,6 +12,8 @@
 // among the actions).
 // `/v1` not live: today's region-repeater fills identity, health, SNR trend, packet types, heard by and neighbours;
 // paths, reach, clock and battery do not exist there and stay hidden. Offline: the stored copy with "Offline - as of".
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/map_off.dart';
@@ -100,7 +102,7 @@ class _NetworkNodeScreenState extends State<NetworkNodeScreen> with KeepLoaded<N
             ),
             body: switch (snap.connectionState) {
               ConnectionState.done when snap.hasError => _error(context, snap.error),
-              ConnectionState.done => PageColumn(child: RefreshIndicator(onRefresh: reload, child: _FactsAgain(page: p!, baseUrl: widget.baseUrl, builder: (p) => NodePageBody(page: p, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, mapTiles: widget.mapTiles)))),
+              ConnectionState.done => PageColumn(child: RefreshIndicator(onRefresh: reload, child: _FactsAgain(page: p!, baseUrl: widget.baseUrl, builder: (p) => NodePageBody(page: p, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, mapTiles: widget.mapTiles, updated: UpdatedLine(at: loadedAt, onReturn: () => unawaited(reload(quiet: true)), onRefresh: reload, padding: EdgeInsets.zero))))),
               _ => const _Loading('Loading this node…'),
             },
           );
@@ -153,7 +155,9 @@ class _FactsAgainState extends State<_FactsAgain> {
     super.didUpdateWidget(old);
     if (identical(old.page, widget.page)) return;
     _read?.cancel();
-    _page = widget.page;
+    // read again while open: the figures that are there stay until the new ones are whole
+    final was = old.page.detail.key == widget.page.detail.key && _page.factsWhole ? _page.facts : null;
+    _page = widget.page.factsWhole || was == null ? widget.page : widget.page.withFacts(was);
     _ask();
   }
 
@@ -198,7 +202,10 @@ class NodePageBody extends StatelessWidget {
   final NodePage page;
   final String baseUrl, regionSlug;
   final bool mapTiles;
-  const NodePageBody({super.key, required this.page, required this.baseUrl, required this.regionSlug, this.mapTiles = true});
+
+  /// The page's refresh line.
+  final Widget? updated;
+  const NodePageBody({super.key, required this.page, required this.baseUrl, required this.regionSlug, this.mapTiles = true, this.updated});
 
   @override
   Widget build(BuildContext context) {
@@ -223,7 +230,7 @@ class NodePageBody extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.xl),
       children: [
-        if (page.offlineAsOf != null) RegionOfflineAsOf(asOf: page.offlineAsOf!),
+        if (page.offlineAsOf != null) RegionOfflineAsOf(asOf: page.offlineAsOf!) else ?updated,
         _identity(context, d, hidden, relay: relay),
         ...body,
         // What this phone's own drives know about the node (they need its position, and show nothing without drives).
