@@ -45,7 +45,10 @@ class ObserverPositionPick extends StatelessWidget {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             for (final (p, title) in [
               (ObserverPosition.exact, 'Exact position'),
-              (ObserverPosition.rounded1km, 'To about ${AppScope.unitsOf(context).about(1000)}'),
+              (
+                ObserverPosition.rounded1km,
+                'To about ${AppScope.unitsOf(context).about(1000)}'
+              ),
               (ObserverPosition.hidden, 'Hidden'),
             ])
               RadioListTile<ObserverPosition>(
