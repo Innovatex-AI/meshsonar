@@ -64,4 +64,19 @@ void main() {
     expect(all.totalRepeaters, report);
     expect(all.drives.single.newRepeaters, report);
   });
+
+  test('a height no road could reach is left out, a real hill stays (drive of Dec 27 2026)', () {
+    // about 111 m apart per 0.001 of latitude
+    List<DrivePing> line(int n, double step) => [for (var i = 0; i < n; i++) p('$i', i * 20, 40 + i * step, -82.9)];
+    Map<String, double> heights(List<double?> h) => {for (final (i, v) in h.indexed) '$i': ?v};
+    Map<String, double> kept(double step, List<double?> h) => ReportData(startedAt: t0, pings: line(h.length, step), altM: heights(h)).altM;
+
+    expect(kept(0.002, [225, 223, 0, 223, 222]), heights([225, 223, null, 223, 222]), reason: 'one false 0 in a parking garage');
+    expect(kept(0.0001, [223, 0, 0, 0, 223]), heights([223, null, null, null, 223]), reason: 'three in a row');
+    expect(kept(0.002, [223, 0, 222, 0, 221]), heights([223, null, 222, null, 221]), reason: 'twice');
+    expect(kept(0.01, [200, 320, 440, 320, 200]), heights([200, 320, 440, 320, 200]), reason: 'over a pass: 120 m per 1.1 km');
+    expect(kept(0.002, [5, 0, -2, 3]), heights([5, 0, -2, 3]), reason: 'sea level is a real height');
+    expect(kept(0.002, [0, 223, 222]), heights([0, 223, 222]), reason: 'nothing before it to judge by');
+    expect(kept(0.002, []), isEmpty);
+  });
 }
