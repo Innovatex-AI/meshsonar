@@ -70,7 +70,10 @@ class NetworkBasemapTileProvider extends VectorTileProvider {
 /// The source a map at [camera] draws (ours inside the extract while our server answers, else OpenFreeMap).
 BasemapSource basemapSourceAt(MapCamera camera, {BasemapHealth? health}) {
   final b = camera.visibleBounds;
-  final inside = viewInsideOurBasemap(west: b.west, south: b.south, east: b.east, north: b.north, zoom: camera.zoom);
+  // visibleBounds stops at 180 degrees: a view over the Bering Sea goes on past it, so its sides come from the pixels.
+  final px = camera.pixelBounds, world = camera.getWorldWidthAtZoom();
+  final (west, east) = world == 0 ? (b.west, b.east) : (px.left / world * 360 - 180, px.right / world * 360 - 180);
+  final inside = viewInsideOurBasemap(west: west, south: b.south, east: east, north: b.north, zoom: camera.zoom);
   return (health ?? BasemapHealth.instance).sourceFor(inside: inside);
 }
 
