@@ -67,6 +67,7 @@ import 'dart:async' show StreamController, StreamSubscription, Timer, unawaited;
 import 'dart:io' show Platform;
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_map/flutter_map.dart';
@@ -1548,6 +1549,7 @@ class _CoverageMapState extends State<CoverageMap> {
     }
     _hits.onNothing = _tapOnNothing;
     _syncPanelHost();
+    _watchOverlays();
     if (widget.takesFocusRequests) {
       MainMapFocus.notifier.addListener(_onFocusRequest);
       MainMapFocus.zoomRequest.addListener(_onZoomRequest);
@@ -3023,11 +3025,35 @@ class _CoverageMapState extends State<CoverageMap> {
         final r = MatrixUtils.transformRect(o.getTransformTo(mapBox), Offset.zero & o.size);
         if (r.isFinite) out.add(r.inflate(4));
       }
+      // The host's own panels (Live's panel on a tablet, a legend, a node's card): a name half under one is not drawn.
+      for (final r in MapPanelScope.maybeRead(context)?.coveredIn(mapBox) ?? const <Rect>[]) {
+        if (r.overlaps(Offset.zero & mapBox.size)) out.add(r.inflate(4));
+      }
       return out;
     } catch (_) {
       return const []; // a route is being replaced: no overlays this frame
     }
   }
+
+  List<Rect> _overlaysPlaced = const [], _overlaysSeen = const [];
+
+  /// After every frame that is drawn anyway: when a panel or a slot has moved and stands still again, the names are placed
+  /// once more around it. The next frame is asked for only to see that it stands still.
+  void _watchOverlays() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted) return;
+    _watchOverlays();
+    final now = _overlayRects();
+    if (listEquals(now, _overlaysPlaced)) {
+      _overlaysSeen = now;
+      return;
+    }
+    if (listEquals(now, _overlaysSeen)) {
+      setState(() => _overlaysPlaced = now);
+    } else {
+      _overlaysSeen = now;
+      WidgetsBinding.instance.scheduleFrame();
+    }
+  });
 
   /// The name for a map label: no directory lookups for the hundreds of markers in view.
   String _plainName(RepeaterRef r) =>

@@ -617,7 +617,7 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
     final nowWall = DateTime.now();
     final cands = <LabelCandidate>[];
     final geos = <String, LatLng>{};
-    final obstacles = <Rect>[...?widget.avoid?.call(size)];
+    final covered = [...?widget.avoid?.call(size)], obstacles = <Rect>[...covered];
     final puck = widget.puck;
     if (puck != null) {
       final o = camera.latLngToScreenOffset(puck);
@@ -643,7 +643,8 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
       final lift = iconHeadLift(iconSet, it.room ? 'room' : 'repeater') * k;
       lifts[it.key] = lift;
       final isSel = it.selected;
-      final onS = onScreen.contains(it.at);
+      // A symbol under a panel or a button cannot be seen: its name beside the panel would name nothing.
+      final onS = onScreen.contains(it.at) && !covered.any((r) => r.contains(it.at - Offset(0, lift)));
       final int prio;
       if (isSel) {
         prio = LabelPriority.selected;

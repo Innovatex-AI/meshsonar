@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:meshsonar/ui/design/map_panel.dart';
 import 'package:meshsonar/core/repeater_points.dart';
 import 'package:meshsonar/ui/map/coverage_map.dart';
 import 'package:meshsonar/ui/map/layers/region_borders_layer.dart';
@@ -87,6 +88,64 @@ void main() {
     await t.pumpWidget(map(Rect.fromLTRB(0, name.bottom + 40, name.center.dx, name.bottom + 200))); // clear of it
     await t.pump();
     expect(find.text('Dayton, OH'), findsOneWidget);
+  });
+
+  testWidgets('a panel over the map: no name is half under it, open or folded, and the name is back when there is room', (t) async {
+    t.view.physicalSize = const Size(1000, 1300);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    MapPanelStore.clear();
+    addTearDown(MapPanelStore.clear);
+    final group = MapPanelGroup();
+    addTearDown(group.dispose);
+    // a region whose middle is just right of the open card and whose name would start under it
+    const square = [LatLng(39.5, -84.5), LatLng(39.5, -83.5), LatLng(40.5, -83.5), LatLng(40.5, -84.5)];
+    Widget map({bool hidden = false}) => MaterialApp(
+      theme: meshSonarTheme(Brightness.light),
+      home: Scaffold(
+        body: MapPanelScope(
+          group: group,
+          child: Stack(children: [
+            const Positioned.fill(
+              child: CoverageMap(pings: [], showTiles: false, fallbackCenter: LatLng(40, -84), neighborBorders: [(name: 'Dayton, OH', rings: [square])]),
+            ),
+            Positioned.fill(
+              child: Offstage(
+                offstage: hidden,
+                child: const MapPanel(id: 'names-test', title: 'Live', child: SizedBox(height: 5000)),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+    await t.pumpWidget(map());
+    await t.pumpAndSettle();
+    final card = t.getRect(find.byKey(const Key('map-panel-names-test')));
+    final cam = MapController.of(t.element(find.byType(NeighborNamesLayer)));
+    final mid = cam.camera.center;
+    // the name's middle 20 points right of the card's right edge, in the card's upper half
+    cam.move(cam.camera.screenOffsetToLatLng(cam.camera.latLngToScreenOffset(mid) - (Offset(card.right + 20, card.top + 60) - const Offset(500, 650))), cam.camera.zoom);
+    await t.pumpAndSettle();
+    expect(card.height, greaterThan(400));
+    if (find.text('Dayton, OH').evaluate().isNotEmpty) {
+      expect(t.getRect(find.text('Dayton, OH')).overlaps(card), isFalse);
+    }
+    // folded to its header: the name stands where it belongs, without another move of the map
+    await t.tap(find.text('Live'));
+    await t.pumpAndSettle();
+    expect(find.text('Dayton, OH'), findsOneWidget);
+    expect(t.getRect(find.text('Dayton, OH')).left, lessThan(card.right));
+    // open again: gone from under it
+    await t.tap(find.text('Live'));
+    await t.pumpAndSettle();
+    if (find.text('Dayton, OH').evaluate().isNotEmpty) {
+      expect(t.getRect(find.text('Dayton, OH')).overlaps(card), isFalse);
+    }
+    // a panel that is kept but not drawn covers nothing
+    await t.pumpWidget(map(hidden: true));
+    await t.pumpAndSettle();
+    expect(t.getRect(find.text('Dayton, OH')).left, lessThan(card.right));
   });
 
   testWidgets('no name stands under the clock on a map that runs under the status bar', (t) async {

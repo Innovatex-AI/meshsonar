@@ -22,6 +22,7 @@
 //
 // Keys: 'map-panel-<id>', 'map-panel-<id>-header', 'map-panel-<id>-body', 'map-panel-<id>-close' (each can be overridden).
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../../core/map_prefs.dart';
 import 'tokens.dart';
@@ -96,6 +97,31 @@ class MapPanelGroup extends ChangeNotifier {
   /// The id of the open panel, or null when every panel is collapsed.
   String? get openId => _openId;
 
+  /// The panels on the map now. The map's names keep out of their boxes ([coveredIn]).
+  final Set<BuildContext> _panels = {};
+  void _enter(BuildContext panel) => _panels.add(panel);
+  void _leave(BuildContext panel) => _panels.remove(panel);
+
+  /// The boxes of the panels in [map]'s own coordinates, as they were laid out last. A panel that is kept but not drawn
+  /// (Offstage) covers nothing.
+  List<Rect> coveredIn(RenderBox map) {
+    final out = <Rect>[];
+    for (final c in _panels) {
+      final box = c.mounted ? c.findRenderObject() : null;
+      if (box is! RenderBox || !box.attached || !box.hasSize || _hidden(box)) continue;
+      final r = MatrixUtils.transformRect(box.getTransformTo(map), Offset.zero & box.size);
+      if (r.isFinite && !r.isEmpty) out.add(r);
+    }
+    return out;
+  }
+
+  static bool _hidden(RenderObject box) {
+    for (RenderObject? o = box; o != null; o = o.parent) {
+      if (o is RenderOffstage && o.offstage) return true;
+    }
+    return false;
+  }
+
   /// [id] was opened by the person: it is now the one open panel.
   void claim(String id) {
     if (_disposed || _openId == id) return;
@@ -123,6 +149,36 @@ class MapPanelScope extends InheritedNotifier<MapPanelGroup> {
 
   /// The group, without listening to it.
   static MapPanelGroup? maybeRead(BuildContext context) => context.getInheritedWidgetOfExactType<MapPanelScope>()?.notifier;
+}
+
+/// Tells the map's group where a panel stands, for as long as it is on the map.
+class _OnMap extends StatefulWidget {
+  final Widget child;
+  const _OnMap({required this.child});
+  @override
+  State<_OnMap> createState() => _OnMapState();
+}
+
+class _OnMapState extends State<_OnMap> {
+  MapPanelGroup? _group;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final g = MapPanelScope.maybeRead(context);
+    if (identical(g, _group)) return;
+    _group?._leave(context);
+    _group = g?.._enter(context);
+  }
+
+  @override
+  void dispose() {
+    _group?._leave(context);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// The grabber every panel shows at the top of its header.
@@ -427,7 +483,7 @@ class _MapPanelState extends State<MapPanel> {
             child: SizedBox(
               key: Key('map-panel-${widget.id}'),
               width: wide ? kMapPanelCardWidth : null,
-              child: MapPanelSurface(floating: wide, child: column),
+              child: _OnMap(child: MapPanelSurface(floating: wide, child: column)),
             ),
           ),
         );
