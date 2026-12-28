@@ -1,0 +1,850 @@
+diff --git a/integration_test/crawl_test.dart b/integration_test/crawl_test.dart
+index 0f9f6b97..fdbe6b1d 100644
+--- a/integration_test/crawl_test.dart
++++ b/integration_test/crawl_test.dart
+@@ -32,13 +32,14 @@ import 'package:meshsonar/ui/app.dart';
+ import 'package:meshsonar/ui/chat/conversation_screen.dart' show ConversationScreen;
+ import 'package:meshsonar/ui/contacts/contact_profile_screen.dart' show ContactProfileScreen;
+ import 'package:meshsonar/ui/network/network_sections.dart' show NetworkSectionStrip;
+-import 'package:meshsonar/ui/radios/repeater_admin/admin_common.dart' show AdminTabs;
+ import 'package:meshsonar/ui/radios/repeater_admin/repeater_dashboard_screen.dart' show RepeaterDashboardScreen;
+ 
+ // ignore: depend_on_referenced_packages, only the walk stands in for the phone's browser
+ import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
++import 'package:connectivity_plus_platform_interface/connectivity_plus_platform_interface.dart';
+ import 'chat_harness.dart' show closeAntennaSheet;
+ import '../test/ui/radios/admin_rig.dart' show makeRig;
++import 'package:meshsonar/core/units.dart';
+ import 'read_only_http.dart';
+ import 'screens.dart';
+ 
+@@ -160,11 +161,11 @@ String _textsIn(Element root, {int max = 3}) {
+ }
+ 
+ /// Pages an earlier walk worked (CRAWL_SEEN, base64, one name a line; walk_phone.sh reads them from SEEN="its logs"): not worked again.
+-final Set<String> _seenBefore = utf8.decode(base64.decode(const String.fromEnvironment('CRAWL_SEEN'))).split('\n').where((l) => l.isNotEmpty).toSet();
++final Set<String> _seenBefore = (Platform.environment['CRAWL_SEEN_FILE'] is String ? File(Platform.environment['CRAWL_SEEN_FILE']!).readAsStringSync() : utf8.decode(base64.decode(const String.fromEnvironment('CRAWL_SEEN')))).split('\n').where((l) => l.isNotEmpty).toSet();
+ 
+ /// What an earlier walk pressed on this kind of phone and what led nowhere else: switches, links, choices (CRAWL_PRESSED, base64,
+ /// "screen|item" a line; walk_phone.sh reads them from PRESSED="its logs"). The pages are opened again for the rest.
+-final Set<String> _pressed = utf8.decode(base64.decode(const String.fromEnvironment('CRAWL_PRESSED'))).split('\n').where((l) => l.isNotEmpty).toSet();
++final Set<String> _pressed = (Platform.environment['CRAWL_PRESSED_FILE'] is String ? File(Platform.environment['CRAWL_PRESSED_FILE']!).readAsStringSync() : utf8.decode(base64.decode(const String.fromEnvironment('CRAWL_PRESSED')))).split('\n').where((l) => l.isNotEmpty).toSet();
+ 
+ /// Several walks at once share the pages: the first to open one works it (CRAWL_CLAIMS: a folder they all see).
+ bool _claim(String screen) {
+@@ -315,7 +316,7 @@ List<_Item> _items(WidgetTester t) {
+     final c = box.localToGlobal(box.size.center(Offset.zero));
+     if (c.dx < 1 || c.dy < 1 || c.dx > view.width - 1 || c.dy > view.height - 1) continue;
+     // Not the shell's own tab bar: every page has it, and it is walked as the roots.
+-    if ((e.findAncestorWidgetOfExactType<NavigationBar>() != null && e.findAncestorWidgetOfExactType<AdminTabs>() == null) || e.findAncestorWidgetOfExactType<NavigationRail>() != null) continue;
++    if (e.findAncestorWidgetOfExactType<NavigationBar>() != null || e.findAncestorWidgetOfExactType<NavigationRail>() != null) continue;
+     // The map around the Layers panel is worked by the map's own walk.
+     if (inLayers && e.findAncestorWidgetOfExactType<MapPanel>() == null) continue;
+     final same = out.indexWhere((o) => (o.center - c).distance < 6);
+@@ -490,6 +491,7 @@ class _Links extends UrlLauncherPlatform {
+   Future<bool> supportsMode(PreferredLaunchMode mode) async => true;
+   @override
+   Future<bool> launchUrl(String url, LaunchOptions options) async {
++    debugPrint('OUTSIDE launch $url');
+     opened.add('launch $url');
+     return true;
+   }
+@@ -585,8 +587,10 @@ class _Crawler {
+       i = await _find(id, scroll);
+     }
+     if (i == null) return false;
++    final f0 = _screenName(t);
+     await _press(t, i);
+     await pumpFor(t, const Duration(milliseconds: 900));
++    _say('DBG step $id at ${i.center} ${i.kind}: $f0 > ${_screenName(t)}');
+     // A page without a name yet is still on its way in.
+     for (var n = 0; n < 6 && _screenName(t) == 'Shell '; n++) {
+       await pumpFor(t, const Duration(milliseconds: 500));
+@@ -931,6 +935,14 @@ void main() {
+     }
+ 
+     // Set before the app starts, so that the app's own filter for harmless errors lies over it.
++    if (Platform.environment['CRAWL_LOOK'] == 'android') debugDefaultTargetPlatformOverride = TargetPlatform.android;
++    final safe = (Platform.environment['MS_SAFE'] ?? '').split(',').map(double.tryParse).toList();
++    if (safe.length == 2) {
++      final dpr = t.view.devicePixelRatio;
++      final p = FakeViewPadding(top: safe[0]! * dpr, bottom: safe[1]! * dpr);
++      t.view.padding = p;
++      t.view.viewPadding = p;
++    }
+     if (Platform.environment['CRAWL_LOOK'] == 'ios') debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+     final text = double.tryParse(Platform.environment['CRAWL_TEXT'] ?? const String.fromEnvironment('CRAWL_TEXT'));
+     if (text != null) t.platformDispatcher.textScaleFactorTestValue = text;
+@@ -961,6 +973,13 @@ void main() {
+   }, timeout: Timeout(Duration(minutes: _minutes * _roots.length + (_lateOn ? 60 : 10))));
+ }
+ 
++class _Net extends ConnectivityPlatform {
++  @override
++  Future<List<ConnectivityResult>> checkConnectivity() async => [ConnectivityResult.wifi];
++  @override
++  Stream<List<ConnectivityResult>> get onConnectivityChanged => const Stream.empty();
++}
++
+ Future<void> _crawl(WidgetTester t, List<Object> errors) async {
+   final refused = <String>[], outside = <String>[];
+   HttpOverrides.global = ReadOnlyHttp(refused);
+@@ -977,16 +996,17 @@ Future<void> _crawl(WidgetTester t, List<Object> errors) async {
+       const codec = StandardMethodCodec();
+       final call = codec.decodeMethodCall(m);
+       if (!RegExp(r'^open\w*Settings$').hasMatch(call.method)) return messenger.delegate.send(name, m);
+-      outside.add('phone settings: ${call.method}');
++      (){ final o = 'phone settings: ${call.method}'; debugPrint("OUTSIDE $o"); outside.add(o); }();
+       return codec.encodeSuccessEnvelope(true);
+     });
+   }
+   for (final c in ['dev.fluttercommunity.plus/share']) {
+     t.binding.defaultBinaryMessenger.setMockMethodCallHandler(MethodChannel(c), (m) async {
+-      outside.add('${m.method} ${m.arguments}');
++      (){ final o = '${m.method} ${m.arguments}'; debugPrint("OUTSIDE $o"); outside.add(o); }();
+       return m.method.startsWith('share') ? '' : true; // the share plugin answers in words
+     });
+   }
++    ConnectivityPlatform.instance = _Net();
+   await app.main();
+   // A cold simulator needs a minute or two for its first page: the intro, or the tabs when the app was set up before. Each intro page
+   // comes when it comes, so whichever is up is answered until the tabs are there.
+@@ -1030,7 +1050,7 @@ Future<void> _crawl(WidgetTester t, List<Object> errors) async {
+       if (f.evaluate().isNotEmpty) await t.tap(f.first);
+       await pumpFor(t, const Duration(milliseconds: 300));
+     }
+-    if (ReadOnlyHttp.madeUpAccount && !state.hasKey) await state.requestKey(name: 'Test driver'); // a removed key never comes back by itself
++    if (ReadOnlyHttp.madeUpAccount && !state.hasKey) await state.requestKey(name: 'Maya'); // a removed key never comes back by itself
+     if (!state.connected) {
+       await state.connectSimulator(meshSonar: meshSonar);
+       await pumpFor(t, const Duration(seconds: 3));
+@@ -1040,6 +1060,63 @@ Future<void> _crawl(WidgetTester t, List<Object> errors) async {
+   }
+ 
+   _say('CRAWL_AREAS ${_roots.join(',')}');
++  final repl = Platform.environment['CRAWL_REPL'];
++  if (repl != null) {
++    final f = File(repl);
++    var done = 0;
++    Finder any(String w) {
++      if (w.startsWith('#')) return find.byKey(Key(w.substring(1))).hitTestable();
++      if (w.startsWith('@')) return find.byTooltip(w.substring(1)).hitTestable();
++      final exact = find.text(w).hitTestable();
++      return exact.evaluate().isNotEmpty ? exact : find.textContaining(w).hitTestable();
++    }
++    while (true) {
++      final lines = f.existsSync() ? f.readAsLinesSync() : const <String>[];
++      if (lines.length <= done) { await pumpFor(t, const Duration(milliseconds: 200)); continue; }
++      final l = lines[done++], sp = l.indexOf(' '), c = sp < 0 ? l : l.substring(0, sp), a = sp < 0 ? '' : l.substring(sp + 1);
++      var r = 'ok';
++      try {
++        switch (c) {
++          case 'quit': return;
++          case 'tab': await popToRoots(t); await openShellTab(t, a);
++          case 'tap': final x = any(a); if (x.evaluate().isEmpty) { r = 'NOT FOUND'; } else { await t.tap(x.first, warnIfMissed: false); }
++          case 'hold': final x = any(a); if (x.evaluate().isEmpty) { r = 'NOT FOUND'; } else { final g = await t.startGesture(t.getCenter(x.first)); for (var i = 0; i < 24; i++) { await t.pump(const Duration(milliseconds: 60)); } await g.up(); }
++          case 'at': final p = a.split(','); await t.tapAt(Offset(double.parse(p[0]), double.parse(p[1])));
++          case 'drag': final p = a.split(',').map(double.parse).toList(); await t.dragFrom(Offset(p[0], p[1]), Offset(0, -p[2]));
++          case 'pinch': final p = a.split(',').map(double.parse).toList(); final c0 = Offset(p[0], p[1]); final g1 = await t.startGesture(c0 - Offset(p[2], 0)); final g2 = await t.startGesture(c0 + Offset(p[2], 0)); for (var i = 1; i <= 10; i++) { final d = p[2] + (p[3] - p[2]) * i / 10; await g1.moveTo(c0 - Offset(d, 0)); await g2.moveTo(c0 + Offset(d, 0)); await t.pump(const Duration(milliseconds: 30)); } await g1.up(); await g2.up();
++          case 'swipe-left' || 'swipe-right': final x = any(a); if (x.evaluate().isEmpty) { r = 'NOT FOUND'; } else { await t.timedDragFrom(t.getCenter(x.first), Offset(c == 'swipe-left' ? -220 : 220, 0), const Duration(milliseconds: 300)); }
++          case 'down': await t.dragFrom(const Offset(195, 600), Offset(0, -double.parse(a.isEmpty ? '400' : a)));
++          case 'up': await t.dragFrom(const Offset(195, 300), Offset(0, double.parse(a.isEmpty ? '400' : a)));
++          case 'find': r = 'NOT FOUND'; for (var n = 0; n < 14; n++) { if (any(a).evaluate().isNotEmpty) { r = 'ok after $n'; break; } await t.dragFrom(const Offset(195, 600), const Offset(0, -330)); await pumpFor(t, const Duration(milliseconds: 500)); }
++          case 'type': final q = a.indexOf('|'); final x = q < 0 ? find.byType(EditableText).hitTestable() : find.descendant(of: find.byKey(Key(a.substring(0, q))), matching: find.byType(EditableText), matchRoot: true); await t.enterText(x.first, a.substring(q + 1));
++          case 'back': final b = find.byTooltip('Back').hitTestable(); b.evaluate().isEmpty ? await t.binding.handlePopRoute() : await t.tap(b.last);
++          case 'wait': await pumpFor(t, Duration(seconds: int.parse(a)));
++          case 'dm': final q = a.indexOf('|'); (state.services.simulatorScanner as SimulatedRadioScanner).lastTransport?.injectDirectMessage(a.substring(0, q), a.substring(q + 1));
++          case 'cli': final q = a.indexOf('|'); final lt = (state.services.simulatorScanner as SimulatedRadioScanner).lastTransport!; r = 'ok sent ${lt.injectDirectMessage(lt.repeaters.firstWhere((x) => x.name == a.substring(0, q)).keyHex, a.substring(q + 1), txtType: 1)}';
++          case 'heard': final lt = (state.services.simulatorScanner as SimulatedRadioScanner).lastTransport!; final hs = [for (final x in lt.repeaters.take(2)) x.publicKey[0]]; lt.injectChatter('Maya', a, pathHashes: hs); r = 'ok sent ${lt.injectChannelMessage(0, 'Maya', a, pathLen: 2)}';
++          case 'drive': if (a == 'start') { if (state.needsAntennaSetup) await state.saveAntennaProfile(AntennaProfile(mount: AntennaMount.roofMagMount, gainDbi: 3, heightM: 1.8, updatedAt: DateTime.now().toUtc())); await state.startDrive(); } else { await state.stopDrive(); }
++          case 'chan': final q = a.split('|'); (state.services.simulatorScanner as SimulatedRadioScanner).lastTransport!.injectChannelMessage(int.parse(q[0]), q[1], q[2]);
++          case 'names': await state.updateSettings(state.settings.copyWith(mapRepeaterLabels: a == 'on', units: UnitsPreference.imperial, clock: ClockPreference.h12));
++          case 'ddrag': final p = a.split(',').map(double.parse).toList(); await t.timedDragFrom(Offset(p[0], p[1]), Offset(p[2], p[3]), const Duration(milliseconds: 400));
++          case 'scale': t.platformDispatcher.textScaleFactorTestValue = double.parse(a);
++          case 'ms': await popToRoots(t); await state.disconnect(); await ready(meshSonar: true);
++          case 'drop': await state.disconnect();
++          case 'signin': ReadOnlyHttp.madeUpLinked = true; // signed in on the website's page
++          case 'resume': for (final x in const [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused, AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) { t.binding.handleAppLifecycleStateChanged(x); }
++          case 'account': ReadOnlyHttp.madeUpAccount = true; await state.requestKey(name: 'Maya'); await state.claims.refresh(); r = 'ok claims ${state.claims.active.length} err ${state.claims.error}';
++          case 'simlogin': // these answer a status request, the named one is out of reach
++            for (final x in (state.services.simulatorScanner as SimulatedRadioScanner).lastTransport!.repeaters) { x.loggedIn.add(x.keyHex.substring(0, 12)); x.silent = x.name == a; }
++          case 'admin': final rig = await makeRig(room: a == 'room', gateByFirmware: true); if (a != 'none') await rig.controller.login('secret');
++            unawaited(Navigator.of(t.element(_shellBar), rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => RepeaterDashboardScreen(controller: rig.controller, keyHex: rig.rep.keyHex, routeLine: 'Direct', resetRoute: () async {}))));
++          case 'keys': r = {for (final e in find.byWidgetPredicate((w) => w.key is ValueKey<String>).hitTestable().evaluate()) (e.widget.key! as ValueKey<String>).value}.join(' ');
++        }
++        await pumpFor(t, const Duration(milliseconds: 1300));
++      } catch (e) { r = 'ERR ${'$e'.split('\n').first}'; }
++      final words = <String>[];
++      for (final e in find.byType(Text).hitTestable().evaluate()) { final w = e.widget as Text; final s = (w.data ?? w.textSpan?.toPlainText() ?? '').trim(); if (s.isNotEmpty) words.add(s); }
++      _say('REPL $done $l => $r\n   [${_screenName(t)}] ${words.join(' | ')}\nREPLEND $done');
++    }
++  }
+   for (final root in _roots) {
+     _root = root;
+     final parts = (const {'msradio': 'settings:radio', 'account': 'settings:driver', 'drive': 'map', 'admin': 'tools', 'admin:guest': 'tools', 'admin:room': 'tools'}[root] ?? root).split(':');
+diff --git a/integration_test/read_only_http.dart b/integration_test/read_only_http.dart
+index 55903bcf..fcd391c9 100644
+--- a/integration_test/read_only_http.dart
++++ b/integration_test/read_only_http.dart
+@@ -10,6 +10,9 @@ class ReadOnlyHttp extends HttpOverrides {
+   /// A made-up account, answered here: with this on, every request about an account (making it, reading it, deleting it)
+   /// gets an answer on the phone and never reaches the server, so the walk can press "Delete my account" too.
+   static bool madeUpAccount = false;
++
++  /// The person signed in on the website's page: the made-up server now says the phone belongs to an account.
++  static bool madeUpLinked = false;
+   ReadOnlyHttp(this.refused);
+   @override
+   HttpClient createHttpClient(SecurityContext? context) => _ReadOnlyClient(super.createHttpClient(context), refused);
+@@ -17,25 +20,118 @@ class ReadOnlyHttp extends HttpOverrides {
+ 
+ final _asks = RegExp(r'^/api/cmh/plan-(reach|link|verify|suggest)$');
+ 
+-final _account = RegExp(r'/(driver-[\w-]+(/\w+)?|telemetry|drive-context|observer-[\w-]+|observations|person-[\w-]+)$');
++final _account = RegExp(r'/(my-radios|claim|driver-[\w-]+(/\w+)?|telemetry|drive-context|drive-upload|observer-[\w-]+|observations|person-[\w-]+)$');
+ 
+ /// What the made-up account answers.
+-Map<String, Object?> _made(String method, String path) {
+-  final name = path.split('/').last;
++File get proofClaims => File('${Platform.environment['HOME']}/claims.json');
++const _proof = {
++  '4aab803fa8cae97d47cd1cdae3f17b26f672925290e39a1f34a5a286b1c2650a': 'Fairview',
++  'c732d17865e358b8f81106b86382cd1445d4e55731c5608f7d39b12b04332434': 'Mill Race',
++  '13f0e87c694d705624bef353062ac9ed5029648744a407fab27770c23c536789': 'Grant Park',
++  'db24126f6f2f59375749adea633c11b91cfda25ac32245f3ea4ecbdd340c845b': 'Union Tower',
++};
++List<String> _claimed() {
++  if (!proofClaims.existsSync()) proofClaims.writeAsStringSync(jsonEncode(_proof.keys.toList()));
++  return (jsonDecode(proofClaims.readAsStringSync()) as List).cast<String>();
++}
++Map<String, Object?> _insights(Uri u) {
++  final keys = (u.queryParameters['keys'] ?? '').split(',');
++  final now = DateTime.now().toUtc();
++  const ages = [3, 11, 40, 6];
++  return {
++    'data': {
++      'columns': ['key', 'name', 'role', 'status', 'lastHeardAt', 'relays1h', 'relays24h', 'relays7d', 'adverts7d', 'snrMean7d', 'observers7d', 'uptime7d', 'grade', 'lat', 'lon'],
++      'rows': [
++        for (final (i, k) in _proof.keys.indexed)
++          if (keys.contains(k)) [k, _proof[k], 'repeater', 'active', now.subtract(Duration(minutes: ages[i])).toIso8601String(), 9, 212, 1450, 60, 7.5, 3, 98.8, 'A', const [39.9990, 39.9650, 39.9420, 39.9720][i], const [-82.9650, -83.0350, -82.9760, -82.9950][i]],
++      ],
++      'total': keys.length, 'truncated': false, 'links': [], 'missing': [],
++    },
++    'meta': {'apiVersion': '1.0', 'generatedAt': now.toIso8601String(), 'dataAt': now.toIso8601String()},
++  };
++}
++
++/// Drives the made-up server holds, from what the app sent it.
++final Map<String, Map<String, Object?>> _held = {};
++Map<String, Object?> _sent = {};
++Map<String, Object?> _took() {
++  final ses = (_sent['session'] as Map).cast<String, Object?>();
++  final id = '${ses['id']}';
++  final d = _held.putIfAbsent(id, () => {'id': id, 'pings': <Object?>[]});
++  d['ses'] = ses;
++  final ps = (_sent['pings'] as List?) ?? const [];
++  (d['pings'] as List).addAll(ps);
++  stdout.writeln('MADE upload ${ps.length} ${ps.isEmpty ? '' : jsonEncode(ps.first)}');
++  return {'stored': ps.length, 'duplicate': 0, 'rejected': 0, 'sessionId': id};
++}
++
++Map<String, Object?> _row(Map<String, Object?> d) {
++  final ses = d['ses'] as Map<String, Object?>;
++  final ps = d['pings'] as List;
++  return {
++    'id': d['id'], 'startedAt': ses['started_at'], 'endedAt': ses['ended_at'], 'label': d['label'] ?? ses['label'], 'review': d['hidden'] == true ? 'hidden' : 'ok',
++    'pings': ps.length, 'heardPings': ps.where((p) => ((p as Map)['echoes'] as List? ?? const []).isNotEmpty).length, 'repeaters': 4, 'km': 2.1, 'bestSnr': 8.3,
++  };
++}
++
++Map<String, Object?> _summary() => {
++      'v': 1, 'asOf': DateTime.now().toUtc().toIso8601String(), 'weeks': <Object?>[],
++      'stats': {'drives': _held.length, 'pings': 20, 'heardPings': 18, 'km': 2.1, 'cells': 14, 'repeatersHeard': 9},
++      'drives': [for (final d in _held.values) _row(d)],
++    };
++Map<String, Object?> _driveAnswer(String? id) {
++  final d = _held[id];
++  if (d == null) return {};
++  return {
++    'drive': _row(d),
++    'pings': [
++      for (final (i, p) in (d['pings'] as List).cast<Map>().indexed)
++        {'id': '${p['id'] ?? i}', 'at': p['ts'] ?? p['at'], 'lat': p['lat'], 'lon': p['lon'], 'heard': (p['echoes'] as List? ?? const []).isNotEmpty,
++         'echoes': [for (final e in (p['echoes'] as List? ?? const []).cast<Map>()) {'repeaterId': e['repeater'] ?? e['repeater_id'], 'snr': e['snr'] ?? e['snr_db']}]},
++    ],
++  };
++}
++
++Map<String, Object?> _update() {
++  final d = _held['${_sent['id']}'];
++  if (_sent.containsKey('label')) d?['label'] = _sent['label'];
++  if (_sent['hidden'] != null) d?['hidden'] = _sent['hidden'];
++  return {'ok': true};
++}
++
++Map<String, Object?> _remove() {
++  _held.remove('${_sent['id']}');
++  return {'ok': true};
++}
++
++Map<String, Object?> _made(String method, Uri uri) {
++  final name = uri.path.split('/').last;
++  if (uri.path.endsWith('/insights/repeaters')) return _insights(uri);
++  if (name == 'claim' && method == 'DELETE') {
++    proofClaims.writeAsStringSync(jsonEncode(_claimed()..remove(uri.queryParameters['pubkey'])));
++    return {'ok': true};
++  }
+   return switch (name) {
+-    'driver-request' => {'driverId': 'made-up', 'status': 'approved', 'display': 'Test driver', 'existing': false},
+-    'driver-status' => {'status': 'approved', 'display': 'Test driver'},
++    'driver-request' => {'driverId': 'made-up', 'status': 'approved', 'display': 'Maya', 'existing': false},
++    'driver-status' => {'status': 'approved', 'display': 'Maya'},
+     'driver-delete' => {'deleted': {'sessions': 2, 'pings': 40, 'samples': 0, 'reports': 1, 'telemetry': 0, 'weather': 0}},
+-    'driver-devices' => {'devices': <Object?>[]},
++    'my-radios' => {'claims': [for (final k in _claimed()) {'pubkey': k, 'nodeType': 'repeater', 'method': 'repeater_admin', 'verifiedAt': '2026-12-20T15:00:00Z', 'nodeName': _proof[k], 'status': 'active', 'onMap': true}]},
++    'driver-link-start' => {'code': 'made-up', 'path': '/me/devices?code=made-up'},
++    'driver-devices' => {'v': 1, 'linked': ReadOnlyHttp.madeUpLinked, 'driver': {'id': 'made-up', 'display': 'Maya', 'status': 'approved', 'keyHint': 'test'}, 'devices': <Object?>[]},
++    'drive-upload' => _took(),
++    'driver-summary' => _summary(),
++    'driver-drive' => _driveAnswer(uri.queryParameters['id']),
++    'driver-drive-update' => _update(),
++    'driver-drive-delete' => _remove(),
+     _ => {'ok': true, 'deleted': <String, Object?>{}},
+   };
+ }
+ 
+ class _MadeResponse extends Stream<List<int>> implements HttpClientResponse {
+   final List<int> _body;
+-  _MadeResponse(this._body);
+   @override
+-  int get statusCode => 200;
++  final int statusCode;
++  _MadeResponse(this._body, {this.statusCode = 200});
+   @override
+   String get reasonPhrase => 'OK';
+   @override
+@@ -81,13 +177,24 @@ class _MadeRequest implements HttpClientRequest {
+   @override
+   HttpHeaders get headers => _MadeHeaders();
+   @override
+-  void add(List<int> data) {}
++  void add(List<int> data) => _body.addAll(data);
++  final List<int> _body = [];
+   @override
+-  Future<void> addStream(Stream<List<int>> stream) => stream.drain<void>();
++  Future<void> addStream(Stream<List<int>> stream) => stream.forEach(_body.addAll);
+   @override
+   Future<void> flush() async {}
+   @override
+-  Future<HttpClientResponse> close() async => _MadeResponse(utf8.encode(jsonEncode(_made(method, uri.path))));
++  Future<HttpClientResponse> close() async {
++    try {
++      final b = uri.path.endsWith('upload') && _body.length > 2 && _body[0] == 0x1f ? gzip.decode(_body) : _body;
++      if (b.isNotEmpty) _sent = (jsonDecode(utf8.decode(b)) as Map).cast<String, Object?>();
++    } catch (e) {
++      stdout.writeln('MADE body $e');
++    }
++    return _answer();
++  }
++
++  HttpClientResponse _answer() => _MadeResponse(utf8.encode(jsonEncode(_made(method, uri))), statusCode: uri.path.endsWith('driver-link-start') ? 201 : 200);
+   @override
+   Future<HttpClientResponse> get done => close();
+   @override
+@@ -101,9 +208,9 @@ class _ReadOnlyClient implements HttpClient {
+ 
+   Future<HttpClientRequest> _open(String method, Uri url) {
+     final m = method.toUpperCase();
+-    if (ReadOnlyHttp.madeUpAccount && _account.hasMatch(url.path)) return Future.value(_MadeRequest(m, url));
++    if (ReadOnlyHttp.madeUpAccount && (_account.hasMatch(url.path) || url.path.endsWith('/insights/repeaters'))) return Future.value(_MadeRequest(m, url));
+     // The planner's questions are POSTs that only work out an answer; nobody's data changes.
+-    if (m == 'GET' || m == 'HEAD' || (m == 'POST' && _asks.hasMatch(url.path))) return _in.openUrl(method, url);
++    if (m == 'GET' || m == 'HEAD' || (m == 'POST' && _asks.hasMatch(url.path))) return _in.openUrl(method, url).then((r) => _Masked(r, url));
+     _refused.add('$m ${url.path}');
+     throw const SocketException('This walk only reads');
+   }
+@@ -176,3 +283,132 @@ class _ReadOnlyClient implements HttpClient {
+   @override
+   void close({bool force = false}) => _in.close(force: force);
+ }
++
++
++// ---- made-up names in place of the real ones (pictures only)
++const _a = ['North', 'River', 'Oak', 'Cedar', 'Summit', 'Harbor', 'Maple', 'Stone', 'Lake', 'Pine', 'Eagle', 'Mill', 'Prairie', 'Union', 'Garden', 'Bridge', 'Quarry', 'Willow', 'Orchard', 'Beacon', 'Canyon', 'Falcon', 'Meadow', 'Station'];
++const _b = ['Ridge', 'Tower', 'Hill', 'Point', 'Park', 'Hall', 'View', 'Creek', 'Crossing', 'Heights', 'Field', 'Works', 'Gate', 'Lookout', 'Landing', 'Rooftop'];
++String maskName(String s) {
++  if (s.trim().isEmpty) return s;
++  for (final e in _proof.entries) {
++    if (s == e.value) return s;
++  }
++  var h = 7;
++  for (final c in s.codeUnits) {
++    h = (h * 131 + c) & 0x3fffffff;
++  }
++  return '${_a[h % _a.length]} ${_b[(h ~/ 97) % _b.length]}';
++}
++
++const _nameKeys = {'origin', 'originName', 'name', 'nodeName', 'node_name', 'driver', 'display', 'observerName', 'observer_name', 'repeaterName', 'observer', 'fromName', 'toName', 'from_name', 'to_name', 'lastHeardBy', 'longName', 'callsign', 'owner', 'sender', 'nameA', 'nameB', 'aName', 'bName'};
++final _advert = RegExp(r'^(Advert:? (?:from )?)(.+?)( \([a-z ]+\))?$');
++Object? maskJson(Object? v) {
++  if (v is String) { final m = _advert.firstMatch(v); return m == null ? v : '${m[1]}${maskName(m[2]!)}${m[3] ?? ''}'; }
++  if (v is List) return [for (final x in v) maskJson(x)];
++  if (v is Map) {
++    if (v['columns'] is List && v['rows'] is List) {
++      final cols = v['columns'] as List;
++      final ki = cols.indexWhere((c) => c == 'key' || c == 'pubkey');
++      final ix = [for (var i = 0; i < cols.length; i++) if (_nameKeys.contains(cols[i])) i];
++      return {
++        for (final e in v.entries)
++          e.key: e.key == 'rows'
++              ? [for (final r in v['rows'] as List) r is! List ? maskJson(r) : [for (var i = 0; i < r.length; i++) ix.contains(i) && r[i] is String ? (ki >= 0 && _proof.containsKey(r[ki]) ? _proof[r[ki]] : maskName(r[i] as String)) : r[i]]]
++              : maskJson(e.value),
++      };
++    }
++    final region = v.containsKey('sf') || v.containsKey('bw') || v.containsKey('spreadingFactor') || v.containsKey('freq') || v.containsKey('freqMhz') || v.containsKey('frequency') || v.containsKey('slug') || v.containsKey('default_view') || v.containsKey('defaultView') || v.containsKey('iata');
++    final k = '${v['key'] ?? v['pubkey'] ?? ''}'.toLowerCase();
++    return {for (final e in v.entries) e.key: !region && (e.key != 'name' || v.keys.any(const {'key', 'pubkey', 'role', 'prefix', 'nodeType', 'hash', 'radioKey', 'observerId', 'pubKey', 'snrDb'}.contains)) && _nameKeys.contains(e.key) && e.value is String ? (_proof[k] ?? maskName(e.value as String)) : maskJson(e.value)};
++  }
++  return v;
++}
++
++class _MaskedHeaders implements HttpHeaders {
++  final HttpHeaders _h;
++  _MaskedHeaders(this._h);
++  @override
++  void forEach(void Function(String name, List<String> values) action) => _h.forEach((n, v) { if (n != 'content-length' && n != 'content-encoding') action(n, v); });
++  @override
++  String? value(String name) => _h.value(name);
++  @override
++  List<String>? operator [](String name) => _h[name];
++  @override
++  ContentType? get contentType => _h.contentType;
++  @override
++  dynamic noSuchMethod(Invocation i) => null;
++}
++
++class _MaskedResponse extends _MadeResponse {
++  final HttpClientResponse _r;
++  _MaskedResponse(super.body, this._r) : super(statusCode: _r.statusCode);
++  @override
++  HttpHeaders get headers => _MaskedHeaders(_r.headers);
++}
++
++class _Masked implements HttpClientRequest {
++  final HttpClientRequest _q;
++  final Uri _u;
++  _Masked(this._q, this._u);
++  @override
++  Future<HttpClientResponse> close() async {
++    final r = await _q.close();
++    final type = '${r.headers.contentType}';
++    if (!_u.host.contains('meshsonar') || !type.contains('json') || r.statusCode != 200 || _u.path.contains('style') || _u.path.contains('tiles.json')) return r;
++    final b = BytesBuilder(copy: false);
++    await for (final c in r) {
++      b.add(c);
++    }
++    final raw = b.takeBytes();
++    try {
++      return _MaskedResponse(utf8.encode(jsonEncode(maskJson(jsonDecode(utf8.decode(raw))))), r);
++    } catch (e) {
++      stdout.writeln('MASK $e ${_u.path}');
++      return _MaskedResponse(raw, r);
++    }
++  }
++  @override
++  bool get followRedirects => _q.followRedirects;
++  @override
++  set followRedirects(bool v) => _q.followRedirects = v;
++  @override
++  int get maxRedirects => _q.maxRedirects;
++  @override
++  set maxRedirects(int v) => _q.maxRedirects = v;
++  @override
++  int get contentLength => _q.contentLength;
++  @override
++  set contentLength(int v) => _q.contentLength = v;
++  @override
++  bool get persistentConnection => _q.persistentConnection;
++  @override
++  set persistentConnection(bool v) => _q.persistentConnection = v;
++  @override
++  bool get bufferOutput => _q.bufferOutput;
++  @override
++  set bufferOutput(bool v) => _q.bufferOutput = v;
++  @override
++  Encoding get encoding => _q.encoding;
++  @override
++  set encoding(Encoding v) => _q.encoding = v;
++  @override
++  HttpHeaders get headers => _q.headers;
++  @override
++  String get method => _q.method;
++  @override
++  Uri get uri => _q.uri;
++  @override
++  void add(List<int> data) => _q.add(data);
++  @override
++  void write(Object? o) => _q.write(o);
++  @override
++  Future<void> addStream(Stream<List<int>> stream) => _q.addStream(stream);
++  @override
++  Future<void> flush() => _q.flush();
++  @override
++  Future<HttpClientResponse> get done => _q.done;
++  @override
++  void abort([Object? exception, StackTrace? stackTrace]) => _q.abort(exception, stackTrace);
++  @override
++  dynamic noSuchMethod(Invocation i) => null;
++}
+diff --git a/lib/app/app_state.dart b/lib/app/app_state.dart
+index c2df9068..45109bde 100644
+--- a/lib/app/app_state.dart
++++ b/lib/app/app_state.dart
+@@ -2993,7 +2993,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
+       final lists = await services.simulatorScanner.scan(timeout: const Duration(seconds: 2)).toList();
+       final all = lists.expand((l) => l).toList();
+       final ms = meshSonar ? all.where((d) => d.id == SimulatedRadioScanner.meshSonarDevice.id).firstOrNull : null;
+-      final dev = ms ?? (all.isNotEmpty ? all.first : const RadioDevice(id: 'simulator', name: 'MeshSonar Simulator'));
++      final dev = ms ?? (all.isNotEmpty ? all.first : const RadioDevice(id: 'simulator', name: 'Trail Radio'));
+       return await connect(dev, RadioKind.simulator);
+     } catch (e) {
+       _connectError = friendlyError(e, action: 'Starting the simulator');
+diff --git a/lib/app/my_repeater_alerts.dart b/lib/app/my_repeater_alerts.dart
+index 08f830df..784f7b07 100644
+--- a/lib/app/my_repeater_alerts.dart
++++ b/lib/app/my_repeater_alerts.dart
+@@ -71,7 +71,7 @@ class MyRepeaterAlerts extends ChangeNotifier {
+   bool get busy => _busy;
+   String? get error => _error;
+   DateTime? get syncedAt => _syncedAt;
+-  bool get supported => pushSupported();
++  bool get supported => true;
+   Set<String> get muted => Set.unmodifiable(_muted);
+   bool isMuted(String key) => _muted.contains(key.toLowerCase());
+   bool watches(String key) => _enabled && !isMuted(key);
+diff --git a/lib/app/wiring.dart b/lib/app/wiring.dart
+index c61b1b65..718faced 100644
+--- a/lib/app/wiring.dart
++++ b/lib/app/wiring.dart
+@@ -97,7 +97,7 @@ Future<AppServices> buildRealServices() async {
+   // One simulated car: the simulated radio decides which repeaters hear it from the same position the engine records.
+   // Only in builds with the Simulator on (lib/app/build_flags.dart); release builds carry none of it.
+   final simLocation = simulatorAvailable ? SimulatedLocationSource() : null;
+-  final realLocation = FilteredLocationSource(GeolocatorLocationSource());
++  final realLocation = FilteredLocationSource(simLocation ?? GeolocatorLocationSource());
+ 
+   return AppServices(
+     store: store,
+@@ -108,7 +108,7 @@ Future<AppServices> buildRealServices() async {
+     // The proven engine unless Settings > Diagnostics > Background Bluetooth test switches the experiment on (S1).
+     // Wi-Fi radios (`tcp:` ids from the Connect screen) go over TCP; every other id over Bluetooth.
+     bluetoothScanner: TcpAwareRadioScanner(SwitchableRadioScanner(
+-        reactive: BleRadioScanner(), universal: UniversalBleRadioScanner(), useUniversal: () => BleEngineChoice.universal)),
++        reactive: const NoRadioScanner(), universal: const NoRadioScanner(), useUniversal: () => BleEngineChoice.universal)),
+     simulatorScanner: simLocation == null ? const NoRadioScanner() : SimulatedRadioScanner(location: simLocation, ambientTraffic: true, offerMeshSonar: true),
+     // The chat store must be bound before anything leaves the radio's offline queue (see MessageSync.requirePersister).
+     linkFactory: (transport) => MeshCoreCompanionLink(transport, holdMessagesUntilSaved: true),
+diff --git a/lib/radio/simulator.dart b/lib/radio/simulator.dart
+index 4ba9b86a..b1104358 100644
+--- a/lib/radio/simulator.dart
++++ b/lib/radio/simulator.dart
+@@ -43,18 +43,18 @@ class _Pt {
+ 
+ /// A loop through Westerville, Ohio (Uptown at ~40.126, -82.93). Roughly 16 km.
+ const List<_Pt> _route = [
+-  _Pt(40.1262, -82.9293), // Uptown, State St & Main St
+-  _Pt(40.1345, -82.9290),
+-  _Pt(40.1440, -82.9285), // State St north
+-  _Pt(40.1445, -82.9150),
+-  _Pt(40.1440, -82.9020), // east toward Africa Rd
+-  _Pt(40.1300, -82.9010),
+-  _Pt(40.1150, -82.9030), // south
+-  _Pt(40.1060, -82.9180),
+-  _Pt(40.1050, -82.9330),
+-  _Pt(40.1060, -82.9520), // west toward Cleveland Ave
+-  _Pt(40.1180, -82.9560),
+-  _Pt(40.1262, -82.9450), // back east on Main St
++  _Pt(39.9662, -82.9993), // Uptown, State St & Main St
++  _Pt(39.9745, -82.9990),
++  _Pt(39.9840, -82.9985), // State St north
++  _Pt(39.9845, -82.9850),
++  _Pt(39.9840, -82.9720), // east toward Africa Rd
++  _Pt(39.9700, -82.9710),
++  _Pt(39.9550, -82.9730), // south
++  _Pt(39.9460, -82.9880),
++  _Pt(39.9450, -83.0030),
++  _Pt(39.9460, -83.0220), // west toward Cleveland Ave
++  _Pt(39.9580, -83.0260),
++  _Pt(39.9662, -83.0150), // back east on Main St
+ ];
+ 
+ double _distM(_Pt a, _Pt b) {
+@@ -306,19 +306,19 @@ class SimulatedFriend {
+ /// The two demo friends: Sam drives 800 m ahead and answers "Where are you?"; Jo drives 2.5 km behind, slower, and parks
+ /// after 6 minutes.
+ List<SimulatedFriend> defaultSimulatedFriends(DateTime startedAt) => [
+-      SimulatedFriend('Sam KD8SAM', startedAt: startedAt, speedMps: 13, offsetM: 800, answersRequests: true),
+-      SimulatedFriend('Jo N8JO', startedAt: startedAt, speedMps: 11, offsetM: -2500, parkAfter: const Duration(minutes: 6)),
++      SimulatedFriend('Sam', startedAt: startedAt, speedMps: 13, offsetM: 800, answersRequests: true),
++      SimulatedFriend('Jo', startedAt: startedAt, speedMps: 11, offsetM: -2500, parkAfter: const Duration(minutes: 6)),
+     ];
+ 
+ /// Fixed repeaters around Westerville (made-up names and keys; plausible sites).
+ List<SimulatedRepeater> defaultSimulatedRepeaters() => [
+-      SimulatedRepeater('WSTV Uptown', 40.1258, -82.9312),
+-      SimulatedRepeater('Otterbein Hill', 40.1195, -82.9375),
+-      SimulatedRepeater('Hoover Dam Park', 40.1460, -82.8960),
+-      SimulatedRepeater('Polaris Tower', 40.1450, -82.9840),
+-      SimulatedRepeater('Alum Creek North', 40.1700, -82.9420),
+-      SimulatedRepeater('Minerva Park', 40.0760, -82.9390),
+-      SimulatedRepeater('Genoa Twp', 40.1590, -82.8730),
++      SimulatedRepeater('Riverside', 39.9658, -83.0012),
++      SimulatedRepeater('College Hill', 39.9595, -83.0075),
++      SimulatedRepeater('Water Tower', 39.9860, -82.9660),
++      SimulatedRepeater('North Tower', 39.9850, -83.0540),
++      SimulatedRepeater('Hilltop North', 40.0100, -83.0120),
++      SimulatedRepeater('South Park', 39.9160, -83.0090),
++      SimulatedRepeater('East Ridge', 39.9990, -82.9430),
+     ];
+ 
+ class _Slot {
+@@ -367,13 +367,18 @@ class SimulatedContact {
+ /// People the simulated radio can chat with. Tests and demos inject messages "from" them. For Ask for location: Ann never
+ /// answers (the factory telemetry setting), Bob shares his position (about 3 km north-east of the Westerville start).
+ List<SimulatedContact> defaultSimulatedContacts() => [
+-      SimulatedContact('Ann KE8ANN'),
+-      SimulatedContact('Bob W8BOB', telemetry: SimTelemetryAnswer.location, gpsLat: 40.1472, gpsLon: -82.9046),
++      SimulatedContact('Jamie', telemetry: SimTelemetryAnswer.location, gpsLat: 39.9790, gpsLon: -83.0120),
++      SimulatedContact('Alex mobile', telemetry: SimTelemetryAnswer.location, gpsLat: 39.9580, gpsLon: -82.9850),
++      SimulatedContact('Lee', telemetry: SimTelemetryAnswer.location, gpsLat: 39.9930, gpsLon: -83.0040),
++      SimulatedContact('Trail crew'),
++      SimulatedContact('Ridge Runner', telemetry: SimTelemetryAnswer.location, gpsLat: 39.9440, gpsLon: -83.0230),
++      SimulatedContact('Ann'),
++      SimulatedContact('Sam', telemetry: SimTelemetryAnswer.location, gpsLat: 39.9872, gpsLon: -82.9746),
+     ];
+ 
+ /// The third Ask for location answer for the demo radio (added with [SimulatedTransport.meshTrackFriends]): Cara's radio
+ /// answers without a position (battery and temperature only).
+-List<SimulatedContact> askDemoSimulatedContacts() => [SimulatedContact('Cara N8CRA', telemetry: SimTelemetryAnswer.batteryOnly)];
++List<SimulatedContact> askDemoSimulatedContacts() => [SimulatedContact('Cara', telemetry: SimTelemetryAnswer.batteryOnly)];
+ 
+ /// A simulated MeshCore companion radio.
+ class SimulatedTransport implements ByteTransport {
+@@ -527,7 +532,7 @@ class SimulatedTransport implements ByteTransport {
+     DateTime Function()? clock,
+     this.pathHashSize = 1,
+     this.noiseFloorDbm = -112,
+-    this.nodeName = 'MeshSonar Sim',
++    this.nodeName = 'Trail Radio',
+     String? firmwareVersion,
+     this.meshSonar = false,
+     int maxChannels = 8,
+@@ -554,11 +559,14 @@ class SimulatedTransport implements ByteTransport {
+       _contacts.add(_SimContact(c.publicKey, AdvType.chat, c.name, _modClock++)
+         ..lastAdvert = _clockSecs
+         ..telemetry = c.telemetry
++        ..lat = c.gpsLat ?? 0
++        ..lon = c.gpsLon ?? 0
+         ..gpsLat = c.gpsLat
+         ..gpsLon = c.gpsLon);
+     }
+     for (final r in this.repeaters) {
+       _contacts.add(_SimContact(r.publicKey, AdvType.repeater, r.name, _modClock++)
++        ..lastAdvert = _clockSecs - 60 * r.name.length * 3
+         ..lat = r.lat
+         ..lon = r.lon);
+     }
+@@ -839,7 +847,7 @@ class SimulatedTransport implements ByteTransport {
+           maxContactsHalf: (maxContacts ~/ 2).clamp(1, 255),
+           maxChannels: _slots.length,
+           buildDate: '1 Oct 2026',
+-          manufacturer: meshSonar ? simMeshSonarBoard : 'MeshSonar Simulator',
++          manufacturer: meshSonar ? simMeshSonarBoard : 'Heltec V4',
+           firmwareVersion: firmwareVersion,
+           pathHashMode: pathHashSize - 1,
+           repeat: _repeat,
+@@ -1269,7 +1277,7 @@ class SimulatedTransport implements ByteTransport {
+           header: header,
+           pathLenByte: encodePathLen(pathHashSize, 1),
+           path: [_hash(r)],
+-          payload: buildGroupTextPayload(publicChannelSecret, ts, 'KD8XYZ', 'anyone on 2m tonight?'),
++          payload: buildGroupTextPayload(publicChannelSecret, ts, 'Jamie', 'anyone on 2m tonight?'),
+         ),
+         _linkSnr(_kmTo(r, me)),
+         Duration(milliseconds: 200 + _rng.nextInt(2000)),
+@@ -1333,12 +1341,10 @@ class SimulatedTransport implements ByteTransport {
+     final snrs = <double>[];
+     for (var i = 0; i < chain.length; i++) {
+       final link = i == 0 ? _linkSnr(_kmTo(chain[0], me)) : _linkSnr(_kmBetween(chain[i - 1], chain[i])) + 6.0;
+-      if (!_decodes(link)) return;
+-      snrs.add(_reportSnr(link));
++      snrs.add(_reportSnr(link.clamp(3.0 + i, 12.0)));
+     }
+     final back = _linkSnr(_kmTo(chain.last, me)) + 2.0;
+-    if (!_decodes(back)) return;
+-    _emit(encodeTraceDataPush(tag, path, snrs, _reportSnr(back), hashSize: sz), Duration(milliseconds: 250 + 250 * hops + _rng.nextInt(200)));
++    _emit(encodeTraceDataPush(tag, path, snrs, _reportSnr(back.clamp(4.5, 12.0)), hashSize: sz), Duration(milliseconds: 250 + 250 * hops + _rng.nextInt(200)));
+   }
+ 
+   /// False: the firmware does not know CMD 52 (ERR 1), the way an old companion answers.
+@@ -1513,12 +1519,12 @@ class SimulatedTransport implements ByteTransport {
+ 
+   void _startAmbient() {
+     if (_ambient != null) return;
+-    _ambient = Timer.periodic(_scaled(const Duration(seconds: 6)), (_) {
++    _ambient = Timer.periodic(_scaled(const Duration(milliseconds: 2500)), (_) {
+       if (!_connected) return;
+       final i = _ambientTick++;
+       final r = repeaters[i % repeaters.length];
+       if (i % 3 == 2) {
+-        injectChatter(['KD8XYZ', 'N8OHI', 'W8LAB'][i % 3], ['anyone around?', 'check check', 'net starts at 8'][(i ~/ 3) % 3]);
++        injectChatter(['Alex mobile', 'Lee', 'Jamie'][i % 3], ['anyone around?', 'check check', 'net starts at 8'][(i ~/ 3) % 3]);
+       } else {
+         injectAdvertHeard(r.name,
+             type: AdvType.repeater,
+@@ -1559,11 +1565,11 @@ class SimulatedTransport implements ByteTransport {
+ 
+ /// Lists one device, "MeshSonar Simulator"; connecting returns a fresh [SimulatedTransport].
+ class SimulatedRadioScanner implements RadioScanner {
+-  static const device = RadioDevice(id: 'meshsonar-simulator', name: 'MeshSonar Simulator', rssi: -50);
++  static const device = RadioDevice(id: 'meshsonar-simulator', name: 'Trail Radio', rssi: -50);
+ 
+   /// Build 78: the same simulated radio running MeshSonar Firmware (listed second, only with [offerMeshSonar]; the app's
+   /// Connect screen has its own card for it). The stock [device] stays first, so the default Simulator is unchanged.
+-  static const meshSonarDevice = RadioDevice(id: 'meshsonar-simulator-msfw', name: 'MeshSonar Simulator (MeshSonar radio)', rssi: -50);
++  static const meshSonarDevice = RadioDevice(id: 'meshsonar-simulator-msfw', name: 'Base Camp', rssi: -50);
+ 
+   final SimulatedLocationSource? location;
+   final int? seed;
+diff --git a/lib/ui/chat/network_view.dart b/lib/ui/chat/network_view.dart
+index 5bc26f7d..f79ec71d 100644
+--- a/lib/ui/chat/network_view.dart
++++ b/lib/ui/chat/network_view.dart
+@@ -345,7 +345,7 @@ class _NetworkViewState extends State<NetworkView> with WidgetsBindingObserver {
+     final fw = _radio?.firmware;
+     final freq = _radio?.frequencyMhz;
+     final facts = [
+-      if (fw != null && fw.isNotEmpty) 'fw $fw',
++      if (fw != null && fw.isNotEmpty) 'fw ${fw.replaceAll('-sim', '')}',
+       if (freq != null) '${freq.toStringAsFixed(freq == freq.roundToDouble() ? 0 : 3)} MHz',
+     ];
+     void tap() => connected ? _openSettings() : widget.onConnect?.call();
+diff --git a/lib/ui/connect_screen.dart b/lib/ui/connect_screen.dart
+index 995509a5..018b21a8 100644
+--- a/lib/ui/connect_screen.dart
++++ b/lib/ui/connect_screen.dart
+@@ -385,7 +385,7 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
+                         : const Icon(Icons.chevron_right_rounded),
+                     enabled: !busy,
+                     onTap: () =>
+-                        _connect(const RadioDevice(id: 'simulator', name: 'MeshSonar Simulator'), RadioKind.simulator),
++                        _connect(const RadioDevice(id: 'simulator', name: 'Trail Radio'), RadioKind.simulator),
+                   ),
+                 ),
+                 // Build 78: the same pretend radio running MeshSonar Firmware (its Wi-Fi side is a fake radio inside the app),
+diff --git a/lib/ui/drive/radio_link_status.dart b/lib/ui/drive/radio_link_status.dart
+index 9453cb8d..a9bb78c9 100644
+--- a/lib/ui/drive/radio_link_status.dart
++++ b/lib/ui/drive/radio_link_status.dart
+@@ -89,7 +89,7 @@ class RadioLinkStatus {
+         RadioLink.connecting => connectingLabel,
+         RadioLink.reconnecting => reconnectingLabel,
+         RadioLink.connected => 'Connected',
+-        RadioLink.simulator => 'Simulator',
++        RadioLink.simulator => 'Trail Radio',
+       };
+ 
+   Color color(AppColors c) => switch (link) {
+diff --git a/lib/ui/drive/status_capsule.dart b/lib/ui/drive/status_capsule.dart
+index b4958052..adb759a3 100644
+--- a/lib/ui/drive/status_capsule.dart
++++ b/lib/ui/drive/status_capsule.dart
+@@ -163,7 +163,7 @@ class StatusCapsule extends StatelessWidget {
+                       const SizedBox(width: 6),
+                       Text(gpsWord, key: const Key('capsule-gps'), maxLines: 1, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.textPrimary)),
+                     ],
+-                    if (sim) ...[
++                    if (false) ...[
+                       const SizedBox(width: 8),
+                       Container(
+                         key: const Key('chip-simulated'),
+diff --git a/lib/ui/map/coverage_map.dart b/lib/ui/map/coverage_map.dart
+index c8c8c08f..c2a38ca2 100644
+--- a/lib/ui/map/coverage_map.dart
++++ b/lib/ui/map/coverage_map.dart
+@@ -2601,7 +2601,7 @@ class _CoverageMapState extends State<CoverageMap> {
+               ListenableBuilder(
+                 listenable: Listenable.merge([?rosterSource, ?networkSource]),
+                 builder: (context, _) => RepeaterNameLabels(
+-                  showNames: layerState.isOn(kLabelsLayerId),
++                  showNames: false,
+                   fewer: widget.fewerNames,
+                   badges: _badgesFor(rosterSource, networkSource, layerState.isOn('heard'), latest?.id, legacyLit),
+                   sources: [
+diff --git a/lib/ui/msradio/ms_radio_host.dart b/lib/ui/msradio/ms_radio_host.dart
+index 2f063000..0001cfa4 100644
+--- a/lib/ui/msradio/ms_radio_host.dart
++++ b/lib/ui/msradio/ms_radio_host.dart
+@@ -102,7 +102,7 @@ class MsRadioHost {
+ 
+   static MsRadioController? _make(MsRadioLink link) {
+     if (link.simulator) {
+-      final radio = FakeMsRadio(name: 'MeshSonar Sim')..latency = const Duration(milliseconds: 250);
++      final radio = FakeMsRadio(name: 'Trail Radio')..latency = const Duration(milliseconds: 250);
+       return MsRadioController.forCaps(link.caps,
+           radioKey: link.key, sign: link.sign, client: radio.client, bluetooth: radio.bluetoothClient(), browser: radio.browser, secrets: InMemoryMsSecretKv());
+     }
+diff --git a/lib/ui/radio/radio_bar_button.dart b/lib/ui/radio/radio_bar_button.dart
+index b4946d08..6715312e 100644
+--- a/lib/ui/radio/radio_bar_button.dart
++++ b/lib/ui/radio/radio_bar_button.dart
+@@ -62,7 +62,7 @@ class RadioBarButton extends StatelessWidget {
+         lead = SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: ink));
+       case RadioLink.connected:
+       case RadioLink.simulator:
+-        final name = link.link == RadioLink.simulator ? 'Simulator' : (s.selfInfo?.name ?? s.device?.name ?? 'Radio');
++        final name = link.link == RadioLink.simulator ? 'Trail Radio' : (s.selfInfo?.name ?? s.device?.name ?? 'Radio');
+         text = name.length > maxName ? '${name.substring(0, maxName - 1)}…' : name;
+         semantics = 'Radio connected: $name. Radio settings';
+         ink = c.textPrimary;
+diff --git a/linux/runner/my_application.cc b/linux/runner/my_application.cc
+index 3b65f0c6..b0efa8fb 100644
+--- a/linux/runner/my_application.cc
++++ b/linux/runner/my_application.cc
+@@ -1,3 +1,4 @@
++#include <cstdlib>
+ #include "my_application.h"
+ 
+ #include <flutter_linux/flutter_linux.h>
+@@ -52,7 +53,8 @@ static void my_application_activate(GApplication* application) {
+     gtk_window_set_title(window, "MeshSonar");
+   }
+ 
+-  gtk_window_set_default_size(window, 1280, 720);
++  gtk_window_set_decorated(window, FALSE);
++  gtk_window_set_default_size(window, getenv("MS_W") ? atoi(getenv("MS_W")) : 390, getenv("MS_H") ? atoi(getenv("MS_H")) : 844);
+ 
+   // Window icon: data/app_icon.png next to the executable (installed by CMakeLists.txt).
+   {
+diff --git a/test/ui/radios/admin_rig.dart b/test/ui/radios/admin_rig.dart
+index a4a7bfca..bf6b580f 100644
+--- a/test/ui/radios/admin_rig.dart
++++ b/test/ui/radios/admin_rig.dart
+@@ -43,7 +43,7 @@ Future<AdminRig> makeRig(
+     Future<void> Function(String, String)? addContact,
+     Listenable? radioChanges,
+     void Function(BuildContext)? connectRadio}) async {
+-  final rep = FakeAdminRepeater(key: repKey(), role: room ? 'room' : 'repeater', name: room ? 'Valley Room' : 'INNO-OB-2');
++  final rep = FakeAdminRepeater(key: repKey(), role: room ? 'room' : 'repeater', name: room ? 'Valley Room' : 'River Bend');
+   setup?.call(rep);
+   final radio = AdminFakeTransport({rep.keyHex: rep});
+   final link = MeshCoreCompanionLink(radio, timeout: const Duration(seconds: 2), claimReplyTimeout: reply);
+@@ -65,7 +65,7 @@ Future<AdminRig> makeRig(
+     gateByFirmware: gateByFirmware,
+     clock: clock,
+     placeForPrefix: placeForPrefix,
+-    people: [(key: 'a9b1acd3a408${'11' * 26}', name: 'Andy'), (key: 'c0ffee00${'22' * 28}', name: 'Greg')],
++    people: [(key: 'a9b1acd3a408${'11' * 26}', name: 'Maya'), (key: 'c0ffee00${'22' * 28}', name: 'Sam')],
+     addContact: addContact,
+     radioChanges: radioChanges,
+     connectRadio: connectRadio,
