@@ -70,7 +70,8 @@ builds an alert from a message its radio handed over; no server, no remote push,
   During a drive the location service's own notification shows the drive's numbers ("9 of 12 pings heard · 3 repeaters · 3.2 mi",
   `NotificationDriveActivity`); it is only updated while the service shows it, so nothing stays behind. Long-pressing the app icon offers
   Start drive and Chats (`res/xml/shortcuts.xml`, the same `meshsonar://` links as the iPhone widget). Message notifications always use
-  Android's conversation style, with "New message" as the text when message text is hidden, because Android Auto reads out only those.
+  Android's conversation style, with "New message" as the text when message text is hidden. Not in Android Auto since 1.0.38: Google Play does
+  not take the app there ("Category not permitted", Dec 28 2026).
 
 ## App shell: five tabs
 

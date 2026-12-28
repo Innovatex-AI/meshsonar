@@ -32,7 +32,7 @@ listing (`docs/APP_STORE.md` section 2): when one changes, change the other in t
 
 - **App name (30):** MeshSonar: MeshCore Wardriving
 - **Short description (80):** MeshCore wardriving and chat. See which repeaters hear you, and plan new sites. (79)
-- **Full description (4000):** the App Store description (`docs/APP_STORE.md` section 2) without CarPlay and Siri, which are iPhone-only, plus one Android Auto line. 2814 characters:
+- **Full description (4000):** the App Store description (`docs/APP_STORE.md` section 2) without CarPlay and Siri, which are iPhone-only. No Android Auto line: Google does not take the app there (section 11).
 
   MeshSonar is a free, open-source MeshCore wardriving and companion app. Pair your radio, drive, and see where the mesh can hear you.
 
@@ -66,9 +66,6 @@ listing (`docs/APP_STORE.md` section 2): when one changes, change the other in t
   • Planner: check a link over real terrain, see a radio's likely coverage, and find sites for a new repeater
   • Propagation Lab: how far radio should reach now and over the next two days
   • Noise floor, RX log, telemetry and regions
-
-  ON THE ROAD
-  • Android Auto reads new messages aloud and sends the reply you speak
 
   PRIVACY
   • Nothing to sign up for: the app makes a random driver key the first time it opens
@@ -162,7 +159,13 @@ Checked with `bundletool dump manifest`:
 `store/play/phone/` (7, 1236x2472, Play's 2:1 limit) and `store/play/tablet-10/` (5, 2560x1600), upload order = file name. Made 2026-12-28
 from the code of the 1.0.37 branch (fa9b1461 and e4d04333), dark look, made-up people and repeaters. How to make them again: `tool/store_shots/README.md`.
 
-**Not uploaded yet.** Google has been reviewing 138 (1.0.26) since Dec 24, and a change to the listing starts that review again. This set and the text in
-section 3 show 1.0.37: they go in with the first bundle of 1.0.37 or newer, after Google's answer.
+**Not uploaded yet.** This set and the text in section 3 show 1.0.37: they go in with the bundle of 1.0.38 (178), the one that answers the refusal (section 11).
 
 Icon `store/play/icon-512.png`, feature graphic `store/play/feature-graphic.png`.
+
+## 11. Refused Dec 28 2026: Android Auto
+
+- Google refused 1.0.26 (138) on Dec 28 2026, 10:27 AM ET: "Auto App Quality Guidelines: Category not permitted". The manifest declared Android Auto for message
+  notifications (`com.google.android.gms.car.application`, `<uses name="notification" />`). Google asks to remove it from every bundle on every track.
+- 1.0.38 (178) has no such entry; `test/platform/android_auto_manifest_test.dart` keeps it out. Nothing else was named in the refusal.
+- Google has a form to ask for a new category; the app can declare Android Auto again only after Google takes it.

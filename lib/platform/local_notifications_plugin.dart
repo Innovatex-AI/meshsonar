@@ -184,7 +184,7 @@ class PluginLocalNotifications implements LocalNotifications {
   Future<void> show(AlertNotification n) async {
     // Previews on: the conversation's unread messages as a conversation (who said what, newest last), like Signal or
     // Messages, instead of only the newest line.
-    // Previews off: "New message" as the one line, because Android Auto only shows and reads out messages in this style.
+    // Previews off: "New message" as the one line, in the same style.
     final lines = n.lines.isEmpty && n.canReply ? [AlertLine(null, n.body, DateTime.now().millisecondsSinceEpoch)] : n.lines;
     final style = lines.isEmpty
         ? null
