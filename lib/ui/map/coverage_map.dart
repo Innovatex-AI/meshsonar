@@ -458,6 +458,9 @@ class CoverageMap extends StatefulWidget {
   /// have at the edges, and the cards they must not go under (New and quiet repeaters).
   final Widget Function(ValueChanged<MapHit> onHit, {required bool darkMap, required EdgeInsets inset, required List<Rect> Function() avoid})? namedLayer;
 
+  /// Where [namedLayer]'s dots stand: the names of the regions around keep off them.
+  final List<LatLng> namedLayerMarks;
+
   /// Dragging a plan node (not a target): a long-press on its marker picks it up, every move reports where it is now, and
   /// [onPlanNodeDragEnd] reports where it was let go. Null = plan nodes cannot be dragged (a long-press on one is a
   /// [PlanNodeHit], as before).
@@ -538,6 +541,7 @@ class CoverageMap extends StatefulWidget {
     this.extraLayers = const [],
     this.hitLayers,
     this.namedLayer,
+    this.namedLayerMarks = const [],
     this.onPlanNodeDrag,
     this.onPlanNodeDragEnd,
     this.onMapTap,
@@ -2525,6 +2529,9 @@ class _CoverageMapState extends State<CoverageMap> {
                       if (!layerState.isOn(o.mobile ? 'phones' : 'observers') || !observerHasPosition(o)) continue;
                       marks.singles.add(markRectAt(camera.latLngToScreenOffset(LatLng(o.lat!, o.lon!))));
                     }
+                    for (final p in widget.namedLayerMarks) {
+                      marks.singles.add(Rect.fromCircle(center: camera.latLngToScreenOffset(p), radius: 12));
+                    }
                     return marks;
                   },
                   onPlaced: (r) => _regionNames = r,
@@ -2634,7 +2641,7 @@ class _CoverageMapState extends State<CoverageMap> {
               _onHit,
               darkMap: labelToneFor(style, t.brightness).dark,
               inset: widget.overlayPadding + EdgeInsets.only(bottom: labelFloor),
-              avoid: _overlayRects,
+              avoid: () => [..._overlayRects(), if (widget.neighborBorders.isNotEmpty) ..._regionNames],
             ),
             ...widget.extraLayers,
             // The open plan (registry z 80): on top of everything, so its nodes win every tap.

@@ -190,6 +190,19 @@ void main() {
     });
   }
 
+  testWidgets('on a turned map every dot stands on its repeater and the names stay upright', (t) async {
+    await _pump(t);
+    final map = _map(t).viewController!.map;
+    map.rotate(50);
+    await _settle(t);
+    final p = _painter(t);
+    final i = p.dots.indexWhere((d) => d.row.label == 'Hilltop');
+    final box = t.renderObject<RenderBox>(find.byKey(NewQuietLayer.paintKey));
+    final on = t.getTopLeft(find.byType(CoverageMap)) + map.camera.latLngToScreenOffset(p.dots[i].at);
+    expect((box.localToGlobal(p.at[i]) - on).distance, lessThan(1));
+    expect((box.localToGlobal(p.at[i] + const Offset(10, 0)) - on - const Offset(10, 0)).distance, lessThan(1), reason: 'not turned with the map');
+  });
+
   testWidgets('a tap on a dot opens the repeater panel, with its page', (t) async {
     await _pump(t);
     final p = _painter(t);

@@ -128,7 +128,8 @@ class _NewQuietLayerState extends State<NewQuietLayer> {
     final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.6);
     final fontSize = 13.0 * MapPrefs.shared.labelScale;
     final look = BoardLook(darkMap: widget.darkMap, fontSize: fontSize, scaler: scaler, iconScale: MapPrefs.shared.iconScale);
-    final size = camera.size;
+    // Screen points of a turned map too: names and dots stand upright, so the layer is not turned with the map.
+    final size = camera.nonRotatedSize;
     final at = [for (final d in _dots) camera.latLngToScreenOffset(d.at)];
 
     final version = Object.hash(dotsFor, look, widget.inset, widget.fewer, widget.selectedKey, widget.puck);
@@ -150,15 +151,13 @@ class _NewQuietLayerState extends State<NewQuietLayer> {
       _names = _place(at, look, size, camera);
     }
     final painter = NewQuietPainter(dots: _dots, at: at, names: _names, look: look, selectedKey: widget.selectedKey, onPick: (d) => _pick(d, region));
-    return MobileLayerTransformer(
-      child: GestureDetector(
-        behavior: HitTestBehavior.deferToChild,
-        onTapUp: (t) {
-          final d = painter.pickAt(t.localPosition);
-          if (d != null) _pick(d, region);
-        },
-        child: CustomPaint(key: NewQuietLayer.paintKey, painter: painter, size: size, isComplex: true),
-      ),
+    return GestureDetector(
+      behavior: HitTestBehavior.deferToChild,
+      onTapUp: (t) {
+        final d = painter.pickAt(t.localPosition);
+        if (d != null) _pick(d, region);
+      },
+      child: CustomPaint(key: NewQuietLayer.paintKey, painter: painter, size: size, isComplex: true),
     );
   }
 

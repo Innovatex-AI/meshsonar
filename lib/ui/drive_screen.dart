@@ -18,6 +18,7 @@ import 'shell/plan_tab.dart' show openPlanMode;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:flutter/scheduler.dart';
 
 import '../app/app_state.dart';
@@ -555,6 +556,11 @@ class _MapPane extends StatelessWidget {
                   onHit: onHit,
                 )
               : null,
+          namedLayerMarks: [
+            if (model.newQuietShown)
+              for (final r in model.newQuiet.board!.rows)
+                if (r.position case final p?) LatLng(p.lat, p.lon),
+          ],
           // MeshTrack: friends' pins, trails, the meet-up point and my last sent position (additive, above the other layers).
           extraLayers: [if (model.friendsOn) ...friendsLayerWidgets(s.meshTrack!)],
           // Long-press on bare map: What's here (the website's right-click / long-press card): the nearest repeaters, and
