@@ -32,7 +32,7 @@ listing (`docs/APP_STORE.md` section 2): when one changes, change the other in t
 
 - **App name (30):** MeshSonar: MeshCore Wardriving
 - **Short description (80):** MeshCore wardriving and chat. See which repeaters hear you, and plan new sites. (79)
-- **Full description (4000):** the App Store description (`docs/APP_STORE.md` section 2) without CarPlay and Siri, which are iPhone-only. No Android Auto line: Google does not take the app there (section 11).
+- **Full description (4000):** the App Store description (`docs/APP_STORE.md` section 2) without CarPlay and Siri, which are iPhone-only. No Android Auto line: Google refused the app for it (section 11).
 
   MeshSonar is a free, open-source MeshCore wardriving and companion app. Pair your radio, drive, and see where the mesh can hear you.
 
@@ -168,4 +168,7 @@ Icon `store/play/icon-512.png`, feature graphic `store/play/feature-graphic.png`
 - Google refused 1.0.26 (138) on Dec 28 2026, 10:27 AM ET: "Auto App Quality Guidelines: Category not permitted". The manifest declared Android Auto for message
   notifications (`com.google.android.gms.car.application`, `<uses name="notification" />`). Google asks to remove it from every bundle on every track.
 - 1.0.38 (178) has no such entry; `test/platform/android_auto_manifest_test.dart` keeps it out. Nothing else was named in the refusal.
-- Google has a form to ask for a new category; the app can declare Android Auto again only after Google takes it.
+- Google's own list does allow "Communication - messaging notifications" on all tracks (developer.android.com/training/cars, Dec 10 2026), which is what we declared.
+  Why the reviewer saw none is not stated. A guess: the listing reads as a wardriving tool, and without a radio no message arrives.
+- To bring it back in a later build: the manifest entry and `automotive_app_desc.xml` again, then an appeal (up to 7 days) or a review note with a video that shows
+  person-to-person messages arriving, read out and answered in Android Auto (car app quality MF-1 receive, MF-3 reply, MF-5 peer-to-peer).

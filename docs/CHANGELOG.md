@@ -5,7 +5,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [1.0.38+178] — 2026-12-28 — Ready for Google Play
 
-- Android: MeshSonar no longer shows in Android Auto. Google Play does not take this kind of app there and refused it for that. Message notifications on the phone stay as they were, with Reply and Mark as read.
+- Android: MeshSonar no longer shows in Android Auto. Google Play refused the app because of it. Message notifications on the phone stay as they were, with Reply and Mark as read.
 - Nodes and Observers: when the server still works out a new list, the page says how old the times on it are and brings the new list in by itself. It printed a raw server time before.
 - Map, Neighbors too: zoomed far out, a region too small to see no longer puts its name over the ones around it.
 
