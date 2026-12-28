@@ -2502,12 +2502,27 @@ class _CoverageMapState extends State<CoverageMap> {
                   pins: _observerPins(layerState),
                 ),
               ),
-            // over the repeaters, or a numbered group in the middle of a region hides its name
-            if (widget.neighborBorders.isNotEmpty) NeighborNamesLayer(
-                key: const Key('neighbor-names-layer'),
-                neighbors: widget.neighborBorders,
-                inset: widget.overlayPadding + EdgeInsets.only(bottom: labelFloor),
-                avoid: (size) => _overlayRects(),
+            // over the repeaters, and off them: the name stands beside a numbered group in the middle of its region
+            if (widget.neighborBorders.isNotEmpty) ListenableBuilder(
+                listenable: Listenable.merge([?rosterSource, ?networkSource]),
+                builder: (context, _) => NeighborNamesLayer(
+                  key: const Key('neighbor-names-layer'),
+                  neighbors: widget.neighborBorders,
+                  inset: widget.overlayPadding + EdgeInsets.only(bottom: labelFloor),
+                  avoid: (size) => _overlayRects(),
+                  repeaters: (camera) {
+                    final marks = repeaterMarkRects(camera, [
+                      if (rosterSource != null) (rosterSource, kRosterLayerId),
+                      if (showNetwork) (networkSource, kNetworkLayerId),
+                    ]);
+                    for (final o in widget.observers) {
+                      if (!layerState.isOn(o.mobile ? 'phones' : 'observers') || !observerHasPosition(o)) continue;
+                      marks.singles.add(markRectAt(camera.latLngToScreenOffset(LatLng(o.lat!, o.lon!))));
+                    }
+                    return marks;
+                  },
+                  onPlaced: (r) => _regionNames = r,
+                ),
               ),
             ],
               'redundancy': () => [
@@ -2604,7 +2619,7 @@ class _CoverageMapState extends State<CoverageMap> {
                       if (layerState.isOn(o.mobile ? 'phones' : 'observers') && observerHasPosition(o)) LatLng(o.lat!, o.lon!),
                   ],
                   inset: widget.overlayPadding + EdgeInsets.only(bottom: labelFloor),
-                  avoid: (size) => _overlayRects(),
+                  avoid: (size) => [..._overlayRects(), if (widget.neighborBorders.isNotEmpty) ..._regionNames],
                 ),
               ),
             // The host's own layers (the planner's coverage footprint), under the plan layer.
@@ -2966,6 +2981,9 @@ class _CoverageMapState extends State<CoverageMap> {
     MapSlot.topLeading: GlobalKey(debugLabel: 'slot-top-leading'),
     MapSlot.topTrailing: GlobalKey(debugLabel: 'slot-top-trailing'),
   };
+
+  /// Where the neighbors' region names stand (the repeaters' names keep off them).
+  List<Rect> _regionNames = const [];
 
   /// Where the overlays sit, in this map's own coordinates (the bottom stack, the recenter/compass buttons and the
   /// banner / top slots), a little inflated. Read at paint time, so one frame behind a layout change.

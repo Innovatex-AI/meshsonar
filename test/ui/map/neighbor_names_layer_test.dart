@@ -3,8 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:meshsonar/core/repeater_points.dart';
 import 'package:meshsonar/ui/map/coverage_map.dart';
 import 'package:meshsonar/ui/map/layers/region_borders_layer.dart';
+import 'package:meshsonar/ui/map/layers/repeater_map_source.dart';
+import 'package:meshsonar/ui/map/layers/repeater_painter_layer.dart' show repeaterMarkRects;
 import 'package:meshsonar/ui/map/layers/repeater_name_labels.dart' show labelBoundsFor, rectInside;
 import 'package:meshsonar/ui/theme.dart';
 
@@ -84,6 +87,65 @@ void main() {
     await t.pumpWidget(map(Rect.fromLTRB(0, name.bottom + 40, name.center.dx, name.bottom + 200))); // clear of it
     await t.pump();
     expect(find.text('Dayton, OH'), findsOneWidget);
+  });
+
+  testWidgets('a name keeps off a numbered group in the middle of its region, also on a turned map', (t) async {
+    final now = DateTime.utc(2026, 12, 28);
+    const square = [LatLng(39.5, -84.5), LatLng(39.5, -83.5), LatLng(40.5, -83.5), LatLng(40.5, -84.5)];
+    final src = RepeaterMapSource(
+      StaticRepeaterMapFeed(
+        global: MapRepeaterSet(
+          rows: [
+            for (var i = 0; i < 12; i++)
+              MapRepeaterRow(key: (i + 1).toRadixString(16).padLeft(64, '0'), lat: 40 + i * 0.0004, lon: -84 + i * 0.0004, lastSeen: now),
+          ],
+          state: MapFeedState.ready,
+        ),
+      ),
+      clock: () => now,
+    );
+    addTearDown(src.dispose);
+    await t.pump();
+    await src.settled;
+    for (final turn in [0.0, 40.0]) {
+      late ({List<Rect> groups, List<Rect> singles}) marks;
+      List<Rect>? told;
+      await t.pumpWidget(MaterialApp(
+        home: FlutterMap(
+          key: ValueKey(turn),
+          options: MapOptions(initialCenter: const LatLng(40.05, -84.1), initialZoom: 9, initialRotation: turn),
+          children: [
+            NeighborNamesLayer(
+              neighbors: const [(name: 'Dayton, OH', rings: [square])],
+              repeaters: (c) => marks = repeaterMarkRects(c, [(src, kNetworkLayerId)]),
+              onPlaced: (r) => told = r,
+            ),
+          ],
+        ),
+      ));
+      await t.pump();
+      expect(marks.groups, hasLength(1), reason: 'one group in the middle');
+      final camera = MapCamera.of(t.element(find.byType(NeighborNamesLayer)));
+      expect((marks.groups.single.center - camera.latLngToScreenOffset(const LatLng(40.0022, -83.9978))).distance, lessThan(6), reason: 'the box is where the group is drawn');
+      final name = t.getRect(find.ancestor(of: find.text('Dayton, OH'), matching: find.byType(DecoratedBox)).first);
+      expect(name.overlaps(marks.groups.single), isFalse, reason: 'turned by $turn');
+      expect((name.center - marks.groups.single.center).distance, lessThan(80), reason: 'and stays beside it');
+      expect(told, [name]);
+    }
+  });
+
+  test('the clear spot: the middle when it is free, off single repeaters too when there is room, none when the region is full', () {
+    const at = Offset(300, 300), size = Size(90, 24);
+    final box = [const [Offset(200, 200), Offset(400, 200), Offset(400, 400), Offset(200, 400)]];
+    Offset? spot(List<Rect> groups, [List<Rect> singles = const []]) => clearNameSpot(at: at, size: size, rings: box, groups: groups, singles: singles);
+    Rect on(Offset p) => Rect.fromCenter(center: p, width: size.width, height: size.height);
+    final group = Rect.fromCircle(center: at, radius: 24), single = Rect.fromCircle(center: const Offset(300, 250), radius: 12);
+    expect(spot(const []), at);
+    final beside = spot([group], [single])!;
+    expect(on(beside).overlaps(group), isFalse);
+    expect(on(beside).overlaps(single), isFalse);
+    expect(spot([group], const [Rect.fromLTRB(0, 0, 600, 600)]), isNotNull, reason: 'over single repeaters rather than nowhere');
+    expect(spot(const [Rect.fromLTRB(150, 150, 450, 450)]), isNull);
   });
 
   test('a name an edge would cut moves inside; one whose spot is taken or off the screen is not there', () {
