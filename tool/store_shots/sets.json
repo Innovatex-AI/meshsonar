@@ -1,0 +1,35 @@
+{
+ "ios/iphone-6.9": {"dir": "iphone", "w": 1320, "h": 2868, "head": 470, "size": 112, "sw": 1090, "edge": 8, "r": 96, "cssw": 440, "pictures": [
+  {"name": "map", "shot": "map", "crop": 0, "title": "See where your mesh really reaches", "sub": "Works with any MeshCore radio"},
+  {"name": "report", "shot": "report", "crop": 34, "title": "Every drive becomes a report", "sub": ""},
+  {"name": "dm", "shot": "dm", "crop": 34, "title": "Text friends with no cell service", "sub": ""},
+  {"name": "repeaters", "shot": "repeaters", "crop": 34, "title": "Know your repeaters are on the air", "sub": ""},
+  {"name": "planner", "shot": "planner", "crop": 0, "title": "Check the link before you climb", "sub": ""},
+  {"name": "charts", "shot": "charts", "crop": 34, "title": "Signal, noise and speed along the way", "sub": ""},
+  {"name": "health", "shot": "health", "crop": 34, "title": "Battery and traffic, day by day", "sub": ""}
+ ]},
+ "ios/ipad-13": {"dir": "ipad", "w": 2064, "h": 2752, "head": 400, "size": 106, "sw": 1730, "edge": 10, "r": 64, "cssw": 1032, "pictures": [
+  {"name": "map", "shot": "map", "crop": 0, "title": "See where your mesh really reaches", "sub": "Works with any MeshCore radio"},
+  {"name": "report", "shot": "report", "crop": 0, "title": "Every drive becomes a report", "sub": ""},
+  {"name": "repeaters", "shot": "repeaters", "crop": 0, "title": "Know your repeaters are on the air", "sub": ""},
+  {"name": "planner", "shot": "planner", "crop": 0, "title": "Check the link before you climb", "sub": ""},
+  {"name": "live", "shot": "live", "crop": 0, "title": "Watch the network live", "sub": ""},
+  {"name": "dm", "shot": "dm", "crop": 0, "title": "Text friends with no cell service", "sub": ""}
+ ]},
+ "play/phone": {"dir": "phone", "w": 1236, "h": 2472, "head": 410, "size": 104, "sw": 1000, "edge": 8, "r": 72, "cssw": 412, "pictures": [
+  {"name": "map", "shot": "map", "crop": 0, "title": "See where your mesh really reaches", "sub": "Works with any MeshCore radio"},
+  {"name": "report", "shot": "report", "crop": 20, "title": "Every drive becomes a report", "sub": ""},
+  {"name": "dm", "shot": "dm", "crop": 20, "title": "Text friends with no cell service", "sub": ""},
+  {"name": "repeaters", "shot": "repeaters", "crop": 20, "title": "Know your repeaters are on the air", "sub": ""},
+  {"name": "planner", "shot": "planner", "crop": 0, "title": "Check the link before you climb", "sub": ""},
+  {"name": "charts", "shot": "charts", "crop": 20, "title": "Signal, noise and speed along the way", "sub": ""},
+  {"name": "health", "shot": "health", "crop": 20, "title": "Battery and traffic, day by day", "sub": ""}
+ ]},
+ "play/tablet-10": {"dir": "tablet", "w": 2560, "h": 1600, "head": 250, "size": 96, "sw": 2080, "edge": 10, "r": 44, "cssw": 1280, "pictures": [
+  {"name": "map", "shot": "map", "crop": 0, "title": "See where your mesh really reaches", "sub": "Works with any MeshCore radio"},
+  {"name": "report", "shot": "report", "crop": 0, "title": "Every drive becomes a report", "sub": ""},
+  {"name": "repeaters", "shot": "repeaters", "crop": 0, "title": "Know your repeaters are on the air", "sub": ""},
+  {"name": "planner", "shot": "planner", "crop": 0, "title": "Check the link before you climb", "sub": ""},
+  {"name": "charts", "shot": "charts", "crop": 0, "title": "Signal, noise and speed along the way", "sub": ""}
+ ]}
+}

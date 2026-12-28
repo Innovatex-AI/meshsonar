@@ -32,44 +32,61 @@ listing (`docs/APP_STORE.md` section 2): when one changes, change the other in t
 
 - **App name (30):** MeshSonar: MeshCore Wardriving
 - **Short description (80):** MeshCore wardriving and chat. See which repeaters hear you, and plan new sites. (79)
-- **Full description (4000):** the App Store description (`docs/APP_STORE.md` section 2) without CarPlay and Siri, which are iPhone-only, plus one Android Auto line. 1944 characters:
+- **Full description (4000):** the App Store description (`docs/APP_STORE.md` section 2) without CarPlay and Siri, which are iPhone-only, plus one Android Auto line. 2814 characters:
 
   MeshSonar is a free, open-source MeshCore wardriving and companion app. Pair your radio, drive, and see where the mesh can hear you.
 
   It works with any MeshCore companion radio, over Bluetooth or Wi-Fi. On a drive, MeshSonar sends short pings on the #wardriving channel, records which repeaters answer and how strongly, and puts each result on your region's coverage map. Pings are saved on the phone first and upload when you have signal again.
 
   COVERAGE
-  • Live coverage map for your region, in hexagons about 160 ft across, shaded by signal
+  • Live coverage map for your region, in hexagons from about 160 ft across, colored by signal
   • Tap a hexagon or a repeater to see which repeaters and areas it reaches
   • Pinging that adapts to the map: quick zero-hop checks on roads already mapped, floods to #wardriving only where the map is blank
-  • Drive reports with signal, repeaters heard and range
+
+  DRIVE REPORTS
+  • Your route colored by signal, replies, noise or speed
+  • Signal, noise floor and speed charted along the drive
+  • A map for each repeater you heard
+  • Share it as a picture, a PDF or a spreadsheet
 
   COMPANION
   • Channels, direct messages and rooms, with delivery status and Try again
   • Contacts, adverts, trace path and nearby discovery
   • Repeater admin: log in, read status and change settings
-  • My repeaters: battery, last heard, traffic and neighbors for the repeaters you own, and an alert when one goes quiet
 
-  TOOLS
-  • Planner: check a link between two points, see a radio's likely coverage, and find sites for a new repeater
-  • Propagation outlook for where you are
+  YOUR REPEATERS
+  • Battery, last heard, traffic and neighbors, charted day by day
+  • An alert when one goes quiet
+  • New and quiet repeaters on the map: first heard, or gone silent, in the last 24 hours, 72 hours or 7 days
+  • Claim a repeater you run to rename it, hide it or take it off the map
+
+  NETWORK AND PLANNING
+  • Live packets, and the path each one took
+  • Find a node in any region, and see the links between neighboring regions
+  • Planner: check a link over real terrain, see a radio's likely coverage, and find sites for a new repeater
+  • Propagation Lab: how far radio should reach now and over the next two days
   • Noise floor, RX log, telemetry and regions
+
+  ON THE ROAD
   • Android Auto reads new messages aloud and sends the reply you speak
 
   PRIVACY
   • Nothing to sign up for: the app makes a random driver key the first time it opens
+  • If you want one, an account keeps your radios and settings the same on all your devices
   • On the air, a ping carries only "MS:" and a random tag
   • By default the start and end of every drive are left off public maps, and you can draw privacy zones
+  • The app shares the public packets your radio hears with the live map, never direct messages or private channels, and one switch turns it off
   • Each kind of shared data has its own switch in Settings > Sharing & privacy, and Settings > Account lets you delete your data and account
 
-  Drives and chat need a MeshCore companion radio. Without one you can still browse the coverage map, the planner and the propagation outlook.
+  Drives and chat need a MeshCore companion radio. Without one you can still browse the coverage map, the planner and Propagation Lab.
 
+  User guide with pictures: https://meshsonar.com/guide
   The app's source code is on GitHub (GPL).
 
 - **App icon:** 512 x 512 PNG, `store/play/icon-512.png` (from `assets/icon/icon.png`).
 - **Feature graphic:** 1024 x 500, `store/play/feature-graphic.png`.
-- **Phone screenshots:** 2 to 8, 9:16, from the Android emulator (Pixel 9 AVD) on a release-like build; see section 10.
-- **7-inch / 10-inch tablet screenshots:** from the tablet AVD (MS-Tab); optional but they put the app in front of tablet users.
+- **Phone screenshots:** `store/play/phone/`, see section 10.
+- **7-inch and 10-inch tablet screenshots:** `store/play/tablet-10/` for both, see section 10.
 
 ## 4. Store settings
 
@@ -128,7 +145,7 @@ Play asks for each foreground service type with a description and a short video 
 ## 8. Release
 
 1. Build: `scripts/build_android_release.sh`, then upload the AAB to the production track. Release name `<version> (<build>)`, notes from CHANGELOG.
-2. Countries: United States and Canada. Managed publishing is off: a release goes live when Google approves it.
+2. Countries: United States and Canada so far. More are added after Google approves (the App Store is open in 141 of 175 countries). Managed publishing is off: a release goes live when Google approves it.
 
 ## 9. What to check in each bundle (last written down for 1.0.25-133)
 
@@ -142,15 +159,10 @@ Checked with `bundletool dump manifest`:
 
 ## 10. Screenshots
 
-Phone screenshots are in `store/play/screens/` (1080x2160 PNG, 9:16 within Play's 2:1 limit, status bar cropped, graphite side padding). Taken 2026-12-20 on the Pixel 9 emulator from the 127 source, dark theme, Columbus, no radio connected (no simulator tags shown). Upload order:
+`store/play/phone/` (7, 1236x2472, Play's 2:1 limit) and `store/play/tablet-10/` (5, 2560x1600), upload order = file name. Made 2026-12-28
+from the code of 1.0.37 (177), dark look, made-up people and repeaters. How to make them again: `tool/store_shots/README.md`.
 
-1. 01-drive-map: drive map with coverage and repeaters
-2. 02-map-layers: map styles and coverage layers
-3. 03-map-guide: what the colours mean
-4. 04-network-explorer: live packets and observers
-5. 05-planner: will two radios hear each other
-6. 06-propagation-lab: range outlook
-7. 07-contacts-map: contacts on the map
-8. 08-trace-path: trace a route hop by hop
+**Not uploaded yet.** Google has been reviewing 138 (1.0.26) since Dec 24, and a change to the listing starts that review again. This set and the text in
+section 3 show 1.0.37: they go in with the first bundle of 1.0.37 or newer, after Google's answer.
 
 Icon `store/play/icon-512.png`, feature graphic `store/play/feature-graphic.png`.
