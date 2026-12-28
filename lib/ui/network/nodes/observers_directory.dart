@@ -68,7 +68,7 @@ class _ObserversDirectoryViewState extends State<ObserversDirectoryView> with Ke
     final api = nodesApiFactory(widget.baseUrl);
     try {
       final first = await api.observers();
-      _askAgain(first.age);
+      if (_askAgain(first)) return _shown!;
       var rows = first.rows;
       var next = first.next;
       for (var i = 1; next != null && i < observerListMaxPages; i++) {
@@ -81,7 +81,8 @@ class _ObserversDirectoryViewState extends State<ObserversDirectoryView> with Ke
           break; // what loaded is shown
         }
       }
-      return ObserverListPage(
+      return _shown = ObserverListPage(
+          rebuildingSince: first.rebuildingSince,
           rows: rows, next: next, source: first.source, offlineAsOf: first.offlineAsOf, status: first.status, sources: first.sources, age: first.age, loadedAt: widget.clock().toUtc().subtract(first.age));
     } finally {
       api.close();
@@ -91,15 +92,41 @@ class _ObserversDirectoryViewState extends State<ObserversDirectoryView> with Ke
   Timer? _again;
   bool _asked = false;
 
-  /// The server sent an old stored list and is making a new one: ask for that once, without a word if it fails.
-  void _askAgain(Duration age) {
+  /// The list on screen, and how often its new copy was asked for while the server works it out ([_maxAsks] = the phone stopped asking).
+  ObserverListPage? _shown;
+  int _asks = 0;
+  static final int _maxAsks = (rebuildingAskFor.inSeconds / staleListAgain.inSeconds).floor();
+
+  /// The server sent an old stored list and is making a new one: ask for that again, without a word if it fails. While it says the new one is
+  /// being worked out that is every few seconds for a while, else once. True = the same old list came again: keep what is shown.
+  bool _askAgain(ObserverListPage p) {
     _again?.cancel();
-    if (_asked || age < staleListAge || !mounted) {
+    if (!mounted) return false;
+    if (p.rebuildingSince != null) {
+      final same = _shown?.rebuildingSince == p.rebuildingSince;
+      if (!same) _asks = 0;
+      _askSoon();
+      return same;
+    }
+    _asks = 0;
+    if (_asked || p.age < staleListAge) {
       _asked = false;
-      return;
+      return false;
     }
     _asked = true;
     _again = Timer(staleListAgain, () => unawaited(reload(quiet: true)));
+    return false;
+  }
+
+  void _askSoon() {
+    if (_asks >= _maxAsks) return;
+    _again = Timer(staleListAgain, () async {
+      _asks++;
+      final timer = _again;
+      await reload(quiet: true);
+      // No answer at all: the next try still comes.
+      if (mounted && identical(timer, _again) && _shown?.rebuildingSince != null) _askSoon();
+    });
   }
 
   @override
@@ -169,6 +196,7 @@ class _ObserversDirectoryViewState extends State<ObserversDirectoryView> with Ke
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
                 if (p.offlineAsOf != null) Padding(padding: const EdgeInsets.symmetric(horizontal: Gap.l), child: RegionOfflineAsOf(asOf: p.offlineAsOf!, onRetry: reload)),
+                if (p.rebuildingSince != null) RebuildingNote(since: p.rebuildingSince!, asking: _asks < _maxAsks),
                 if (p.source == NetworkReadSource.legacy)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),

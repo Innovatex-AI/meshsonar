@@ -46,7 +46,19 @@ class Server {
 
   /// How old the lists' stored copy is when it is sent; the next ask gets a new one.
   Duration? listAge;
+
+  /// How many more list answers are an old copy with "a new one is being worked out".
+  int rebuilding = 0;
   String _list(String body) {
+    if (rebuilding > 0) {
+      rebuilding--;
+      final j = jsonDecode(body) as Map<String, dynamic>;
+      (j['meta'] as Map<String, dynamic>).addAll({
+        'staleSince': '2026-11-10T18:14:00.000Z',
+        'status': {'state': 'stale', 'code': 'rebuilding', 'reason': 'These figures were worked out at 2026-11-10T18:14:00.000Z.'},
+      });
+      return jsonEncode(j);
+    }
     final age = listAge;
     listAge = null;
     if (age == null) return body;
@@ -630,6 +642,54 @@ void main() {
       expect(find.text('Updated just now'), findsOneWidget);
       await t.pump(const Duration(minutes: 1));
       expect(asked(), 2, reason: 'once, not a poll');
+    });
+  }
+
+  for (final (name, path, view) in [
+    ('observers', '/v1/observers', const ObserversDirectoryView(baseUrl: base, regionSlug: 'cmh')),
+    ('nodes', '/v1/nodes', const NodeDirectoryView(baseUrl: base, regionSlug: 'cmh')),
+  ]) {
+    int asked() => s.seen.where((u) => u.path == path).length;
+    final note = find.byKey(const Key('list-rebuilding'));
+
+    testWidgets('$name: while the server works out a new list, the old times are dated and it is asked for every 4 s until it is there', (t) async {
+      tall(t);
+      s.rebuilding = 3;
+      await t.pumpWidget(app(Scaffold(body: view)));
+      await settle(t);
+      expect(t.widget<Text>(note).data, allOf(startsWith('Last-heard times as of '), endsWith('Newer ones are being worked out and appear in a few seconds.')));
+      expect(find.textContaining('2026-11-10T'), findsNothing, reason: 'the server\'s raw time');
+      for (var i = 2; i <= 4; i++) {
+        expect(note, findsOneWidget);
+        await t.pump(const Duration(seconds: 4));
+        await settle(t);
+        expect(asked(), i);
+      }
+      expect(note, findsNothing);
+      await t.pump(const Duration(minutes: 1));
+      expect(asked(), 4, reason: 'the new list is there: no more asking');
+    });
+
+    testWidgets('$name: it stops asking after 90 s and says so; no answer in between does not end it', (t) async {
+      tall(t);
+      s.rebuilding = 1000;
+      await t.pumpWidget(app(Scaffold(body: view)));
+      await settle(t);
+      s.offline = true;
+      await t.pump(const Duration(seconds: 4));
+      await settle(t);
+      s.offline = false;
+      expect(note, findsOneWidget);
+      for (var i = 0; i < 40; i++) {
+        await t.pump(const Duration(seconds: 4));
+        await settle(t);
+      }
+      final n = asked();
+      expect(n, inInclusiveRange(15, 24));
+      expect(t.widget<Text>(note).data, endsWith('Newer ones are not ready yet. Pull down to ask again.'));
+      expect(find.textContaining('Could not refresh'), findsNothing);
+      await t.pump(const Duration(minutes: 1));
+      expect(asked(), n);
     });
   }
 

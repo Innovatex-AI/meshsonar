@@ -7,7 +7,8 @@
 // - Observers: `GET /v1/observers`, favourites first, with kind and status; tap for the observer page.
 // - Server states: `/v1` live; not live (today's region roster or observer list, filtered on the phone, with a note);
 //   offline (the stored copy with "Offline - as of", or a no-connection view with Retry).
-// No polling: the lists load when shown and on pull to refresh (battery rules).
+// No polling: the lists load when shown and on pull to refresh (battery rules). Only while the server says it is working
+//   out a new list does the page ask again, every 4 seconds for at most 90.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -62,6 +63,10 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
   Map<String, int> _roleCounts = const {}, _statusCounts = const {};
   int _gen = 0;
   Timer? _debounce, _again;
+
+  /// When the old stored list on screen was made, while the server works out a new one; [_asking] while the phone still asks for that.
+  DateTime? _rebuilding;
+  bool _asking = false;
   final _search = TextEditingController();
   final _scroll = ScrollController();
 
@@ -106,12 +111,17 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
         _roleCounts = p.roleCounts;
         _statusCounts = p.statusCounts;
         final st = p.status;
-        _statusNote = st != null && st.state.name != 'ready' ? (plainServerText(st.reason) ?? stillCountingText) : null;
+        _rebuilding = p.rebuildingSince;
+        _asking = _rebuilding != null;
+        // The server's own words for this state carry a raw time; the page says it itself.
+        _statusNote = st != null && st.state.name != 'ready' && _rebuilding == null ? (plainServerText(st.reason) ?? stillCountingText) : null;
         _moreFailed = false;
         _state = _Load.ready;
       });
       if (_mine) unawaited(_loadAllForMine());
-      if (!again && p.age >= staleListAge) {
+      if (_asking) {
+        _askRebuilt(gen, (rebuildingAskFor.inSeconds / staleListAgain.inSeconds).floor());
+      } else if (!again && p.age >= staleListAge) {
         _again = Timer(staleListAgain, () {
           // Someone who already scrolled into the next pages keeps them.
           if (mounted && gen == _gen && _rows.length == p.rows.length) unawaited(_load(again: true));
@@ -132,6 +142,55 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
     } finally {
       api.close();
     }
+  }
+
+  /// Asks for the new list the server is working out. The rows on screen stay until it is there; then as many are read as were loaded, so
+  /// someone who scrolled into later pages keeps their place.
+  void _askRebuilt(int gen, int left) {
+    _again?.cancel();
+    if (left <= 0) {
+      setState(() => _asking = false);
+      return;
+    }
+    _again = Timer(staleListAgain, () async {
+      if (!mounted || gen != _gen) return;
+      final api = nodesApiFactory(widget.baseUrl);
+      NodeListPage? first;
+      final rows = <NodeRow>[];
+      String? next;
+      try {
+        first = await api.nodes(_q);
+        rows.addAll(first.rows);
+        next = first.next;
+        while (first.rebuildingSince == null && next != null && rows.length < _rows.length && mounted && gen == _gen) {
+          final p = await api.nodes(_q, cursor: next);
+          rows.addAll(p.rows);
+          next = p.next;
+        }
+      } catch (_) {
+        first = null; // asked again
+      } finally {
+        api.close();
+      }
+      if (!mounted || gen != _gen) return;
+      final p = first;
+      if (p == null || p.rebuildingSince != null || p.offlineAsOf != null) return _askRebuilt(gen, left - 1);
+      _gen++; // a later page of the old list that is still on its way is not added to the new one
+      setState(() {
+        _rows
+          ..clear()
+          ..addAll(rows);
+        _next = next;
+        _loadedAt = widget.clock().toUtc().subtract(p.age);
+        _roleCounts = p.roleCounts;
+        _statusCounts = p.statusCounts;
+        final st = p.status;
+        _statusNote = st != null && st.state.name != 'ready' ? (plainServerText(st.reason) ?? stillCountingText) : null;
+        _rebuilding = null;
+        _asking = false;
+      });
+      if (_mine) unawaited(_loadAllForMine());
+    });
   }
 
   /// Someone who scrolled down the list keeps their place in it.
@@ -295,6 +354,7 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
         // An offline copy says its own age below; a fresh list says when it was loaded.
         if (_asOf == null && _state == _Load.ready) KeyedSubtree(key: const Key('nodes-updated'), child: UpdatedLine(at: _loadedAt, clock: widget.clock, onReturn: _onReturn, onRefresh: _load)),
         if (_asOf != null) Padding(padding: const EdgeInsets.symmetric(horizontal: Gap.l), child: RegionOfflineAsOf(asOf: _asOf!, onRetry: _load)),
+        if (_rebuilding != null && _state == _Load.ready) RebuildingNote(since: _rebuilding!, asking: _asking),
         if (_legacy || _statusNote != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),
