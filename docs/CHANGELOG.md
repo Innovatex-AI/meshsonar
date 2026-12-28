@@ -3,6 +3,13 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.37+177] — 2026-12-28 — New and quiet repeaters on the map
+
+- Map, Layers: "New and quiet repeaters" shows the repeaters of your region first heard in the last 24 hours, 72 hours or 7 days in green, and the ones that went quiet in that time as red rings, each with its name and ID. The switch lists them all by name; a row opens the repeater's page. A chip on the map turns it off again.
+- Map, Neighbors too: a region's name stands beside the numbered repeater groups, not on top of them.
+- Map, zoomed far out: the whole screen shows the map. A wide tablet had blank strips at the edges, and other parts of the world were blank.
+- Drive report: a height that no road could reach (a phone reported 0 ft inside a garage) is left out of the elevation chart and the climb.
+
 ## [1.0.36+176] — 2026-12-27 — The user guide in Help
 
 - Settings, Help: "User guide" opens meshsonar.com/guide in the browser, and "Fix a problem" beside "Report a problem" opens its step by step page. Searching Settings for "guide" or "manual" finds Help.
