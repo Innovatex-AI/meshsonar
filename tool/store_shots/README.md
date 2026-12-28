@@ -31,3 +31,4 @@ The file names are the upload order.
   "Farthest" at the top of a drive report, and the last of the repeater maps. Scroll past them.
 - "Not on this device" or any other text that only Linux shows.
 - Roads drawn thick and white: the map was still loading. Wait and take it again.
+- A name cut by a panel, a button or the edge. On Dec 28 2026 the iPad live picture showed one, and it was a fault in the app.
