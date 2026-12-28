@@ -193,7 +193,7 @@ class LaunchReconnect extends ChangeNotifier {
     if (_isAsked(reason) && store.askedTarget != null) {
       // Before build 179 a press after a disconnect on purpose did nothing at all, and the car said the radio did not answer.
       _released = false;
-      await store.releaseHold();
+      if (store.autoConnectHeld) await store.releaseHold();
     }
     final radio = store.autoConnectTarget;
     if (radio == null) {

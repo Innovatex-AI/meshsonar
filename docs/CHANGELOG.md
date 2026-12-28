@@ -13,7 +13,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - The repeater list is read for the region you view and changes with it. It was always the one of Columbus.
 - Leaderboard before a region is known: every region's, not that of Columbus.
 - A drive's own map shows the repeaters of the region you are in. Outside the server's own region it had none.
-- Claim a repeater: the search finds repeaters in every region the phone has a list for, not only those of the server's own region.
+- CarPlay, Map: just opened, it says "Loading" and asks again after 10 seconds. It could say "No repeaters nearby" for up to two minutes.
+- Claim a repeater, one or several: the search finds the repeaters of every region, also without a location or a chosen region.
 
 ## [1.0.38+178] — 2026-12-28 — Ready for Google Play
 

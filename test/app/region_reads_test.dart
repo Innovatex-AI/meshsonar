@@ -1,15 +1,19 @@
 // Reads that belong to a place go to the host of the region there. meshsonar.com itself answers them for its own region
 // (Columbus): on 1.0.38 a repeater in Boston was "heard nowhere", a hexagon there had no repeaters, and CarPlay listed
 // repeaters 423 miles away.
+import 'dart:convert' show jsonEncode;
 import 'dart:io' show File;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:h3_ffi/h3_ffi.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:meshsonar/core/api.dart';
 import 'package:meshsonar/core/map_links.dart';
 import 'package:meshsonar/core/model.dart';
 import 'package:meshsonar/core/region_lookup.dart';
 import 'package:meshsonar/core/repeater_reach.dart';
+import 'package:meshsonar/core/repeater_sync.dart';
 
 import '../ui/fakes.dart';
 import '../support/h3_paths.dart';
@@ -76,6 +80,22 @@ void main() {
     await pumpEventQueue();
     expect(h.state.repeaters.map((r) => r.name), ['Columbus One']);
     expect(h.asked.where((a) => a == 'repeaters meshsonar.com'), isEmpty, reason: 'the hub only knows Columbus');
+  });
+
+  test('a search for a repeater also finds the ones of the whole network, once each, without a chosen region', () async {
+    final key = 'ab' * 32;
+    final c = MockClient((req) async => req.url.path.endsWith('/network-repeaters')
+        ? http.Response(jsonEncode({'v': 1, 'asOf': '2026-10-24T11:00:00Z', 'hidden': 0, 'rows': [[key, 'Beacon Hill', 42.36, -71.06, 2, 1792850000]]}), 200)
+        : http.Response('{}', 404));
+    final h = Harness()..approveKey(); // no list of regions, so none is known
+    h.repeaterSync = RepeaterSync(rosterClient: () => c, networkClient: () => c, parseInIsolate: false);
+    await h.state.init();
+    await h.state.launchSettled.timeout(const Duration(seconds: 20));
+    expect(h.state.viewingRegion, isNull);
+    expect(h.state.searchRepeaters(''), isEmpty);
+    expect(h.state.searchRepeaters('beacon').map((r) => r.key), [key]);
+    expect(h.state.searchRepeaters('ABAB').map((r) => r.name), ['Beacon Hill']);
+    expect(h.state.searchRepeaters('beacon', where: (r) => r.isRoom), isEmpty);
   });
 
   test('where a repeater was heard is asked of the region it stands in, whatever region is viewed', () async {

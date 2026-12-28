@@ -5207,6 +5207,20 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     return byKey.values.toList();
   }
 
+  /// The repeaters whose name holds [text] or whose key starts with it, for a search field: [knownRepeaters] first, then
+  /// the whole network's list. So a search also answers without a location or a chosen region, and for another region.
+  List<RepeaterRef> searchRepeaters(String text, {int max = 8, bool Function(RepeaterRef r)? where}) {
+    final q = text.trim().toLowerCase();
+    if (q.isEmpty) return const [];
+    final byKey = <String, RepeaterRef>{};
+    for (final r in knownRepeaters.followedBy((services.repeaterSync?.network?.data.rows ?? const []).map((n) => n.toRef()))) {
+      if (!r.name.toLowerCase().contains(q) && !r.key.toLowerCase().startsWith(q)) continue;
+      if (where == null || where(r)) byKey.putIfAbsent(r.key.toLowerCase(), () => r);
+      if (byKey.length >= max) break;
+    }
+    return byKey.values.toList();
+  }
+
   void _setRepeaters(List<RepeaterRef> list) {
     _repeaters = list;
     _nameCache.clear();

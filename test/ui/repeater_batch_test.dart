@@ -12,6 +12,7 @@ import 'package:meshsonar/core/api.dart';
 import 'package:meshsonar/core/claim_flow.dart';
 import 'package:meshsonar/core/model.dart';
 import 'package:meshsonar/core/node_claim.dart';
+import 'package:meshsonar/core/region_lookup.dart' show RegionIndexEntry;
 import 'package:meshsonar/core/person_identity.dart';
 import 'package:meshsonar/core/person_observers.dart';
 import 'package:meshsonar/radio/radio_api.dart';
@@ -110,7 +111,10 @@ Future<BatchHarness> open(WidgetTester tester, {required SiteConfig caps, bool c
   h.client.siteConfigResult = caps;
   await h.state.refreshSiteConfig();
   await h.state.refreshUploadSiteConfig(force: true);
+  h.client.regionsIndexResult = const [RegionIndexEntry(code: 'CMH', slug: 'cmh', name: 'Columbus, US', url: 'https://cmh.meshsonar.com', bbox: [-83.5, 39.75, -82.45, 40.65])];
   h.client.repeaterList = [_hill, _perry, _stone];
+  await h.state.refreshRegionIndex();
+  await h.state.setViewingRegion('CMH');
   await h.state.refreshRepeaters();
   if (connect) {
     await h.state.connectSimulator();

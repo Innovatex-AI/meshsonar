@@ -62,14 +62,8 @@ class _ClaimRepeatersScreenState extends State<ClaimRepeatersScreen> {
     setState(() {});
   }
 
-  List<RepeaterRef> _matches(AppState s, RepeaterBatchController b) {
-    final q = _search.text.trim().toLowerCase();
-    if (q.isEmpty) return const [];
-    return s.knownRepeaters
-        .where((r) => !r.isRoom && b.row(r.key) == null && !s.ownsRadio(r.key) && (r.name.toLowerCase().contains(q) || r.key.startsWith(q)))
-        .take(8)
-        .toList();
-  }
+  List<RepeaterRef> _matches(AppState s, RepeaterBatchController b) =>
+      s.searchRepeaters(_search.text, where: (r) => !r.isRoom && b.row(r.key) == null && !s.ownsRadio(r.key));
 
   @override
   Widget build(BuildContext context) {
