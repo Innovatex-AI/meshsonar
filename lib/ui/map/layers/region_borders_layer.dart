@@ -119,7 +119,8 @@ class NeighborNamesLayer extends StatelessWidget {
     final marks = repeaters?.call(camera) ?? (groups: const <Rect>[], singles: const <Rect>[]);
     for (final n in neighbors) {
       if (n.rings.isEmpty) continue;
-      final at = camera.latLngToScreenOffset(LatLngBounds.fromPoints([for (final r in n.rings) ...r]).center);
+      final all = LatLngBounds.fromPoints([for (final r in n.rings) ...r]);
+      final at = camera.latLngToScreenOffset(all.center);
       if (!(Offset.zero & size).contains(at)) continue;
       final text = TextPainter(
         text: TextSpan(text: n.name, style: DefaultTextStyle.of(context).style.merge(style)),
@@ -129,6 +130,9 @@ class NeighborNamesLayer extends StatelessWidget {
       )..layout();
       final box = Size(text.width.ceilToDouble() + _pad.horizontal + 2, text.height.ceilToDouble() + _pad.vertical + 2);
       text.dispose();
+      // Zoomed out to a continent a region is a speck: its name would cover the regions around it and name none of them.
+      final area = Rect.fromPoints(camera.latLngToScreenOffset(LatLng(all.north, all.west)), camera.latLngToScreenOffset(LatLng(all.south, all.east)));
+      if (area.longestSide < box.width * 0.75) continue;
       final spot = marks.groups.isEmpty && marks.singles.isEmpty
           ? at
           : clearNameSpot(

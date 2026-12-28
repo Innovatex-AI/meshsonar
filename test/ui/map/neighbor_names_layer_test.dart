@@ -148,6 +148,24 @@ void main() {
     expect(t.getRect(find.text('Dayton, OH')).left, lessThan(card.right));
   });
 
+  testWidgets('zoomed out until a region is a speck, its name is not drawn over the ones around it', (t) async {
+    const square = [LatLng(39.5, -84.5), LatLng(39.5, -83.5), LatLng(40.5, -83.5), LatLng(40.5, -84.5)];
+    await t.pumpWidget(MaterialApp(
+      theme: meshSonarTheme(Brightness.light),
+      home: const Scaffold(
+        body: CoverageMap(pings: [], showTiles: false, fallbackCenter: LatLng(40, -84), neighborBorders: [(name: 'Dayton, OH', rings: [square])]),
+      ),
+    ));
+    await t.pump();
+    final map = MapController.of(t.element(find.byType(NeighborNamesLayer)));
+    map.move(const LatLng(40, -84), 8);
+    await t.pump();
+    expect(find.text('Dayton, OH'), findsOneWidget);
+    map.move(const LatLng(40, -84), 3);
+    await t.pump();
+    expect(find.text('Dayton, OH'), findsNothing);
+  });
+
   testWidgets('no name stands under the clock on a map that runs under the status bar', (t) async {
     t.view.physicalSize = const Size(400, 800);
     t.view.devicePixelRatio = 1;
