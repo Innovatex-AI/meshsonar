@@ -256,6 +256,8 @@ Then add a section to [CHANGELOG.md](CHANGELOG.md).
       and `~/.appstoreconnect/private_keys/AuthKey_<ASC_KEY_ID>.p8` exist (Admin key "MeshSonar uploads (Andy Mac)", created
       Nov 8 2026; the .p8 is never committed and can be downloaded only once), so Xcode losing the Apple ID no longer blocks uploads.
 - [ ] Upload gate passed (below): `scripts/upload_gate.sh` prints `UPLOAD GATE PASSED`.
+- [ ] Pictures and text are current: the rows marked "app" in `meshsonar-infra/docs/keep-current.md` (guide, public pages, What's
+      new, App Store, Google Play, Discord, READMEs). App Store pictures go in with the build, so have them ready before the upload.
 - [ ] Tag and push (the maintainer commits; agents working on this repo don't run git).
 
 ## One build, every place
@@ -277,6 +279,8 @@ the owner's phone. Set on Dec 26 2026, after 138, 149, 162, 165 and 166 were eac
      run for 37 hours. Google's first review of a new app can take seven days or longer.
 5. **Write down the state of each place with the minute** after every release. A build counts as out only where a person
    can install it.
+6. **Finish the rows marked "app" in `meshsonar-infra/docs/keep-current.md`.** The release is done when each is right or says
+   what it waits for.
 
 ## Upload gate (core flows and screenshots before any store upload)
 
