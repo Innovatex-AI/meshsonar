@@ -46,7 +46,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     final api = _api = regionStatsApiFactory(base);
     final hubOk = s.siteConfig?.networkLeaderboard ?? s.uploadSiteConfig?.networkLeaderboard ?? false;
     // ignore(): a failure that lands before the next frame is still shown by the FutureBuilder, not reported as unhandled.
-    _future = (_everywhere && hubOk ? api.networkLeaderboard(period: _period) : api.leaderboard(period: _period))..ignore();
+    _future = ((_everywhere || s.noRegionYet) && hubOk ? api.networkLeaderboard(period: _period) : api.leaderboard(period: _period))..ignore();
     setState(() {});
   }
 
@@ -90,7 +90,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 },
               ),
             ),
-            if (canNetwork) ...[
+            if (canNetwork && !s.noRegionYet) ...[
               const SizedBox(height: Gap.s),
               SizedBox(
                 width: double.infinity,

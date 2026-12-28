@@ -590,12 +590,18 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     final cache = _reachCache ??= RepeaterReachCache(
         dir: rc == null ? null : Directory('${rc.parent.path}${Platform.pathSeparator}repeater_reach'), clock: services.clock);
     final withPos = lat != null && lon != null;
-    return cache.get(client.baseUrl.host, repeaterKey,
-        withPosition: withPos, h3: h3, fetch: () => client.repeaterReach(key, repeaterKey, lat: lat, lon: lon, h3: h3));
+    final at = _clientAt(lat, lon);
+    return cache.get(at.baseUrl.host, repeaterKey,
+        withPosition: withPos, h3: h3, fetch: () => at.repeaterReach(key, repeaterKey, lat: lat, lon: lon, h3: h3));
   }
 
   // ---------- link lines on the map (lib/core/map_links.dart) ----------
   final Map<String, ({DateTime at, CellLinks links})> _cellLinksMem = {};
+  H3? _linkH3;
+
+  /// Tests: the hexagon engine loaded from the machine's own libh3.
+  @visibleForTesting
+  set linkCells(H3? engine) => _linkH3 = engine;
 
   /// The server answers `cell-links` (`capabilities.cellLinks`). Also a public read, no approved key needed (F8).
   bool get cellLinksEnabled => uploadSiteConfig?.cellLinks == true;
@@ -874,7 +880,12 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     final id = h3.toLowerCase();
     final hit = _cellLinksMem[id];
     if (hit != null && services.clock().difference(hit.at) < const Duration(minutes: 10)) return hit.links;
-    final fresh = await client.cellLinks(key, id);
+    ({double lat, double lon})? centre;
+    try {
+      final c = (_linkH3 ??= loadHexEngine())?.cellToGeo(BigInt.parse(id, radix: 16));
+      if (c != null) centre = (lat: c.lat, lon: c.lon);
+    } catch (_) {} // no cell id: the viewed region answers
+    final fresh = await _clientAt(centre?.lat, centre?.lon).cellLinks(key, id);
     if (_cellLinksMem.length >= 60) _cellLinksMem.remove(_cellLinksMem.keys.first);
     _cellLinksMem[id] = (at: services.clock(), links: fresh);
     return fresh;
@@ -1130,6 +1141,11 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     return client;
   }
 
+  /// The client that reads what was measured at a place: the host of the region that holds it, else the viewed region's.
+  /// The hub answers `repeater-reach` and `cell-links` for its own region (Columbus) only.
+  CmatClient _clientAt(double? lat, double? lon) =>
+      _coverageClient((lat == null || lon == null ? null : regionContaining(regionIndex, lat, lon, seamM: 300)) ?? viewingRegion);
+
   // ---------- viewed region (the switcher) ----------
   /// Andy's rule (Oct 21): the app opens on the region the phone's GPS is in; the switcher lists every region; outside
   /// every region the nearest one shows. A manual pick wins until the person goes back to "follow my location".
@@ -1323,6 +1339,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       unawaited(refreshNetworkCoverage());
       unawaited(refreshSiteConfig());
       unawaited(syncRepeaterLists(SyncTrigger.view));
+      if (keyApproved && isSameServer(_settings.serverUrl, defaultServerUrl)) unawaited(refreshRepeaters(quiet: true));
     }
   }
 
@@ -5138,6 +5155,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
 
   // ---------- repeater names ----------
   List<RepeaterRef> _repeaters = const [];
+
+  /// The region [_repeaters] was read for in this run; null = the list kept from an earlier one, or a server of its own.
+  String? _repeatersOf;
   List<RepeaterRef> get repeaters => _repeaters;
   DateTime? _repeatersAt;
   DateTime? get repeatersUpdatedAt => _repeatersAt;
@@ -5153,8 +5173,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   }
 
   /// Every repeater the app can name, one per key: the lists of the region the phone is in and the viewed one, the
-  /// server's own list ([repeaters]: the region of the configured server, which on meshsonar.com is Columbus wherever the
-  /// phone is), the network list around the phone, and the public node map. For search and names; the map draws its own.
+  /// list read with the driver key ([repeaters], the viewed region's), the network list around the phone, and the public node map. For search and names; the map draws its own.
   List<RepeaterRef> get knownRepeaters {
     final was = _known;
     if (was != null) return was;
@@ -5215,11 +5234,21 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       if (!quiet) _say('Set up this phone first, in Settings › Account.');
       return;
     }
+    // meshsonar.com itself answers with its own region (Columbus): ask the viewed region's host. None known yet: this runs
+    // again when it is ([_syncViewing]).
+    final viewing = viewingRegion;
+    final hub = isSameServer(_settings.serverUrl, defaultServerUrl);
+    if (hub && viewing == null) {
+      if (!quiet) _say('Choose a region first.');
+      return;
+    }
     try {
-      final list = await client.repeaters(key);
+      final list = await _coverageClient(viewing).repeaters(key);
+      if (hub && viewing?.code != viewingRegion?.code) return; // switched meanwhile: that region's own read follows
       _repeatersAt = services.clock();
-      // An empty answer never wipes names we already have (names are only a display aid).
-      if (list.isNotEmpty || _repeaters.isEmpty) {
+      // An empty answer never wipes the names of the same region (names are only a display aid).
+      if (list.isNotEmpty || _repeaters.isEmpty || _repeatersOf != viewing?.code) {
+        _repeatersOf = viewing?.code;
         _setRepeaters(list);
         await services.repeaterCache.save(list);
       }
