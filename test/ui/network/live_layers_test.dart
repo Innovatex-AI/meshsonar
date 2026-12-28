@@ -1,6 +1,7 @@
 // Network > Live on the full map engine (build 75): the Layers button and sheet for page `live`, the one legend chip, the nodes from
 // the definition's `live` preset, the panels never stacking, a definition without `pages` drawing as build 74 did, and a packet
 // never rebuilding the node layer.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -20,6 +21,7 @@ import 'package:meshsonar/ui/map/active_map_definition.dart';
 import 'package:meshsonar/ui/map/coverage_map.dart' show CoverageMap;
 import 'package:meshsonar/ui/map/layers/layers_sheet.dart' show layerSwitchKey;
 import 'package:meshsonar/ui/map/layers/repeater_map_source.dart' show kLabelsLayerId, kRosterLayerId;
+import 'package:meshsonar/ui/map/layers/repeater_name_labels.dart' show LabelPainter, RepeaterNameLabels;
 import 'package:meshsonar/ui/network/live/live_map_controller.dart';
 import 'package:meshsonar/ui/network/live/live_map_view.dart';
 import 'package:meshsonar/ui/network/live/live_nodes_layer.dart' show liveNodeMarkerBuilds;
@@ -34,8 +36,8 @@ const _region = RegionIndexEntry(code: 'CMH', slug: 'cmh', name: 'Columbus', url
 
 MapDefinition _withPages() => MapDefinition.parse(File('test/fixtures/map_v2/definition-v2-minor7-cmh.json').readAsStringSync());
 
-Future<LiveMapController> _pump(WidgetTester tester, FakeSse fake) async {
-  tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+Future<LiveMapController> _pump(WidgetTester tester, FakeSse fake, {Size size = const Size(390, 844)}) async {
+  tester.view.physicalSize = size * 3;
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   MapPanelStore.clear();
@@ -84,6 +86,52 @@ void main() {
       final on = tester.widget<CoverageMap>(find.byType(CoverageMap)).layerState!.on;
       expect(on, containsAll([kRosterLayerId, kLabelsLayerId, 'borders']));
       expect(on.contains('measured') || on.contains('hexes'), isFalse, reason: 'the live preset has no coverage');
+      await tester.pumpWidget(const SizedBox());
+      c.dispose();
+    });
+
+    testWidgets('on a tablet no node\'s name is half under the open Live panel, and the names are back when it is folded', (tester) async {
+      final one = jsonDecode(fixture('nodes.json')) as Map<String, dynamic>;
+      final row = (one['data'] as List).first as Map<String, dynamic>;
+      // a grid over the whole region, far enough apart to be named, some of them behind the panel and at its right edge
+      one['data'] = [
+        for (var y = 0; y < 14; y++)
+          for (var x = 0; x < 11; x++)
+            {
+              ...row,
+              'key': (y * 11 + x + 1).toRadixString(16).padLeft(64, '0'),
+              'name': 'Beacon Crossing $y-$x',
+              'position': {'lat': 39.8 + y * 0.03, 'lon': -83.2 + x * 0.04, 'precision': 'exact'},
+            },
+      ];
+      nodesApiFactory = (b) => NodesApi(b, client: MockClient((r) async => j(r.url.path.endsWith('/nodes') ? jsonEncode(one) : fixture('observers.json'))));
+      final c = await _pump(tester, FakeSse(), size: const Size(1032, 1376));
+      Future<void> still() async {
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      List<Rect> names() {
+        final paint = find.byKey(RepeaterNameLabels.paintKey);
+        final at = tester.getTopLeft(paint);
+        return [for (final l in (tester.widget<CustomPaint>(paint).painter! as LabelPainter).labels) l.rect.shift(at)];
+      }
+
+      await still();
+      final panel = tester.getRect(find.byKey(const Key('map-panel-live.main')));
+      expect(panel.height, greaterThan(300), reason: 'open by itself on a tablet');
+      expect(names(), isNotEmpty);
+      expect(names().where((r) => r.overlaps(panel)), isEmpty);
+      await tester.tap(find.byKey(const Key('live-panel-header')));
+      await still();
+      final folded = tester.getRect(find.byKey(const Key('map-panel-live.main')));
+      expect(folded.height, lessThan(100));
+      expect(names().where((r) => r.overlaps(panel)), isNotEmpty, reason: 'there is room again');
+      expect(names().where((r) => r.overlaps(folded)), isEmpty);
+      await tester.tap(find.byKey(const Key('live-panel-header')));
+      await still();
+      expect(names().where((r) => r.overlaps(panel)), isEmpty);
       await tester.pumpWidget(const SizedBox());
       c.dispose();
     });

@@ -54,14 +54,59 @@ Rect? neighborNameRect({required Offset at, required Size size, required Size sc
   return taken.any(r.overlaps) ? null : r;
 }
 
-/// The neighbors' names, each in the middle of its own outline. The website names them the same way.
+/// True when [p] lies inside one of [rings] (screen points).
+bool _insideAny(List<List<Offset>> rings, Offset p) {
+  for (final r in rings) {
+    var inside = false;
+    for (var i = 0, j = r.length - 1; i < r.length; j = i++) {
+      final a = r[i], b = r[j];
+      if ((a.dy > p.dy) != (b.dy > p.dy) && p.dx < (b.dx - a.dx) * (p.dy - a.dy) / (b.dy - a.dy) + a.dx) inside = !inside;
+    }
+    if (inside) return true;
+  }
+  return false;
+}
+
+/// How far from the middle of its region a name may stand to keep off the repeaters, and the steps it looks in.
+const double _nameReach = 168, _nameStep = 12;
+
+/// The offsets around a region's middle, nearest first.
+final List<Offset> _nameOffsets = [
+  for (var x = -_nameReach; x <= _nameReach; x += _nameStep)
+    for (var y = -_nameReach; y <= _nameReach; y += _nameStep)
+      if (x * x + y * y <= _nameReach * _nameReach) Offset(x, y),
+]..sort((a, b) => a.distanceSquared.compareTo(b.distanceSquared));
+
+/// The spot nearest the middle [at] of a region ([rings] on the screen) where a name of [size] touches none of [groups] and, if
+/// there is one, none of [singles]. Null when every spot inside the region is on a group. It depends on the map alone, not on the
+/// cards over it, so a name does not jump about while the map is moved.
+Offset? clearNameSpot({required Offset at, required Size size, required List<List<Offset>> rings, required List<Rect> groups, required List<Rect> singles}) {
+  final reach = Rect.fromCenter(center: at, width: size.width + 2 * _nameReach, height: size.height + 2 * _nameReach);
+  final near = [for (final g in groups) if (g.overlaps(reach)) g], nearSingles = [for (final g in singles) if (g.overlaps(reach)) g];
+  Offset? second;
+  for (final o in _nameOffsets) {
+    final p = at + o, r = Rect.fromCenter(center: p, width: size.width, height: size.height);
+    if (near.any(r.overlaps) || (o != Offset.zero && !_insideAny(rings, p))) continue;
+    if (!nearSingles.any(r.overlaps)) return p;
+    second ??= p;
+  }
+  return second;
+}
+
+/// The neighbors' names, each in the middle of its own outline, or the nearest place there that is clear of the repeaters.
 class NeighborNamesLayer extends StatelessWidget {
   final List<NeighborBorder> neighbors;
 
   /// What stands over the map's edges (the chips above, the panel below), and the boxes on it no name may touch.
   final EdgeInsets inset;
   final List<Rect> Function(Size size)? avoid;
-  const NeighborNamesLayer({super.key, required this.neighbors, this.inset = EdgeInsets.zero, this.avoid});
+
+  /// The numbered groups and the single repeaters on the screen, which a name keeps off.
+  final ({List<Rect> groups, List<Rect> singles}) Function(MapCamera camera)? repeaters;
+
+  /// Told where the names stand after each layout, so that the repeaters' own names keep off them.
+  final ValueChanged<List<Rect>>? onPlaced;
+  const NeighborNamesLayer({super.key, required this.neighbors, this.inset = EdgeInsets.zero, this.avoid, this.repeaters, this.onPlaced});
 
   static const _pad = EdgeInsets.symmetric(horizontal: 8, vertical: 3);
 
@@ -71,6 +116,7 @@ class NeighborNamesLayer extends StatelessWidget {
     final style = t.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600);
     final bounds = labelBoundsFor(size, inset), taken = <Rect>[...?avoid?.call(size)];
     final placed = <(String, Rect)>[];
+    final marks = repeaters?.call(camera) ?? (groups: const <Rect>[], singles: const <Rect>[]);
     for (final n in neighbors) {
       if (n.rings.isEmpty) continue;
       final at = camera.latLngToScreenOffset(LatLngBounds.fromPoints([for (final r in n.rings) ...r]).center);
@@ -83,11 +129,22 @@ class NeighborNamesLayer extends StatelessWidget {
       )..layout();
       final box = Size(text.width.ceilToDouble() + _pad.horizontal + 2, text.height.ceilToDouble() + _pad.vertical + 2);
       text.dispose();
-      final r = neighborNameRect(at: at, size: box, screen: size, bounds: bounds, taken: taken);
-      if (r == null) continue;
+      final spot = marks.groups.isEmpty && marks.singles.isEmpty
+          ? at
+          : clearNameSpot(
+              at: at,
+              size: box,
+              rings: [for (final r in n.rings) [for (final p in r) camera.latLngToScreenOffset(p)]],
+              groups: marks.groups,
+              singles: marks.singles,
+            );
+      if (spot == null) continue;
+      final r = neighborNameRect(at: spot, size: box, screen: size, bounds: bounds, taken: taken);
+      if (r == null || marks.groups.any(r.overlaps)) continue; // moved in from an edge, onto a group
       taken.add(r.inflate(2));
       placed.add((n.name, r));
     }
+    onPlaced?.call([for (final (_, r) in placed) r]);
     return IgnorePointer(
       child: Stack(
         children: [

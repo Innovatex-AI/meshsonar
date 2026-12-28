@@ -25,7 +25,8 @@ import 'active_map_definition.dart';
 import 'coverage_bands.dart';
 import 'node_symbol.dart';
 import 'layers/m3_layers.dart' show SnrLinkStyle, redundancyColour;
-import 'layers/registry.dart' show definitionLayerId;
+import 'layers/new_quiet_layer.dart' show BoardKey, BoardKind;
+import 'layers/registry.dart' show definitionLayerId, kNewQuietLayerId;
 import 'layers/plan_layer.dart' show planLegendKey;
 import 'layers/repeater_sprites.dart' show RepeaterSymbolStyle;
 import 'legend_sheet.dart' show showMapLegend;
@@ -313,7 +314,20 @@ class _LegendCardState extends State<LegendCard> {
       ),
     );
 
-    final sections = <Widget>[];
+    final sections = <Widget>[
+      // The app's own layer: it stands in for the repeaters, so it is explained first.
+      if (widget.on.contains(kNewQuietLayerId))
+        Padding(
+          key: const Key('legend-section-newquiet'),
+          padding: const EdgeInsets.only(top: Gap.m),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('New and quiet repeaters', style: t.textTheme.labelMedium?.copyWith(color: t.colorScheme.onSurfaceVariant, fontWeight: FontWeight.w600)),
+            row(const BoardKey(BoardKind.fresh), 'New'),
+            row(const BoardKey(BoardKind.quiet), 'Quiet for 72 hours or more'),
+            row(const BoardKey(BoardKind.other), 'Other repeaters'),
+          ]),
+        ),
+    ];
     for (final id in ld.order) {
       final layers = [for (final l in visible) if (layerSectionOf(l) == id) l];
       final extras = [for (final e in ld.extras) if (e.section == id && extraShows(e)) e];

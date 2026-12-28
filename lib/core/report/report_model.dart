@@ -26,6 +26,33 @@ const int reportHexRes = 9;
 /// At least this long without moving at the end of a drive is shown as parked.
 const Duration parkedAfter = Duration(minutes: 5);
 
+/// The heights of [altM] without the ones no road could reach. A phone in a parking garage reports a height of 0 now and then
+/// (seen Dec 27 2026: 730 ft, 0 ft, 730 ft within a minute of standing still), which drew a cliff and moved the whole scale.
+/// Left out: up to three readings in a row that sit more than 100 m above or below both the reading before and the one
+/// after them, with a slope steeper than any road (35%) on both sides. [pings] in time order.
+Map<String, double> drivableHeights(List<DrivePing> pings, Map<String, double> altM) {
+  final at = [for (final p in pings) if (altM[p.id] case final h?) (p: p, h: h)];
+  // the signed jump from a to b when it is too high and too steep for a road, else null
+  double? cliff(({DrivePing p, double h}) a, ({DrivePing p, double h}) b) {
+    final up = b.h - a.h;
+    return up.abs() > 100 && up.abs() > 0.35 * haversineM(a.p.lat, a.p.lon, b.p.lat, b.p.lon) ? up : null;
+  }
+
+  final drop = <String>{};
+  for (var i = 1; i < at.length - 1; i++) {
+    final into = cliff(at[i - 1], at[i]);
+    if (into == null) continue;
+    for (var n = 1; n <= 3 && i + n < at.length; n++) {
+      final back = cliff(at[i + n - 1], at[i + n]);
+      if (back == null || back.sign == into.sign || cliff(at[i - 1], at[i + n]) != null) continue;
+      drop.addAll([for (var j = i; j < i + n; j++) at[j].p.id]);
+      i += n; // at[i + n] is good: go on behind it
+      break;
+    }
+  }
+  return drop.isEmpty ? altM : {for (final MapEntry(:key, :value) in altM.entries) if (!drop.contains(key)) key: value};
+}
+
 /// An earlier drive, for the comparison.
 typedef EarlierDrive = ({int answered, int pings, int unansweredChecks});
 
@@ -52,7 +79,7 @@ class ReportData {
   ReportData({
     required this.startedAt,
     required List<DrivePing> pings,
-    this.altM = const {},
+    Map<String, double> altM = const {},
     RepeaterLookup? lookup,
     this.radio = const Radio(),
     this.antenna = const Antenna(),
@@ -66,7 +93,8 @@ class ReportData {
     this.weather = const [],
     this.routes,
   })  : lookup = lookup ?? RepeaterLookup.empty,
-        pings = List.of(pings)..sort((a, b) => a.ts.compareTo(b.ts));
+        pings = List.of(pings)..sort((a, b) => a.ts.compareTo(b.ts)),
+        altM = drivableHeights(List.of(pings)..sort((a, b) => a.ts.compareTo(b.ts)), altM);
 
   int get sf => radio.sf ?? 7;
 }

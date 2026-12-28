@@ -13,6 +13,7 @@ import '../../../core/map_styles.dart' show BaseMapStyle;
 import '../../../core/v1/nodes_api.dart' show NodeRow;
 import '../../drive_detail_map.dart' show driveDetailLayerState;
 import '../../map/active_map_definition.dart';
+import '../../map/coverage_map.dart' show NameRoom;
 import '../../map/layers/map_layer.dart' show MapLayerState;
 import '../../../core/repeater_points.dart' show MapRepeaterRow;
 import '../../map/layers/map_layer.dart' show MapHit, RepeaterHit;
@@ -104,6 +105,7 @@ List<Widget> liveNodeLayers({
   required BaseMapStyle style,
   required Brightness brightness,
   required ValueChanged<MapHit> onHit,
+  NameRoom? names,
   bool showNames = true,
   DateTime? now,
 }) {
@@ -164,6 +166,9 @@ List<Widget> liveNodeLayers({
       key: const Key('live-nodes-names'),
       sources: [(source, kNetworkLayerId)],
       showNames: showNames,
+      inset: names?.inset ?? EdgeInsets.zero,
+      avoid: names?.avoid,
+      avoidVersion: names?.version,
       pill: tone.pill,
       darkMap: tone.dark,
       badges: [for (final b in badges) RepeaterBadge(key: b.key, name: b.name, lat: b.lat, lon: b.lon, isRoom: b.isRoom, freshness: b.freshness, heard: true, lastSeen: b.lastSeen)],

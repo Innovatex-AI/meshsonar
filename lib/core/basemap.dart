@@ -10,11 +10,12 @@
 //
 // Where the tiles are: https://api.meshsonar.com/basemap/t/<archive>/{z}/{x}/{y}.bin (meshsonar-infra stack/basemap).
 // Fallback (automatic): the health probe `/basemap/t/<archive>.json` fails (4 s, at most once a minute for the whole app);
-// [tileErrorsToFallback] tile errors in a row mid-session; or the view leaves the extract (back to ours when it returns).
+// [tileErrorsToFallback] tile errors in a row mid-session; or the view shows ground the extract does not hold, at any zoom (back to ours when it returns).
 // No map at all (the chart grid only) when OpenFreeMap also fails. OpenStreetMap's community server is never used
 // (test/lint/no_osm_tile_server_test.dart).
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:http/http.dart' as http;
 
@@ -182,16 +183,30 @@ Map<String, dynamic> withBasemapIdentity(Map<String, dynamic> style) {
   };
 }
 
-/// True when the view lies inside our extract (website `viewInsideBasemap`, same rule).
+/// True when our extract fills the whole view. Up to zoom 5 the extract holds whole tiles, so the ground reaches to the edge of
+/// the outermost tile that touches its bounds; past that edge the server has nothing. Until build 176 every view up to zoom 3
+/// counted as inside: a wide tablet zoomed out over North America showed blank strips to the east and south, and any other
+/// part of the world showed nothing.
 bool viewInsideOurBasemap({required double west, required double south, required double east, required double north, required double zoom}) {
   final b = OurBasemap.bounds;
-  final w = b[0], s = b[1], e = b[2], n = b[3];
-  if (zoom <= 3) return true;
-  final cx = (west + east) / 2, cy = (south + north) / 2;
-  if (cx < w || cx > e || cy < s || cy > n) return false;
-  if (zoom <= 5) return true;
-  return west >= w - 1 && east <= e + 1 && south >= s - 1 && north <= n + 1;
+  var (w, s, e, n) = (b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1);
+  if (zoom <= 5) {
+    // 512-point tiles: one zoom level below the camera's (BasemapLayer, TileOffset.mapbox)
+    final tiles = math.pow(2, math.max(0, zoom.round() - 1)).toDouble();
+    double lon(double x) => x / tiles * 360 - 180;
+    double lat(double y) => math.atan(_sinh(math.pi * (1 - 2 * y / tiles))) * 180 / math.pi;
+    double col(double lon) => (lon + 180) / 360 * tiles;
+    double row(double lat) => (1 - math.log(math.tan(math.pi / 4 + lat * math.pi / 360)) / math.pi) / 2 * tiles;
+    w = lon(col(b[0]).floorToDouble());
+    e = lon(col(b[2]).ceilToDouble());
+    s = lat(row(b[1]).ceilToDouble());
+    n = 90; // the map ends at 85 degrees, in the extract's top row
+  }
+  const slack = 1e-6;
+  return west >= w - slack && east <= e + slack && south >= s - slack && north <= n + slack;
 }
+
+double _sinh(double x) => (math.exp(x) - math.exp(-x)) / 2;
 
 /// The app-wide health of both tile servers. One probe of ours per [probeEvery] (website: one per page per minute),
 /// [probeTimeout] budget; [tileErrorsToFallback] tile errors in a row mark a server down until the next probe.

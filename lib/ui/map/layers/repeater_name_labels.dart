@@ -390,6 +390,9 @@ class RepeaterNameLabels extends StatefulWidget {
   /// Screen rectangles (map coordinates) labels must stay out of: overlays drawn by the parent.
   final List<Rect> Function(Size mapSize)? avoid;
 
+  /// Another value when the boxes of [avoid] have changed (a panel was opened or folded): the names are placed again.
+  final Object? avoidVersion;
+
   /// Extra margin at the map edges labels must keep clear of.
   final EdgeInsets inset;
 
@@ -419,6 +422,7 @@ class RepeaterNameLabels extends StatefulWidget {
     this.origin,
     this.puck,
     this.avoid,
+    this.avoidVersion,
     this.inset = EdgeInsets.zero,
     this.pill = false,
     this.showNames = true,
@@ -500,6 +504,7 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
       brightness,
       scaler.scale(12),
       widget.inset,
+      widget.avoidVersion,
       widget.blockers.length,
       widget.puck,
       fontSize,
@@ -508,9 +513,12 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
     // Between placements the labels follow the map, so a small pan (under the move threshold) can carry one past the edge or under an
     // overlay: place again at once, so no label is left cut off.
     final keepIn = labelBoundsFor(size, widget.inset).inflate(0.5); // half a point of slack for projection rounding
+    final covered = widget.avoid?.call(size) ?? const <Rect>[];
     bool escaped() => _placedIds.any((id) {
           final g = _geo[id];
-          return g != null && !rectInside(keepIn, (camera.latLngToScreenOffset(g.geo) + g.rel) & g.placed.rect.size);
+          if (g == null) return false;
+          final r = (camera.latLngToScreenOffset(g.geo) + g.rel) & g.placed.rect.size;
+          return !rectInside(keepIn, r) || (g.placed.candidate.priority != LabelPriority.selected && covered.any((c) => c.overlaps(r.deflate(0.5))));
         });
     final need = _version != version ||
         (zoom - _zoom).abs() > kLabelZoomThreshold ||
@@ -617,7 +625,7 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
     final nowWall = DateTime.now();
     final cands = <LabelCandidate>[];
     final geos = <String, LatLng>{};
-    final obstacles = <Rect>[...?widget.avoid?.call(size)];
+    final covered = [...?widget.avoid?.call(size)], obstacles = <Rect>[...covered];
     final puck = widget.puck;
     if (puck != null) {
       final o = camera.latLngToScreenOffset(puck);
@@ -643,7 +651,8 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
       final lift = iconHeadLift(iconSet, it.room ? 'room' : 'repeater') * k;
       lifts[it.key] = lift;
       final isSel = it.selected;
-      final onS = onScreen.contains(it.at);
+      // A symbol under a panel or a button cannot be seen: its name beside the panel would name nothing.
+      final onS = onScreen.contains(it.at) && !covered.any((r) => r.contains(it.at - Offset(0, lift)));
       final int prio;
       if (isSel) {
         prio = LabelPriority.selected;
@@ -815,6 +824,9 @@ class LabelPainter extends CustomPainter {
   /// null = the system font (SF Pro on iOS). Tests that cannot load it set a stand-in.
   @visibleForTesting
   static String? fontFamily;
+
+  /// The family a name is drawn in.
+  static String? get nameFamily => fontFamily ?? lookFamily;
 
   /// The person's name look (Map look), set by the label layer before it measures: font family (null = system), weight, caps
   /// spacing, and the hash prefix colour, font and scale.

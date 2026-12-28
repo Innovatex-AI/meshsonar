@@ -237,6 +237,33 @@ RepeaterScene buildRepeaterScene({
   return RepeaterScene(sources, unique.reversed.toList(growable: false), clusters);
 }
 
+/// The box of a single symbol whose point is at [at]: a pin's head stands above it.
+Rect markRectAt(Offset at) => Rect.fromLTRB(at.dx - 13, at.dy - 28, at.dx + 13, at.dy + 13);
+
+/// Where the numbered groups and the single repeaters of [sources] stand on the screen (a turned map included), for what must
+/// keep off them.
+({List<Rect> groups, List<Rect> singles}) repeaterMarkRects(MapCamera camera, List<(RepeaterMapSource source, String layerId)> sources) {
+  final groups = <Rect>[], singles = <Rect>[];
+  final scale = worldPixels(camera.zoom), o = camera.pixelOrigin;
+  final mid = camera.size.center(Offset.zero), screenMid = camera.nonRotatedSize.center(Offset.zero);
+  final c = math.cos(camera.rotationRad), s = math.sin(camera.rotationRad);
+  for (final (source, layerId) in sources) {
+    final index = source.indexOf(layerId);
+    if (index == null || index.indexedCount == 0) continue;
+    final slice = visibleSlice(index, camera);
+    for (var k = 0; k < slice.length; k++) {
+      final d = Offset(slice.x[k] * scale - o.dx, slice.y[k] * scale - o.dy) - mid;
+      final at = screenMid + Offset(d.dx * c - d.dy * s, d.dx * s + d.dy * c);
+      if (slice.count[k] > 1) {
+        groups.add(Rect.fromCircle(center: at, radius: clusterBubbleRadiusFor(slice.count[k]) + 4));
+      } else if (slice.point[k] >= 0) {
+        singles.add(markRectAt(at));
+      }
+    }
+  }
+  return (groups: groups, singles: singles);
+}
+
 /// What a tap or a VoiceOver activation picked.
 class RepeaterPick {
   final RepeaterItem? item;

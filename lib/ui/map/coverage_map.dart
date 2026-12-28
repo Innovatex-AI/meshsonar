@@ -67,6 +67,7 @@ import 'dart:async' show StreamController, StreamSubscription, Timer, unawaited;
 import 'dart:io' show Platform;
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_map/flutter_map.dart';
@@ -243,6 +244,9 @@ class CoverageV2Inputs {
   final bool heard;
   const CoverageV2Inputs({required this.tiles, required this.meta, this.drawTiles = true, this.fetchCell, this.heard = false});
 }
+
+/// Where names may stand on a map: clear of its edges by [inset] and off the boxes of [avoid] (panels, buttons, region names).
+typedef NameRoom = ({EdgeInsets inset, List<Rect> Function(Size size) avoid, Object version});
 
 class CoverageMap extends StatefulWidget {
   /// Pings to draw. Order doesn't matter; the newest (by timestamp) gets the links and the pulse.
@@ -451,8 +455,16 @@ class CoverageMap extends StatefulWidget {
   final List<Widget> extraLayers;
 
   /// Host layers that hit-test through the map's own one-tap resolver (build 77, Round 1 F1): [extraLayers] that need the
-  /// map's taps. Network > Live draws its nodes here, so a node there opens the same repeater panel as on Drive.
-  final List<Widget> Function(ValueChanged<MapHit> onHit)? hitLayers;
+  /// map's taps. Network > Live draws its nodes here, so a node there opens the same repeater panel as on Drive. The names of
+  /// such a layer keep to [names], the room the map's own names have.
+  final List<Widget> Function(ValueChanged<MapHit> onHit, NameRoom names)? hitLayers;
+
+  /// A host layer that writes names on the map: it gets the taps' resolver, whether the map under it is dark, the room the names
+  /// have at the edges, and the cards they must not go under (New and quiet repeaters).
+  final Widget Function(ValueChanged<MapHit> onHit, NameRoom names, {required bool darkMap})? namedLayer;
+
+  /// Where [namedLayer]'s dots stand: the names of the regions around keep off them.
+  final List<LatLng> namedLayerMarks;
 
   /// Dragging a plan node (not a target): a long-press on its marker picks it up, every move reports where it is now, and
   /// [onPlanNodeDragEnd] reports where it was let go. Null = plan nodes cannot be dragged (a long-press on one is a
@@ -533,6 +545,8 @@ class CoverageMap extends StatefulWidget {
     this.moreButton = true,
     this.extraLayers = const [],
     this.hitLayers,
+    this.namedLayer,
+    this.namedLayerMarks = const [],
     this.onPlanNodeDrag,
     this.onPlanNodeDragEnd,
     this.onMapTap,
@@ -1539,6 +1553,7 @@ class _CoverageMapState extends State<CoverageMap> {
     }
     _hits.onNothing = _tapOnNothing;
     _syncPanelHost();
+    _watchOverlays();
     if (widget.takesFocusRequests) {
       MainMapFocus.notifier.addListener(_onFocusRequest);
       MainMapFocus.zoomRequest.addListener(_onZoomRequest);
@@ -2240,7 +2255,15 @@ class _CoverageMapState extends State<CoverageMap> {
     final panelRoom = _panelInset + mapPanelHeaderHeight(context) + (_panelInset == 0 ? MediaQuery.paddingOf(context).bottom : 0);
     // Names and signals end above the transient panel's header too, half covered by it they could not be read. On a phone on
     // its side the panels take most of the map: there the labels keep half of it.
-    final labelFloor = transient ? math.max(30.0, math.min(panelRoom, MediaQuery.sizeOf(context).height / 2)) : 30.0;
+    // The host's own bar over the map's foot (bottomClearance, the Drive panel) counts the same way.
+    final labelFloor = math.max(30.0, math.min(transient ? panelRoom : widget.bottomClearance, MediaQuery.sizeOf(context).height / 2));
+    // A map that runs under the status bar: no name stands under the clock or the camera.
+    final labelTop = MediaQuery.paddingOf(context).top;
+    final NameRoom nameRoom = (
+      inset: widget.overlayPadding + EdgeInsets.only(top: labelTop, bottom: labelFloor),
+      avoid: (size) => [..._overlayRects(), if (widget.neighborBorders.isNotEmpty) ..._regionNames],
+      version: _overlaysPlaced,
+    );
     final overlays = MapOverlayHost(
       slotKeys: _slotKeys,
       topClearance: widget.topClearance,
@@ -2502,12 +2525,30 @@ class _CoverageMapState extends State<CoverageMap> {
                   pins: _observerPins(layerState),
                 ),
               ),
-            // over the repeaters, or a numbered group in the middle of a region hides its name
-            if (widget.neighborBorders.isNotEmpty) NeighborNamesLayer(
-                key: const Key('neighbor-names-layer'),
-                neighbors: widget.neighborBorders,
-                inset: widget.overlayPadding + EdgeInsets.only(bottom: labelFloor),
-                avoid: (size) => _overlayRects(),
+            // over the repeaters, and off them: the name stands beside a numbered group in the middle of its region
+            if (widget.neighborBorders.isNotEmpty) ListenableBuilder(
+                listenable: Listenable.merge([?rosterSource, ?networkSource]),
+                builder: (context, _) => NeighborNamesLayer(
+                  key: const Key('neighbor-names-layer'),
+                  neighbors: widget.neighborBorders,
+                  inset: widget.overlayPadding + EdgeInsets.only(top: labelTop, bottom: labelFloor),
+                  avoid: (size) => _overlayRects(),
+                  repeaters: (camera) {
+                    final marks = repeaterMarkRects(camera, [
+                      if (rosterSource != null) (rosterSource, kRosterLayerId),
+                      if (showNetwork) (networkSource, kNetworkLayerId),
+                    ]);
+                    for (final o in widget.observers) {
+                      if (!layerState.isOn(o.mobile ? 'phones' : 'observers') || !observerHasPosition(o)) continue;
+                      marks.singles.add(markRectAt(camera.latLngToScreenOffset(LatLng(o.lat!, o.lon!))));
+                    }
+                    for (final p in widget.namedLayerMarks) {
+                      marks.singles.add(Rect.fromCircle(center: camera.latLngToScreenOffset(p), radius: 12));
+                    }
+                    return marks;
+                  },
+                  onPlaced: (r) => _regionNames = r,
+                ),
               ),
             ],
               'redundancy': () => [
@@ -2603,12 +2644,14 @@ class _CoverageMapState extends State<CoverageMap> {
                     for (final o in widget.observers)
                       if (layerState.isOn(o.mobile ? 'phones' : 'observers') && observerHasPosition(o)) LatLng(o.lat!, o.lon!),
                   ],
-                  inset: widget.overlayPadding + EdgeInsets.only(bottom: labelFloor),
-                  avoid: (size) => _overlayRects(),
+                  inset: nameRoom.inset,
+                  avoid: nameRoom.avoid,
+                  avoidVersion: nameRoom.version,
                 ),
               ),
             // The host's own layers (the planner's coverage footprint), under the plan layer.
-            ...?widget.hitLayers?.call(_onHit),
+            ...?widget.hitLayers?.call(_onHit, nameRoom),
+            ?widget.namedLayer?.call(_onHit, nameRoom, darkMap: labelToneFor(style, t.brightness).dark),
             ...widget.extraLayers,
             // The open plan (registry z 80): on top of everything, so its nodes win every tap.
             if (layerState.isOn(kPlanLayerId))
@@ -2967,6 +3010,9 @@ class _CoverageMapState extends State<CoverageMap> {
     MapSlot.topTrailing: GlobalKey(debugLabel: 'slot-top-trailing'),
   };
 
+  /// Where the neighbors' region names stand (the repeaters' names keep off them).
+  List<Rect> _regionNames = const [];
+
   /// Where the overlays sit, in this map's own coordinates (the bottom stack, the recenter/compass buttons and the
   /// banner / top slots), a little inflated. Read at paint time, so one frame behind a layout change.
   List<Rect> _overlayRects() {
@@ -2984,11 +3030,35 @@ class _CoverageMapState extends State<CoverageMap> {
         final r = MatrixUtils.transformRect(o.getTransformTo(mapBox), Offset.zero & o.size);
         if (r.isFinite) out.add(r.inflate(4));
       }
+      // The host's own panels (Live's panel on a tablet, a legend, a node's card): a name half under one is not drawn.
+      for (final r in MapPanelScope.maybeRead(context)?.coveredIn(mapBox) ?? const <Rect>[]) {
+        if (r.overlaps(Offset.zero & mapBox.size)) out.add(r.inflate(4));
+      }
       return out;
     } catch (_) {
       return const []; // a route is being replaced: no overlays this frame
     }
   }
+
+  List<Rect> _overlaysPlaced = const [], _overlaysSeen = const [];
+
+  /// After every frame that is drawn anyway: when a panel or a slot has moved and stands still again, the names are placed
+  /// once more around it. The next frame is asked for only to see that it stands still.
+  void _watchOverlays() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted) return;
+    _watchOverlays();
+    final now = _overlayRects();
+    if (listEquals(now, _overlaysPlaced)) {
+      _overlaysSeen = now;
+      return;
+    }
+    if (listEquals(now, _overlaysSeen)) {
+      setState(() => _overlaysPlaced = now);
+    } else {
+      _overlaysSeen = now;
+      WidgetsBinding.instance.scheduleFrame();
+    }
+  });
 
   /// The name for a map label: no directory lookups for the hundreds of markers in view.
   String _plainName(RepeaterRef r) =>

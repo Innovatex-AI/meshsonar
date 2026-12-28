@@ -38,9 +38,9 @@ void main() {
       // Nov 9 2026: + 'heardcells', the Heard (no ping) layer (phone observer contract section 8.5), between predicted and measured.
       // Nov 12 2026 (M3-2): + 'redundancy', 'snrlinks' and 'estimated' (Map Definition capabilities layer.redundancy / layer.snrlinks / layer.estimated).
       expect(kMapLayers.map((l) => l.id).toSet(), {
-        'borders', 'predicted', 'heardcells', 'measured', 'redundancy', 'hexes', 'pings', 'snrlinks', 'links', 'heard', 'repeaters', 'network', 'estimated', 'observers', 'phones', 'labels', 'plan', 'friends',
+        'borders', 'predicted', 'heardcells', 'measured', 'redundancy', 'hexes', 'pings', 'snrlinks', 'links', 'heard', 'repeaters', 'network', 'estimated', 'observers', 'phones', 'labels', 'plan', 'friends', 'newquiet',
       });
-      expect(kMapLayers, hasLength(18));
+      expect(kMapLayers, hasLength(19));
       expect(layerSpec('heardcells')!.z, greaterThan(layerSpec('predicted')!.z));
       expect(layerSpec('heardcells')!.z, lessThan(layerSpec('measured')!.z), reason: 'a pinged cell shows its Measured colour');
       expect(layerSpec('rings'), isNull);
@@ -66,7 +66,7 @@ void main() {
       expect([for (final (g, _) in rows) g.name], ['Coverage', 'Network', 'Activity', 'Mine', 'Context']);
       final ids = {for (final (g, rs) in rows) g.id: [for (final r in rs) r.id]};
       expect(ids['coverage'], ['redundancy', 'measured', 'heardcells', 'predicted']);
-      expect(ids['network'], ['friends', 'phones', 'observers', 'estimated', 'repeaters', 'labels', 'network', 'links', 'snrlinks'],
+      expect(ids['network'], ['friends', 'newquiet', 'phones', 'observers', 'estimated', 'repeaters', 'labels', 'network', 'links', 'snrlinks'],
           reason: 'MeshTrack Friends (app-only) first: drawn above the other layers');
       expect(ids['mine'], ['hexes', 'pings'], reason: 'This drive and its pings');
       expect(ids['context'], ['borders']);
