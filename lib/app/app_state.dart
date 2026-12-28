@@ -3608,7 +3608,10 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   final Set<String> _seenPingIds = {};
   // With the drive each belongs to: a later drive must never receive them.
   final List<(String, DrivePing)> _unsaved = [];
-  int get unsavedCount => _unsaved.length;
+  bool _writeRefused = false;
+
+  /// Pings the phone refused to write and that wait for another try. One that is being written now does not count.
+  int get unsavedCount => _writeRefused ? _unsaved.length : 0;
   Future<void> _writeChain = Future.value();
   StreamSubscription<DrivePing>? _pingSub;
   StreamSubscription<EngineStatus>? _statusSub;
@@ -4006,10 +4009,18 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       try {
         await services.store.appendPing(id, ping);
       } catch (e) {
+        if (!_writeRefused) {
+          _writeRefused = true;
+          notifyListeners();
+        }
         return e;
       }
       _unsaved.remove((id, ping)); // not removeAt(0): the drive may have been deleted meanwhile
       if (_session?.id == id) unawaited(_ctx?.onPingSaved(ping)); // context only after the ping is saved
+    }
+    if (_writeRefused) {
+      _writeRefused = false;
+      notifyListeners();
     }
     return null;
   }

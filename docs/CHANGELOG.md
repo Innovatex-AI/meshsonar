@@ -9,6 +9,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - Map, Neighbors too: a region's name stands beside the numbered repeater groups, not on top of them.
 - Map, zoomed far out: the whole screen shows the map. A wide tablet had blank strips at the edges, and other parts of the world were blank.
 - Drive report: a height that no road could reach (a phone reported 0 ft inside a garage) is left out of the elevation chart and the climb.
+- Drive: "ping not saved yet" shows only when the phone could not write a ping, not while it is being written.
 
 ## [1.0.36+176] — 2026-12-27 — The user guide in Help
 
