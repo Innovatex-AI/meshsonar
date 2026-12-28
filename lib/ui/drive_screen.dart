@@ -44,6 +44,8 @@ import 'map/legend_sheet.dart' show showMapLegend;
 import 'map/layers/layers_sheet.dart' show kLayersPanelId, showGeneratedLayersSheet;
 import '../core/whats_here.dart';
 import 'map/sheets/whats_here_sheet.dart';
+import 'map/layers/new_quiet_layer.dart' show NewQuietLayer;
+import 'map/layers/new_quiet_model.dart' show NewQuietChoice, kNewQuietLayerId;
 import 'map/layers/friends_layer.dart' show friendsLayerWidgets, showMeetHereMenu;
 import 'map/map_health_overlay.dart';
 import '../platform/compass_sensors_plus.dart';
@@ -516,7 +518,7 @@ class _MapPane extends StatelessWidget {
           onBoundsChanged: model.onMapBounds,
           regionRepeaters: model.regionRepeaters,
           repeaterSource: model.repeaterSource,
-          layerState: model.layerState,
+          layerState: model.drawnLayerState,
           observers: model.observers,
           observersRegionName: s.viewingRegion?.name,
           estimates: model.estimatesToShow,
@@ -539,6 +541,20 @@ class _MapPane extends StatelessWidget {
           // While a drive runs the map shows about a third of the repeater names (heard and nearest first).
           driving: s.driving,
           fewerNames: s.driving && !model.allNamesWhileDriving,
+          namedLayer: model.newQuietShown
+              ? (onHit, {required darkMap, required inset, required avoid}) => NewQuietLayer(
+                  key: const Key('new-quiet-layer'),
+                  feed: model.newQuiet,
+                  choice: model.newQuietChoice,
+                  darkMap: darkMap,
+                  selectedKey: model.selected,
+                  fewer: s.driving && !model.allNamesWhileDriving,
+                  puck: model.position,
+                  inset: inset,
+                  avoid: avoid,
+                  onHit: onHit,
+                )
+              : null,
           // MeshTrack: friends' pins, trails, the meet-up point and my last sent position (additive, above the other layers).
           extraLayers: [if (model.friendsOn) ...friendsLayerWidgets(s.meshTrack!)],
           // Long-press on bare map: What's here (the website's right-click / long-press card): the nearest repeaters, and
@@ -589,6 +605,14 @@ class _StateChips extends StatelessWidget {
           text: s.regionDataOfflineLabel!,
         ),
       if (CoverageAsOfBadge.shows(model)) CoverageAsOfBadge(model: model),
+      // Its dots stand in for the usual repeaters, so the map says so and one tap brings them back.
+      if (model.newQuietShown)
+        MapClearChip(
+          key: const Key('map-new-quiet-on'),
+          text: '${switch (model.newQuietChoice) { NewQuietChoice(quiet: false) => 'New', NewQuietChoice(fresh: false) => 'Quiet', _ => 'New and quiet' }}, ${model.newQuietChoice.timeLabel.toLowerCase()}',
+          hint: 'Show every repeater again',
+          onClear: () => model.setLayer(kNewQuietLayerId, false),
+        ),
       if (model.activeFilterCount case final n when n > 0)
         MapClearChip(key: const Key('map-filters-on'), text: n == 1 ? '1 filter on' : '$n filters on', hint: 'Clear filters', onClear: model.clearFilters),
       if (s.phoneFixNote != null && !s.driving && model.pings.isEmpty) PhoneFixNoteChip(state: s),

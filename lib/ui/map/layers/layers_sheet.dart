@@ -29,6 +29,7 @@ import '../../design/tokens.dart' show Hit;
 import '../../drive/drive_map_model.dart';
 import 'app_repeater_feed.dart' show AppStateRepeaterFeed;
 import 'layers_model.dart';
+import 'new_quiet_controls.dart';
 import '../../theme.dart';
 import '../../../core/coverage_v2.dart' show CoverageMeta;
 import '../coverage_bands.dart';
@@ -66,6 +67,7 @@ Key layerSwitchKey(String id) => Key(switch (id) {
   final own = switch (spec.id) {
     'pings' => 'Each ping you sent.',
     kLabelsLayerId => 'Name beside each repeater, from street zoom.',
+    kNewQuietLayerId => 'Repeaters first heard, or gone quiet, in the last days.',
     kFriendsLayerId => 'Friends in your MeshTrack groups and the meet-up point.',
     _ => null,
   };
@@ -292,6 +294,12 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
             onChanged: (v) => drive.allNamesWhileDriving = v,
           ),
         ));
+      }
+    }
+    if (has(kNewQuietLayerId)) {
+      out.addAll(_layer(context, layerSpec(kNewQuietLayerId)!, st));
+      if (drive != null && drive.newQuietShown) {
+        out.add(NewQuietControls(feed: drive.newQuiet, choice: drive.newQuietChoice, onChoice: (c) => drive.newQuietChoice = c));
       }
     }
     const more = ['estimated', 'links', 'snrlinks'];

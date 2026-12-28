@@ -664,6 +664,14 @@ simulator's repeaters in Simulator mode), **ping dots**, and the current **posit
   old. With Region repeaters also on, roster repeaters are drawn once, by the roster layer.
 - **Region repeaters** (`repeaters`): the viewed region's roster from the repeater sync (offline copy included),
   clustered, coloured by status (active, quiet, new, stale; legend in the sheet).
+- **New and quiet repeaters** (`newquiet`, app-only key, off by default; the website's `?nq=`): the viewed region's repeaters first
+  heard in the time you pick (**24 Hours / 72 Hours / 7 Days**) in green and the ones that went quiet in it as red rings, with name and
+  ID (first 4 characters of the key); every other repeater of the region is a small grey dot. Quiet = 72 hours without an observer, a
+  path or a drive. Data: `GET /v1/board` of the region (`core/v1/region_board_api.dart`), read when the switch goes on, every 5 minutes
+  while it is on, and every 5 seconds while the server is still reading its dates. While it is on, the usual repeater dots, names, the
+  All MeshCore dots and the estimated ones make room (their own switches do not change), and a chip on the map ("New and quiet, 7 days")
+  puts them back. In the sheet: the time, New and Quiet with their counts (one always stays on), and the list; a row opens the
+  repeater's page. A server without `/v1/board` says so under the switch and the map keeps its repeaters. Files: `ui/map/layers/new_quiet_*.dart`.
 - **Observers** (`observers`): the viewed region's observers whose owner made the position public
   (`region-observers`, fetched when the layer is switched on and when the viewed region changes), triangles (online
   filled teal, offline outline).
