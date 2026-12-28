@@ -38,20 +38,32 @@ Google Play uses the same words: `docs/PLAY_STORE.md` section 3. Words already i
   It works with any MeshCore companion radio, over Bluetooth or Wi-Fi. On a drive, MeshSonar sends short pings on the #wardriving channel, records which repeaters answer and how strongly, and puts each result on your region's coverage map. Pings are saved on the phone first and upload when you have signal again.
 
   COVERAGE
-  • Live coverage map for your region, in hexagons about 160 ft across, shaded by signal
+  • Live coverage map for your region, in hexagons from about 160 ft across, colored by signal
   • Tap a hexagon or a repeater to see which repeaters and areas it reaches
   • Pinging that adapts to the map: quick zero-hop checks on roads already mapped, floods to #wardriving only where the map is blank
-  • Drive reports with signal, repeaters heard and range
+
+  DRIVE REPORTS
+  • Your route colored by signal, replies, noise or speed
+  • Signal, noise floor and speed charted along the drive
+  • A map for each repeater you heard
+  • Share it as a picture, a PDF or a spreadsheet
 
   COMPANION
   • Channels, direct messages and rooms, with delivery status and Try again
   • Contacts, adverts, trace path and nearby discovery
   • Repeater admin: log in, read status and change settings
-  • My repeaters: battery, last heard, traffic and neighbors for the repeaters you own, and an alert when one goes quiet
 
-  TOOLS
-  • Planner: check a link between two points, see a radio's likely coverage, and find sites for a new repeater
-  • Propagation outlook for where you are
+  YOUR REPEATERS
+  • Battery, last heard, traffic and neighbors, charted day by day
+  • An alert when one goes quiet
+  • New and quiet repeaters on the map: first heard, or gone silent, in the last 24 hours, 72 hours or 7 days
+  • Claim a repeater you run to rename it, hide it or take it off the map
+
+  NETWORK AND PLANNING
+  • Live packets, and the path each one took
+  • Find a node in any region, and see the links between neighboring regions
+  • Planner: check a link over real terrain, see a radio's likely coverage, and find sites for a new repeater
+  • Propagation Lab: how far radio should reach now and over the next two days
   • Noise floor, RX log, telemetry and regions
 
   ON THE ROAD
@@ -60,12 +72,15 @@ Google Play uses the same words: `docs/PLAY_STORE.md` section 3. Words already i
 
   PRIVACY
   • Nothing to sign up for: the app makes a random driver key the first time it opens
+  • If you want one, an account keeps your radios and settings the same on all your devices
   • On the air, a ping carries only "MS:" and a random tag
   • By default the start and end of every drive are left off public maps, and you can draw privacy zones
+  • The app shares the public packets your radio hears with the live map, never direct messages or private channels, and one switch turns it off
   • Each kind of shared data has its own switch in Settings > Sharing & privacy, and Settings > Account lets you delete your data and account
 
-  Drives and chat need a MeshCore companion radio. Without one you can still browse the coverage map, the planner and the propagation outlook.
+  Drives and chat need a MeshCore companion radio. Without one you can still browse the coverage map, the planner and Propagation Lab.
 
+  User guide with pictures: https://meshsonar.com/guide
   The app's source code is on GitHub (GPL).
 
 - **Keywords (max 100, comma separated, no spaces):** `lora,mesh,repeater,radio,off-grid,ham,signal,rf,companion,heltec,node,antenna,propagation,carplay` (97)
@@ -137,19 +152,12 @@ The app works fully on "While Using" (drives need the screen on or the app visib
 
 Demo account: none needed. Contact: Andy (KE4BFI), alamb@innovatexit.com, phone number in App Store Connect.
 
-## 8. Screenshots (required: 6.9-inch iPhone 1320x2868 or 6.5-inch 1284x2778, and 13-inch iPad 2064x2752; capture from a debug build, which has the Simulator, on the iPhone and iPad simulators, dark and light)
+## 8. Screenshots
 
-1. Drive tab mid-drive, map with ping dots and repeaters (Simulator, "SIMULATED" tag visible).
-2. Heard-box / repeater detail sheet.
-3. Drive report (SNR chart, repeaters heard).
-4. Network tab with a region's live map and nodes.
-5. Drives list with uploaded/not-uploaded states.
-6. Settings > Sharing & privacy (switches, policy link, delete my data and account).
-7. iPad: Drive tab in landscape.
-8. Plan tab: the Planner on the map with the sheet at Medium (Link result, or Coverage footprint, or Find sites pins).
-10. Settings > Observer (Share with MeshSonar, MQTT feeds, preset picker).
-
-Capture with `xcrun simctl io booted screenshot` in the matching simulator; no device frames needed.
+`store/ios/iphone-6.9/` (7, 1320x2868) and `store/ios/ipad-13/` (6, 2064x2752), upload order = file name. Made 2026-12-28 from the code of
+the 1.0.37 branch (fa9b1461 and e4d04333, the iPad live picture 3d9e4b80), dark look, made-up people and repeaters. How to make them again: `tool/store_shots/README.md`. They can change only with a new
+version, so a new set goes in with the build it shows. The pictures and the description are checked at every release:
+`docs/keep-current.md` in meshsonar-infra.
 
 ## 9. Pre-submission checklist
 
