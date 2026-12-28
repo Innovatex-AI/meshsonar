@@ -7,6 +7,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 - Map, Layers: "New and quiet repeaters" shows the repeaters of your region first heard in the last 24 hours, 72 hours or 7 days in green, and the ones that went quiet in that time as red rings, each with its name and ID. The switch lists them all by name; a row opens the repeater's page. A chip on the map turns it off again.
 - Map, Neighbors too: a region's name stands beside the numbered repeater groups, not on top of them.
+- Map: no name stands under the phone's clock or camera any more.
 - Map, zoomed far out: the whole screen shows the map. A wide tablet had blank strips at the edges, and other parts of the world were blank.
 - Drive report: a height that no road could reach (a phone reported 0 ft inside a garage) is left out of the elevation chart and the climb.
 - Drive: "ping not saved yet" shows only when the phone could not write a ping, not while it is being written.

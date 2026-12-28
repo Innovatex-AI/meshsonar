@@ -2251,6 +2251,8 @@ class _CoverageMapState extends State<CoverageMap> {
     // its side the panels take most of the map: there the labels keep half of it.
     // The host's own bar over the map's foot (bottomClearance, the Drive panel) counts the same way.
     final labelFloor = math.max(30.0, math.min(transient ? panelRoom : widget.bottomClearance, MediaQuery.sizeOf(context).height / 2));
+    // A map that runs under the status bar: no name stands under the clock or the camera.
+    final labelTop = MediaQuery.paddingOf(context).top;
     final overlays = MapOverlayHost(
       slotKeys: _slotKeys,
       topClearance: widget.topClearance,
@@ -2518,7 +2520,7 @@ class _CoverageMapState extends State<CoverageMap> {
                 builder: (context, _) => NeighborNamesLayer(
                   key: const Key('neighbor-names-layer'),
                   neighbors: widget.neighborBorders,
-                  inset: widget.overlayPadding + EdgeInsets.only(bottom: labelFloor),
+                  inset: widget.overlayPadding + EdgeInsets.only(top: labelTop, bottom: labelFloor),
                   avoid: (size) => _overlayRects(),
                   repeaters: (camera) {
                     final marks = repeaterMarkRects(camera, [
@@ -2631,7 +2633,7 @@ class _CoverageMapState extends State<CoverageMap> {
                     for (final o in widget.observers)
                       if (layerState.isOn(o.mobile ? 'phones' : 'observers') && observerHasPosition(o)) LatLng(o.lat!, o.lon!),
                   ],
-                  inset: widget.overlayPadding + EdgeInsets.only(bottom: labelFloor),
+                  inset: widget.overlayPadding + EdgeInsets.only(top: labelTop, bottom: labelFloor),
                   avoid: (size) => [..._overlayRects(), if (widget.neighborBorders.isNotEmpty) ..._regionNames],
                 ),
               ),
@@ -2640,7 +2642,7 @@ class _CoverageMapState extends State<CoverageMap> {
             ?widget.namedLayer?.call(
               _onHit,
               darkMap: labelToneFor(style, t.brightness).dark,
-              inset: widget.overlayPadding + EdgeInsets.only(bottom: labelFloor),
+              inset: widget.overlayPadding + EdgeInsets.only(top: labelTop, bottom: labelFloor),
               avoid: () => [..._overlayRects(), if (widget.neighborBorders.isNotEmpty) ..._regionNames],
             ),
             ...widget.extraLayers,

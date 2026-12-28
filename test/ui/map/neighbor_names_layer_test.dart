@@ -89,6 +89,29 @@ void main() {
     expect(find.text('Dayton, OH'), findsOneWidget);
   });
 
+  testWidgets('no name stands under the clock on a map that runs under the status bar', (t) async {
+    t.view.physicalSize = const Size(400, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    const square = [LatLng(39.5, -84.5), LatLng(39.5, -83.5), LatLng(40.5, -83.5), LatLng(40.5, -84.5)];
+    await t.pumpWidget(MaterialApp(
+      theme: meshSonarTheme(Brightness.light),
+      home: MediaQuery(
+        data: const MediaQueryData(size: Size(400, 800), padding: EdgeInsets.only(top: 60)),
+        child: Material(
+          child: CoverageMap(pings: const [], showTiles: false, fallbackCenter: const LatLng(40, -84), neighborBorders: const [(name: 'Dayton, OH', rings: [square])]),
+        ),
+      ),
+    ));
+    await t.pump();
+    final map = MapController.of(t.element(find.byType(NeighborNamesLayer)));
+    final mid = map.camera.center;
+    // the middle of the region goes to 20 points under the screen's top edge
+    map.move(map.camera.screenOffsetToLatLng(map.camera.latLngToScreenOffset(mid) + const Offset(0, 380)), map.camera.zoom);
+    await t.pump();
+    expect(t.getRect(find.text('Dayton, OH')).top, greaterThanOrEqualTo(60));
+  });
+
   testWidgets('a name keeps off a numbered group in the middle of its region, also on a turned map', (t) async {
     final now = DateTime.utc(2026, 12, 28);
     const square = [LatLng(39.5, -84.5), LatLng(39.5, -83.5), LatLng(40.5, -83.5), LatLng(40.5, -84.5)];

@@ -182,6 +182,7 @@ void main() {
       for (final (i, (d, r)) in names.indexed) {
         expect(labelBoundsFor(box, EdgeInsets.zero).inflate(1).expandToInclude(r), labelBoundsFor(box, EdgeInsets.zero).inflate(1), reason: '${d.row.label} is cut off');
         expect(r.bottom, lessThanOrEqualTo(box.height - foot), reason: '${d.row.label} is under the drive panel');
+        expect(r.top, greaterThanOrEqualTo(47), reason: '${d.row.label} is under the clock');
         expect(cards.any((c) => c.deflate(1).overlaps(r)), isFalse, reason: '${d.row.label} is under a card');
         for (final (_, other) in names.skip(i + 1)) {
           expect(r.deflate(0.5).overlaps(other), isFalse, reason: d.row.label);
