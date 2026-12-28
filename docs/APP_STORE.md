@@ -155,7 +155,7 @@ Demo account: none needed. Contact: Andy (KE4BFI), alamb@innovatexit.com, phone 
 ## 8. Screenshots
 
 `store/ios/iphone-6.9/` (7, 1320x2868) and `store/ios/ipad-13/` (6, 2064x2752), upload order = file name. Made 2026-12-28 from the code of
-the 1.0.37 branch (fa9b1461 and e4d04333), dark look, made-up people and repeaters. How to make them again: `tool/store_shots/README.md`. They can change only with a new
+the 1.0.37 branch (fa9b1461 and e4d04333, the iPad live picture 3d9e4b80), dark look, made-up people and repeaters. How to make them again: `tool/store_shots/README.md`. They can change only with a new
 version, so a new set goes in with the build it shows. The pictures and the description are checked at every release:
 `docs/keep-current.md` in meshsonar-infra.
 
