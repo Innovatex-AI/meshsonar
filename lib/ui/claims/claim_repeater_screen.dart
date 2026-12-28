@@ -308,7 +308,7 @@ class _ClaimRepeaterScreenState extends State<ClaimRepeaterScreen> {
   }
 
   List<RepeaterRef> _matches(AppState s) {
-    final all = s.repeaters;
+    final all = s.knownRepeaters;
     final q = _search.text.trim().toLowerCase();
     if (q.isEmpty) return const [];
     return all.where((r) => r.name.toLowerCase().contains(q) || r.key.startsWith(q)).take(8).toList();

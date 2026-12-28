@@ -133,7 +133,7 @@ class _DriveDetailMapState extends State<DriveDetailMap> {
           final List<List<LatLng>> runs = zones.isEmpty ? const [] : hiddenRuns(widget.pings, PrivacyZones(zones));
           final map = CoverageMap(
             pings: widget.pings,
-            repeaters: s.repeaters,
+            repeaters: s.regionRepeaters,
             repeaterLastHeard: _lastHeardOf(s),
             repeaterLabel: s.repeaterLabel,
             follow: false,

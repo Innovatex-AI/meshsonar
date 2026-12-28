@@ -65,7 +65,7 @@ class _ClaimRepeatersScreenState extends State<ClaimRepeatersScreen> {
   List<RepeaterRef> _matches(AppState s, RepeaterBatchController b) {
     final q = _search.text.trim().toLowerCase();
     if (q.isEmpty) return const [];
-    return s.repeaters
+    return s.knownRepeaters
         .where((r) => !r.isRoom && b.row(r.key) == null && !s.ownsRadio(r.key) && (r.name.toLowerCase().contains(q) || r.key.startsWith(q)))
         .take(8)
         .toList();

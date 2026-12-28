@@ -137,6 +137,98 @@ void main() {
       expect(r.lr.state, LaunchReconnectState.connected);
     });
 
+    test('a press after a disconnect on purpose connects again, and auto-connect has the radio back', () async {
+      for (final reason in ['button', 'carplay']) {
+        final r = Rig();
+        await r.store.holdAutoConnect();
+        await r.lr.run(reason: 'foreground');
+        expect(r.tried, isEmpty);
+        r.results.add(true);
+        await r.lr.run(reason: reason);
+        expect(r.tried, ['uuid-1'], reason: reason);
+        expect(r.store.autoConnectHeld, isFalse);
+      }
+    });
+
+    group('Connect in the car', () {
+      test('released on purpose: connects', () async {
+        final r = Rig();
+        r.lr.cancel();
+        await r.store.holdAutoConnect();
+        r.results.add(true);
+        expect(await r.lr.askedFor(), AskedConnect.connected);
+        expect(r.tried, ['uuid-1']);
+      });
+
+      test('no saved radio says so, without a try', () async {
+        final r = Rig();
+        await r.store.forget('uuid-1');
+        expect(await r.lr.askedFor(), AskedConnect.noRadio);
+        expect(r.tried, isEmpty);
+      });
+
+      test('answers after the first try that fails; the tries go on', () async {
+        final r = Rig()..results.addAll([false, true]);
+        expect(await r.lr.askedFor(), AskedConnect.noAnswer);
+        await pumpEventQueue();
+        expect(r.tried, hasLength(2));
+        expect(r.connected, isTrue);
+      });
+
+      test('a loop in a long wait tries at once', () {
+        fakeAsync((a) {
+          final tried = <String>[];
+          var connected = false;
+          final lr = LaunchReconnect(
+            store: SavedRadiosStore(initial: const [SavedRadio(id: 'uuid-1', name: 'Radio One')]),
+            connect: (d) async {
+              tried.add(d.id);
+              return connected = tried.length == 5;
+            },
+            isConnected: () => connected,
+            holdInBackground: false,
+          );
+          unawaited(lr.run());
+          a.elapse(const Duration(seconds: 22)); // tries at 1, 4, 10 and 20 s; the next one is due at 35 s
+          expect(tried, hasLength(4));
+          AskedConnect? got;
+          unawaited(lr.askedFor().then((v) => got = v));
+          a.elapse(const Duration(milliseconds: 100));
+          expect(tried, hasLength(5));
+          expect(got, AskedConnect.connected);
+        });
+      });
+
+      test('a try that stays open answers within 15 s and is not cut short', () {
+        fakeAsync((a) {
+          final open = Completer<bool>();
+          var connected = false, tries = 0;
+          final lr = LaunchReconnect(
+            store: SavedRadiosStore(initial: const [SavedRadio(id: 'uuid-1', name: 'Radio One')]),
+            connect: (d) {
+              tries++;
+              return open.future;
+            },
+            isConnected: () => connected,
+            holdInBackground: false,
+          );
+          unawaited(lr.run());
+          a.elapse(const Duration(seconds: 60));
+          AskedConnect? got;
+          unawaited(lr.askedFor().then((v) => got = v));
+          a.elapse(const Duration(seconds: 14));
+          expect(got, isNull);
+          a.elapse(const Duration(seconds: 2));
+          expect(got, AskedConnect.stillTrying);
+          expect(tries, 1);
+          connected = true;
+          open.complete(true);
+          a.flushMicrotasks();
+          expect(lr.state, LaunchReconnectState.connected);
+        });
+      });
+    });
+
     test('switching to Off clears "Could not reach" and stops a running loop', () async {
       final r = Rig();
       await r.lr.run();

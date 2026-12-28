@@ -274,7 +274,13 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
   /// The car's position for Dart: the map's centre when given, else the phone's last fix (Dart falls back to the last ping).
   private func whereArgs(_ center: CLLocationCoordinate2D? = nil) -> [String: Any] {
     guard let c = center ?? location.location?.coordinate else { return [:] }
-    return ["lat": c.latitude, "lon": c.longitude]
+    var args: [String: Any] = ["lat": c.latitude, "lon": c.longitude]
+    // Where the car itself is, so the app's region follows it while the phone stays in a pocket.
+    if let fix = location.location {
+      args["here"] = ["lat": fix.coordinate.latitude, "lon": fix.coordinate.longitude,
+                      "atMs": Int64(fix.timestamp.timeIntervalSince1970 * 1000)] as [String: Any]
+    }
+    return args
   }
 
   private static func layerTitle(_ layer: String) -> String {
@@ -340,6 +346,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
           ? "Turn it on in the iPhone's Settings app."
           : "Places to drive appear once the iPhone knows where you are."]
         self.retry("gaps") { [weak self] in self?.reloadGaps() }
+      case "elsewhere":
+        list.emptyViewTitleVariants = ["The app shows another region"]
+        list.emptyViewSubtitleVariants = ["Choose the region you are in on the iPhone to see places near you."]
       case "failed":
         list.emptyViewTitleVariants = ["Coverage did not load"]
         list.emptyViewSubtitleVariants = ["It loads again when the phone has a connection."]

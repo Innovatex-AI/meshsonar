@@ -3,6 +3,15 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.39+179] — 2026-12-28 — CarPlay: your own area and Connect
+
+- CarPlay, Map: "Repeaters near you" shows the repeaters within 150 km (93 miles) of the car, in every region. It used the list of the server's own region before, so away from there the nearest one could be hundreds of miles off. "My repeaters" finds yours in every region too, and Siri names the repeaters that heard a ping.
+- CarPlay, Radio: Connect works after you disconnected the radio in the app, and tries at once in place of waiting for the next automatic try. When it does not connect, the car says why: Bluetooth is off, the pairing failed, no answer, or still looking.
+- CarPlay, Drive here: the region follows the car while the phone stays in a pocket. When you chose another region in the app, the list says so; it said "Nothing left to drive nearby" before.
+- The Reconnect button works after a disconnect on purpose too.
+- A drive's own map shows the repeaters of the region you are in. Outside the server's own region it had none.
+- Claim a repeater: the search finds repeaters in every region the phone has a list for, not only those of the server's own region.
+
 ## [1.0.38+178] — 2026-12-28 — Ready for Google Play
 
 - Android: MeshSonar no longer shows in Android Auto. Google Play refused the app because of it. Message notifications on the phone stay as they were, with Reply and Mark as read.

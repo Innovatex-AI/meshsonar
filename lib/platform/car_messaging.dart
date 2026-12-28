@@ -27,7 +27,9 @@
 //                                   last ping. layer: repeaters (default), mine, spots (coverage gaps as pins). {dark?} = the
 //                                   car's appearance: each repeater row carries `icon` (PNG at `iconScale`), the person's
 //                                   Map look (lib/platform/car_pin_image.dart)
-//   gaps {lat?, lon?, dark?}     -> {state: ok|loading|failed|nofix, rows: [carGapRows]}: the car's Drive here tab; each row
+//   map, gaps and conditions also carry here {lat, lon, atMs}: the car's own position ([position]), also when lat/lon is
+//                                   the middle of a map the person moved.
+//   gaps {lat?, lon?, dark?}     -> {state: ok|loading|failed|nofix|elsewhere, rows: [carGapRows]}: the car's Drive here tab; each row
 //                                   carries `ring` (ARGB, carGapRingArgb: the definition's colours for the car's appearance)
 //   conditions {lat?, lon?}      -> carConditions map, or {state: loading|failed|nofix}: the car's Conditions tab
 //   speak {what, lat?, lon?}     -> {ok, text, lat?, lon?, label?}: what Siri says (lib/platform/car_speech.dart).
@@ -63,6 +65,9 @@ class CarMessaging {
 
   /// The CarPlay Drive here tab: coverage gaps near [lat]/[lon]; set by the shell.
   static Future<Map<String, Object?>> Function(double? lat, double? lon)? gaps;
+
+  /// Where the car is and when that was measured, sent along with map, gaps and conditions; set by the shell.
+  static void Function(double lat, double lon, DateTime at)? position;
 
   /// The CarPlay Conditions tab: the radio outlook near [lat]/[lon]; set by the shell.
   static Future<Map<String, Object?>> Function(double? lat, double? lon)? conditions;
@@ -134,6 +139,11 @@ class CarMessaging {
 
   Future<Object?> handle(String method, Object? arguments) async {
     final args = arguments is Map ? arguments : const {};
+    final here = args['here'];
+    if (here is Map && here['lat'] is num && here['lon'] is num && here['atMs'] is num) {
+      position?.call((here['lat'] as num).toDouble(), (here['lon'] as num).toDouble(),
+          DateTime.fromMillisecondsSinceEpoch((here['atMs'] as num).toInt(), isUtc: true));
+    }
     switch (method) {
       case 'conversations':
         final limit = args['limit'] is int ? args['limit'] as int : maxConversations;

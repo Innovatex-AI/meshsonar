@@ -1271,6 +1271,24 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     return _neighboursSet;
   }
 
+  /// A position from the car's screen, which has its own when the app itself gets none behind a locked phone: the region
+  /// follows it like any other fix.
+  void noteCarPosition(double lat, double lon, DateTime at) {
+    if (driving) return; // the drive's own fixes decide
+    final last = _phoneFix;
+    final utc = at.toUtc();
+    if (last != null && !utc.isAfter(last.fix.at.toUtc())) return;
+    if (services.clock().toUtc().difference(utc) > const Duration(minutes: 2)) return;
+    _updateRegion(GeoFix(lat: lat, lon: lon, at: utc));
+  }
+
+  /// False when a region was picked by hand that does not hold the place the phone is in, so the coverage on hand says
+  /// nothing about it.
+  bool get viewHoldsPhone {
+    final here = _currentRegion, viewed = viewingRegion?.code;
+    return !viewingIsManual || here == null || viewed == here.code || _regionAlsoIn.any((r) => r.code == viewed);
+  }
+
   /// Picks [code] to view, or null to follow the phone's GPS region again.
   Future<void> setViewingRegion(String? code) {
     // A location tap earlier in this run must not hold the map where the phone is.
@@ -1281,8 +1299,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   /// Back to the region the phone is in, when a region was picked that does not hold it: the location button and the start of
   /// a drive. The map would show this place without its repeaters. False when nothing had to change.
   bool showPhoneRegion() {
-    final here = _currentRegion, viewed = viewingRegion?.code;
-    if (!viewingIsManual || here == null || viewed == here.code || _regionAlsoIn.any((r) => r.code == viewed)) return false;
+    if (viewHoldsPhone) return false;
     unawaited(updateSettings(_settings.copyWith(clearRegionManual: true)));
     return true;
   }
@@ -3461,6 +3478,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   /// (MeshSonar's key-gated list), then the network list near the phone, then the map.meshcore.io directory download.
   /// Prefixes the roster marks as shared never resolve to one name (RepeaterLookup.ambiguousPrefixes).
   void _rebuildLookup() {
+    _known = _ofRegion = null;
     _lookup = RepeaterLookup([
       (RepeaterSource.cmat, _rosterRefs),
       (RepeaterSource.cmat, _repeaters),
@@ -5123,6 +5141,52 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   List<RepeaterRef> get repeaters => _repeaters;
   DateTime? _repeatersAt;
   DateTime? get repeatersUpdatedAt => _repeatersAt;
+
+  List<RepeaterRef>? _known, _ofRegion;
+
+  /// The lists of the region the phone is in and the viewed one, with the server's own list: what a drive's map draws.
+  List<RepeaterRef> get regionRepeaters {
+    final was = _ofRegion;
+    if (was != null) return was;
+    final have = {for (final r in _rosterRefs) r.key.toLowerCase()};
+    return _ofRegion = List.unmodifiable([..._rosterRefs, for (final r in _repeaters) if (have.add(r.key.toLowerCase())) r]);
+  }
+
+  /// Every repeater the app can name, one per key: the lists of the region the phone is in and the viewed one, the
+  /// server's own list ([repeaters]: the region of the configured server, which on meshsonar.com is Columbus wherever the
+  /// phone is), the network list around the phone, and the public node map. For search and names; the map draws its own.
+  List<RepeaterRef> get knownRepeaters {
+    final was = _known;
+    if (was != null) return was;
+    final byKey = <String, RepeaterRef>{};
+    for (final list in [_rosterRefs, _repeaters, _networkNearby, _extraRepeaters]) {
+      for (final r in list) {
+        byKey.putIfAbsent(r.key.toLowerCase(), () => r);
+      }
+    }
+    return _known = List.unmodifiable(byKey.values);
+  }
+
+  /// The repeaters within [radiusM] of a place, whatever region the app shows: [knownRepeaters] plus the whole network's
+  /// list, there without the ones quiet for more than two weeks. Those with a key in [always] come along however far away.
+  List<RepeaterRef> repeatersAround(double lat, double lon, {double radiusM = 150000, Set<String> always = const {}}) {
+    final byKey = <String, RepeaterRef>{};
+    for (final r in knownRepeaters) {
+      if (always.contains(r.key.toLowerCase()) || haversineM(lat, lon, r.lat, r.lon) <= radiusM) byKey[r.key.toLowerCase()] = r;
+    }
+    final net = services.repeaterSync?.network?.data;
+    if (net != null) {
+      for (final r in net.nearby(lat, lon, radiusKm: radiusM / 1000, maxAdvertAge: const Duration(days: 14), now: services.clock().toUtc())) {
+        byKey.putIfAbsent(r.key, () => r);
+      }
+      if (always.isNotEmpty) {
+        for (final r in net.rows) {
+          if (always.contains(r.key)) byKey.putIfAbsent(r.key, r.toRef);
+        }
+      }
+    }
+    return byKey.values.toList();
+  }
 
   void _setRepeaters(List<RepeaterRef> list) {
     _repeaters = list;

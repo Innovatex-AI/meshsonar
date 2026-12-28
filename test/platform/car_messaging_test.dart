@@ -151,6 +151,17 @@ void main() {
     expect((await r.call('repeaters')).single['word'], 'OK');
   });
 
+  test("the car's own position goes to the app, also when the map is somewhere else", () async {
+    final r = _Rig();
+    await r.start();
+    final got = <(double, double, int)>[];
+    CarMessaging.position = (lat, lon, at) => got.add((lat, lon, at.millisecondsSinceEpoch));
+    addTearDown(() => CarMessaging.position = null);
+    await r.car.handle('map', {'lat': 41.0, 'lon': -88.0, 'here': {'lat': 43.0, 'lon': -89.4, 'atMs': 5000}});
+    await r.car.handle('gaps', {'lat': 41.0, 'lon': -88.0});
+    expect(got, [(43.0, -89.4, 5000)]);
+  });
+
   test('find matches what was said to Siri: exact, then starts-with, contains and all words', () {
     final all = [_conv('c:1', '#Columbus Mesh'), _conv('c:2', 'Columbus'), _conv('c:3', 'Ohio Columbus Repeaters'), _conv('d:1', 'Bob')];
     expect(findConversations(all, 'columbus').map((c) => c.key), ['c:2'], reason: 'an exact name wins');

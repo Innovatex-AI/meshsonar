@@ -137,7 +137,7 @@ class ChatWiring {
     ChatTabHost.openConversation = (context, convKey) => ConversationScreen.open(context,
         controller: ctl, convKey: convKey, title: service.conversation(convKey)?.title);
 
-    service.knownRepeater = (prefix) => app.repeaters.any((r) => r.key.startsWith(prefix));
+    service.knownRepeater = (prefix) => app.knownRepeaters.any((r) => r.key.startsWith(prefix));
     controller.value = ctl;
     _provider = ChatTabProviderImpl(ctl);
     ChatTabHost.provider.value = _provider;

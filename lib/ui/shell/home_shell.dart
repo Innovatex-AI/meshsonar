@@ -107,6 +107,7 @@ class _HomeShellState extends State<HomeShell> {
     CarMessaging.repeaters = _carRepeaters;
     CarMessaging.map = _carMap;
     CarMessaging.gaps = _carGaps;
+    CarMessaging.position = _carPosition;
     CarMessaging.conditions = _carConditions;
     CarMessaging.speak = _carSpeak;
     CarMessaging.shellReady();
@@ -314,12 +315,12 @@ class _HomeShellState extends State<HomeShell> {
         return (ok: true, message: 'Drive stopped and saved.');
       case 'connect':
         if (s.connected) return (ok: true, message: 'Your radio is connected.');
+        if (s.reconnecting) return (ok: false, message: 'Your radio dropped. MeshSonar is reconnecting.');
         final r = AlertsHost.runtime.value?.reconnect;
         if (r == null) return (ok: false, message: 'Connect your radio on the iPhone once first.');
-        await r.run(reason: 'carplay');
-        return s.connected
-            ? (ok: true, message: 'Connected to ${s.selfInfo?.name ?? 'your radio'}.')
-            : (ok: false, message: 'Your radio did not answer. Check it is on and nearby.');
+        final got = await r.askedFor();
+        if (s.connected) return (ok: true, message: 'Connected to ${s.selfInfo?.name ?? 'your radio'}.');
+        return (ok: false, message: carConnectWords(got, radio: r.radioName, problem: s.connectError == null ? null : s.connectProblem, why: s.connectError));
       case 'ping':
         if (!s.driving) return (ok: false, message: 'Start a drive first.');
         final p = await s.pingNow();
@@ -368,6 +369,8 @@ class _HomeShellState extends State<HomeShell> {
     return pings.isEmpty ? null : (lat: pings.last.lat, lon: pings.last.lon);
   }
 
+  void _carPosition(double lat, double lon, DateTime at) => _state?.noteCarPosition(lat, lon, at);
+
   late final H3? _carH3 = loadHexEngine();
 
   /// Coverage gaps for the car (Drive here tab and the map's Spots layer), nearest first.
@@ -376,6 +379,7 @@ class _HomeShellState extends State<HomeShell> {
     final at = _carWhere(lat, lon);
     if (!mounted || s == null) return (state: 'loading', rows: const <Map<String, Object?>>[]);
     if (at == null) return (state: 'nofix', rows: const <Map<String, Object?>>[]);
+    if (!s.viewHoldsPhone) return (state: 'elsewhere', rows: const <Map<String, Object?>>[]);
     final cov = s.networkCoverage;
     if (cov == null) {
       unawaited(s.refreshNetworkCoverage());
@@ -431,7 +435,7 @@ class _HomeShellState extends State<HomeShell> {
   Future<Map<String, Object?>> _carSpeak(String what, double? lat, double? lon) async {
     final s = _state;
     if (s == null || !mounted) return const {'ok': false, 'text': 'MeshSonar is still starting. Try again in a moment.'};
-    Map<String, String> names() => {for (final r in s.repeaters) r.key.toLowerCase(): r.name};
+    Map<String, String> names() => {for (final r in s.knownRepeaters) r.key.toLowerCase(): r.name};
     switch (what) {
       case 'repeaters':
         final rows = await _carRepeaters();
@@ -506,7 +510,9 @@ class _HomeShellState extends State<HomeShell> {
       }
     }
     final pins = nearestCarRepeaters(
-      all: s.repeaters,
+      // Around the car, not the list of one region: before build 179 the car got the server's own list (Columbus), so far from
+      // there "Repeaters near you" named repeaters hundreds of miles away.
+      all: s.repeatersAround(lat, lon, always: layer == 'mine' ? mine : const {}),
       lat: lat,
       lon: lon,
       mine: mine,
@@ -605,6 +611,7 @@ class _HomeShellState extends State<HomeShell> {
     if (CarMessaging.repeaters == _carRepeaters) CarMessaging.repeaters = null;
     if (CarMessaging.map == _carMap) CarMessaging.map = null;
     if (CarMessaging.gaps == _carGaps) CarMessaging.gaps = null;
+    if (CarMessaging.position == _carPosition) CarMessaging.position = null;
     if (CarMessaging.conditions == _carConditions) CarMessaging.conditions = null;
     if (CarMessaging.speak == _carSpeak) CarMessaging.speak = null;
     _state?.removeListener(_onState);

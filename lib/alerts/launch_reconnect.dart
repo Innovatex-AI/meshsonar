@@ -31,6 +31,9 @@ import 'saved_radios_store.dart';
 
 enum LaunchReconnectState { idle, waiting, connecting, connected, gaveUp }
 
+/// How the car's Connect ended ([LaunchReconnect.askedFor]).
+enum AskedConnect { connected, noAnswer, stillTrying, noRadio }
+
 class LaunchReconnect extends ChangeNotifier {
   final SavedRadiosStore store;
   final Future<bool> Function(RadioDevice device) connect;
@@ -126,6 +129,55 @@ class LaunchReconnect extends ChangeNotifier {
   /// that connects at launch, 'foreground' needs Always; anything else (the Reconnect button) is the person asking.
   Future<void> run({String reason = 'launch'}) => _running ??= _run(reason).whenComplete(() => _running = null);
 
+  static bool _isAsked(String reason) => reason == 'button' || reason == 'carplay';
+
+  /// Ends the wait before the next try.
+  Completer<void>? _hurry;
+
+  /// The car's Connect: one try now, and an answer within [answerIn], since the car waits 20 s for it. The tries go on after
+  /// that. A try already open is waited for, never cut short: on an iPhone it may be the one that wakes the app.
+  Future<AskedConnect> askedFor({Duration answerIn = const Duration(seconds: 15)}) async {
+    if (isConnected()) return AskedConnect.connected;
+    if (!store.loaded) await store.load();
+    final target = store.askedTarget;
+    if (target == null) return AskedConnect.noRadio;
+    _radio = target;
+    final out = Completer<AskedConnect>();
+    void done(AskedConnect r) {
+      if (!out.isCompleted) out.complete(r);
+    }
+
+    final before = _failed;
+    void look() {
+      if (isConnected()) {
+        done(AskedConnect.connected);
+      } else if (_failed > before) {
+        done(AskedConnect.noAnswer);
+      }
+    }
+
+    addListener(look);
+    final limit = Timer(answerIn, () => done(isConnected() ? AskedConnect.connected : AskedConnect.stillTrying));
+    final hurry = _hurry;
+    if (_running != null && hurry != null && !hurry.isCompleted) hurry.complete();
+    if (_running == null && !_watchBusy && blocked()) {
+      log?.add('reconnect', 'asked for: another connect is open');
+    } else if (!_watchBusy) {
+      unawaited(run(reason: 'carplay').whenComplete(look));
+    }
+    final r = await out.future;
+    limit.cancel();
+    removeListener(look);
+    return r;
+  }
+
+  /// Tries that ended without the radio, since the app started.
+  int _failed = 0;
+  void _tryFailed() {
+    _failed++;
+    notifyListeners();
+  }
+
   Future<void> _run(String reason) async {
     _cancel = false;
     final m = mode();
@@ -138,6 +190,11 @@ class LaunchReconnect extends ChangeNotifier {
       return;
     }
     if (!store.loaded) await store.load();
+    if (_isAsked(reason) && store.askedTarget != null) {
+      // Before build 179 a press after a disconnect on purpose did nothing at all, and the car said the radio did not answer.
+      _released = false;
+      await store.releaseHold();
+    }
     final radio = store.autoConnectTarget;
     if (radio == null) {
       log?.add('reconnect', store.autoConnectHeld ? 'skip ($reason): released on purpose' : 'skip ($reason): no saved radio');
@@ -157,7 +214,7 @@ class LaunchReconnect extends ChangeNotifier {
     while (_attempt < maxAttempts && !_cancel) {
       _attempt++;
       _set(LaunchReconnectState.waiting);
-      await wait(delay(_attempt));
+      await Future.any([wait(delay(_attempt)), (_hurry = Completer<void>()).future]);
       if (_cancel) break;
       if (isConnected()) {
         _set(LaunchReconnectState.connected);
@@ -179,6 +236,7 @@ class LaunchReconnect extends ChangeNotifier {
         log?.add('reconnect', 'connected after $_attempt ${_attempt == 1 ? 'try' : 'tries'}');
         return;
       }
+      _tryFailed();
     }
     if (_cancel || blocked()) {
       _set(LaunchReconnectState.idle);
@@ -230,7 +288,7 @@ class LaunchReconnect extends ChangeNotifier {
     } finally {
       _watchBusy = false;
     }
-    if (!ok) return;
+    if (!ok) return _tryFailed();
     _stopWatch();
     _radio = radio;
     _set(LaunchReconnectState.connected);
@@ -245,6 +303,8 @@ class LaunchReconnect extends ChangeNotifier {
     if (_state == LaunchReconnectState.gaveUp) {
       log?.add('reconnect', 'cleared: a radio is connected');
       _set(LaunchReconnectState.idle);
+    } else {
+      notifyListeners(); // the car may be waiting for it ([askedFor])
     }
   }
 
