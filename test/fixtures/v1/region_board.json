@@ -1,0 +1,200 @@
+{
+ "data": {
+  "datesReady": true,
+  "quietAfterH": 72,
+  "rows": [
+   {
+    "key": "1111111111111111111111111111111111111111111111111111111111111111",
+    "name": "Rep 1",
+    "role": "repeater",
+    "position": {
+     "lat": 39.97,
+     "lon": -82.98
+    },
+    "firstHeardAt": "2026-12-27T06:09:37.415Z",
+    "firstHeardSure": true,
+    "lastHeardAt": "2026-12-27T18:09:37.415Z",
+    "lastHeardHow": "path",
+    "lastDriveAt": null,
+    "days": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "wentQuietAt": null
+   },
+   {
+    "key": "1212121212121212121212121212121212121212121212121212121212121212",
+    "name": "Rep 2",
+    "role": "repeater",
+    "position": {
+     "lat": 39.99,
+     "lon": -82.96
+    },
+    "firstHeardAt": "2026-12-26T06:09:37.415Z",
+    "firstHeardSure": true,
+    "lastHeardAt": "2026-12-27T06:09:37.415Z",
+    "lastHeardHow": "path",
+    "lastDriveAt": null,
+    "days": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "wentQuietAt": null
+   },
+   {
+    "key": "1313131313131313131313131313131313131313131313131313131313131313",
+    "name": "Rep 3",
+    "role": "repeater",
+    "position": {
+     "lat": 40.01,
+     "lon": -82.94
+    },
+    "firstHeardAt": "2026-12-25T06:09:37.415Z",
+    "firstHeardSure": true,
+    "lastHeardAt": "2026-12-26T18:09:37.415Z",
+    "lastHeardHow": "path",
+    "lastDriveAt": null,
+    "days": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "wentQuietAt": null
+   },
+   {
+    "key": "1414141414141414141414141414141414141414141414141414141414141414",
+    "name": "Rep 4",
+    "role": "repeater",
+    "position": {
+     "lat": 40.03,
+     "lon": -82.92
+    },
+    "firstHeardAt": "2026-12-24T06:09:37.415Z",
+    "firstHeardSure": true,
+    "lastHeardAt": "2026-12-26T06:09:37.415Z",
+    "lastHeardHow": "path",
+    "lastDriveAt": null,
+    "days": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "wentQuietAt": null
+   },
+   {
+    "key": "1515151515151515151515151515151515151515151515151515151515151515",
+    "name": "Rep 5",
+    "role": "repeater",
+    "position": {
+     "lat": 40.05,
+     "lon": -82.9
+    },
+    "firstHeardAt": "2026-12-23T06:09:37.415Z",
+    "firstHeardSure": true,
+    "lastHeardAt": "2026-12-25T18:09:37.415Z",
+    "lastHeardHow": "path",
+    "lastDriveAt": null,
+    "days": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "wentQuietAt": null
+   },
+   {
+    "key": "1616161616161616161616161616161616161616161616161616161616161616",
+    "name": "Rep 6",
+    "role": "repeater",
+    "position": {
+     "lat": 40.07,
+     "lon": -82.88
+    },
+    "firstHeardAt": "2026-12-22T06:09:37.415Z",
+    "firstHeardSure": true,
+    "lastHeardAt": "2026-12-25T06:09:37.415Z",
+    "lastHeardHow": "path",
+    "lastDriveAt": null,
+    "days": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "wentQuietAt": "2026-12-28T06:09:37.415Z"
+   },
+   {
+    "key": "1717171717171717171717171717171717171717171717171717171717171717",
+    "name": "Rep 7",
+    "role": "repeater",
+    "position": {
+     "lat": 40.09,
+     "lon": -82.86
+    },
+    "firstHeardAt": "2026-12-21T06:09:37.415Z",
+    "firstHeardSure": true,
+    "lastHeardAt": "2026-12-24T18:09:37.415Z",
+    "lastHeardHow": "path",
+    "lastDriveAt": null,
+    "days": null,
+    "wentQuietAt": "2026-12-27T18:09:37.415Z"
+   },
+   {
+    "key": "1818181818181818181818181818181818181818181818181818181818181818",
+    "name": "Rep 8",
+    "role": "repeater",
+    "position": {
+     "lat": 40.11,
+     "lon": -82.84
+    },
+    "firstHeardAt": "2026-12-20T06:09:37.415Z",
+    "firstHeardSure": true,
+    "lastHeardAt": "2026-12-24T06:09:37.415Z",
+    "lastHeardHow": "path",
+    "lastDriveAt": null,
+    "days": null,
+    "wentQuietAt": "2026-12-27T06:09:37.415Z"
+   }
+  ]
+ },
+ "meta": {
+  "apiVersion": "1.0",
+  "region": {
+   "slug": "cmh",
+   "name": "Columbus, OH",
+   "kind": "region"
+  },
+  "generatedAt": "2026-12-28T06:16:42.177Z",
+  "dataAt": "2026-12-28T06:11:21.362Z",
+  "status": {
+   "state": "partial",
+   "reason": "No MeshSonar observers in this region yet: only what outside maps and analyzers report is shown."
+  },
+  "sources": {},
+  "snapshotAt": "2026-12-28T06:11:21.374Z"
+ }
+}

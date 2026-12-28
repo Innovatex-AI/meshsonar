@@ -816,6 +816,9 @@ class LabelPainter extends CustomPainter {
   @visibleForTesting
   static String? fontFamily;
 
+  /// The family a name is drawn in.
+  static String? get nameFamily => fontFamily ?? lookFamily;
+
   /// The person's name look (Map look), set by the label layer before it measures: font family (null = system), weight, caps
   /// spacing, and the hash prefix colour, font and scale.
   static String? lookFamily;

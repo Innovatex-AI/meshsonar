@@ -51,6 +51,7 @@ import '../map/layers/map_layer.dart';
 import '../map/layers/observer_layer.dart' show positionedObservers;
 import '../map/layers/registry.dart';
 import '../map/layers/region_borders_layer.dart' show NeighborBorder, regionBorderRings;
+import '../map/layers/new_quiet_model.dart' show NewQuietChoice, NewQuietFeed;
 import '../map/layers/repeater_map_source.dart';
 import '../map/layers/repeater_sprites.dart' show RepeaterFreshness, freshnessOfActivity;
 import '../map/cell_raster_layer.dart' show CellRasterLayer;
@@ -346,6 +347,7 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
     if (turnedOn(kRosterLayerId) || turnedOn(kNetworkLayerId)) repeaterSource.refreshAges();
     if (turnedOn(kRosterLayerId) && _regionRepeaters.isEmpty && repeaterFeed.region.rows.isEmpty) unawaited(loadRegionRepeaters());
     if (turnedOn('observers') || turnedOn('phones')) unawaited(loadObservers());
+    _followBoard();
     if (turnedOn('estimated') || turnedOn('snrlinks') || turnedOn('redundancy')) loadM3Data();
   }
 
@@ -501,6 +503,39 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
       _observersState = _observers.isEmpty ? MapFeedState.failed : MapFeedState.stale;
     }
     notifyListeners();
+  }
+
+  // ---------- New and quiet repeaters (GET /v1/board) ----------
+  /// The viewed region's board, read only while the layer is on.
+  late final NewQuietFeed newQuiet = NewQuietFeed(clock: () => state.services.clock())..addListener(notifyListeners);
+  NewQuietChoice get newQuietChoice => NewQuietChoice.parse(_layerState.modeOf(kNewQuietLayerId));
+  set newQuietChoice(NewQuietChoice c) => layerState = _layerState.withMode(kNewQuietLayerId, c.mode);
+
+  /// The layer draws: switched on and its repeaters are here. Until then the map keeps its own repeaters.
+  bool get newQuietShown => _layerState.isOn(kNewQuietLayerId) && newQuiet.board != null;
+
+  /// What the map draws: while New and quiet shows, its dots and names stand in for the repeater lists. The repeaters heard this
+  /// drive stay.
+  MapLayerState get drawnLayerState {
+    if (!newQuietShown) return _layerState;
+    var s = _layerState;
+    for (final id in const [kRosterLayerId, kNetworkLayerId, kLabelsLayerId, 'estimated']) {
+      s = s.toggle(id, false);
+    }
+    return s;
+  }
+
+  void _followBoard() {
+    final v = _layerState.isOn(kNewQuietLayerId) ? state.viewingRegion : null;
+    newQuiet.follow(v == null ? null : RosterRegion(slug: v.slug, name: v.name, baseUrl: v.url));
+  }
+
+  LayerStatus _newQuietStatus() {
+    if (!_layerState.isOn(kNewQuietLayerId)) return const LayerStatus(LayerAvailability.ready);
+    if (state.viewingRegion == null) return const LayerStatus(LayerAvailability.empty, detail: 'Pick a region to see its repeaters');
+    final c = newQuietChoice;
+    final n = (c.fresh ? newQuiet.fresh(c.days).length : 0) + (c.quiet ? newQuiet.quiet(c.days).length : 0);
+    return _m3Feed(newQuiet.state, n, what: (n) => '${formatInt(n)} ${n == 1 ? 'repeater' : 'repeaters'}', none: 'None in the last ${c.timeLabel.toLowerCase()}');
   }
 
   // ---------- M3 layers: Estimated positions, Redundancy, Links by SNR (plan unified-map-system §8b M3-2) ----------
@@ -717,7 +752,7 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
 
   /// The switch state and the line under it for registry layer [id].
   @override
-  LayerStatus statusOf(String id) => (id == 'estimated' || id == 'snrlinks' || id == 'redundancy') ? _m3Status(id) : layerStatus(
+  LayerStatus statusOf(String id) => id == kNewQuietLayerId ? _newQuietStatus() : (id == 'estimated' || id == 'snrlinks' || id == 'redundancy') ? _m3Status(id) : layerStatus(
     id,
     MapLayerInputs(
       coverageState: _coverageState,
@@ -750,6 +785,8 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
         await state.refreshNetworkCoverage();
       case 'observers':
         await loadObservers(force: true);
+      case kNewQuietLayerId:
+        await newQuiet.load();
       case 'estimated':
         await loadEstimates(force: true);
       case 'snrlinks':
@@ -969,6 +1006,7 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
       if (_layerState.isOn('observers') || _layerState.isOn('phones')) unawaited(loadObservers());
       loadM3Data();
     }
+    _followBoard();
 
     // The connection is back: the layers that failed without it are asked for again, those that loaded are not.
     if (s.connectionReturned != _connectionSeen) {
@@ -977,6 +1015,7 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
       if (failed(_observersState)) unawaited(loadObservers(force: true));
       if (failed(_estimatesState) && _m3On('estimated')) unawaited(loadEstimates(force: true));
       if (failed(_graphState)) unawaited(loadLinkGraph(force: true));
+      if (failed(newQuiet.state)) unawaited(newQuiet.load());
     }
 
     _watchTiles();
@@ -1274,6 +1313,7 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
     _disposed = true;
     _fetchTimer?.cancel();
     _boundsTimer?.cancel();
+    newQuiet.dispose();
     timeline.dispose();
     mapView.dispose();
     state.removeListener(_onState);

@@ -26,4 +26,10 @@ abstract final class MapTokens {
 
   /// Land colour of the light base map the contrast table is computed against.
   static const Color landLight = Color(0xFFF2EFE9);
+
+  /// New and quiet repeaters (Andy, Dec 27 2026: "think good bad, stop go"): green = first heard, red = went quiet, grey = the
+  /// rest. The website's `--board-*` colors; dark or light by the map that shows, not the app theme.
+  static Color boardNew({required bool darkMap}) => darkMap ? const Color(0xFF45D483) : const Color(0xFF0B7A3E);
+  static Color boardQuiet({required bool darkMap}) => darkMap ? const Color(0xFFFF5F5F) : const Color(0xFFC62828);
+  static Color boardOther({required bool darkMap}) => darkMap ? const Color(0xFF8D98A6) : const Color(0xFF6B7683);
 }

@@ -454,6 +454,10 @@ class CoverageMap extends StatefulWidget {
   /// map's taps. Network > Live draws its nodes here, so a node there opens the same repeater panel as on Drive.
   final List<Widget> Function(ValueChanged<MapHit> onHit)? hitLayers;
 
+  /// A host layer that writes names on the map: it gets the taps' resolver, whether the map under it is dark, the room the names
+  /// have at the edges, and the cards they must not go under (New and quiet repeaters).
+  final Widget Function(ValueChanged<MapHit> onHit, {required bool darkMap, required EdgeInsets inset, required List<Rect> Function() avoid})? namedLayer;
+
   /// Dragging a plan node (not a target): a long-press on its marker picks it up, every move reports where it is now, and
   /// [onPlanNodeDragEnd] reports where it was let go. Null = plan nodes cannot be dragged (a long-press on one is a
   /// [PlanNodeHit], as before).
@@ -533,6 +537,7 @@ class CoverageMap extends StatefulWidget {
     this.moreButton = true,
     this.extraLayers = const [],
     this.hitLayers,
+    this.namedLayer,
     this.onPlanNodeDrag,
     this.onPlanNodeDragEnd,
     this.onMapTap,
@@ -2240,7 +2245,8 @@ class _CoverageMapState extends State<CoverageMap> {
     final panelRoom = _panelInset + mapPanelHeaderHeight(context) + (_panelInset == 0 ? MediaQuery.paddingOf(context).bottom : 0);
     // Names and signals end above the transient panel's header too, half covered by it they could not be read. On a phone on
     // its side the panels take most of the map: there the labels keep half of it.
-    final labelFloor = transient ? math.max(30.0, math.min(panelRoom, MediaQuery.sizeOf(context).height / 2)) : 30.0;
+    // The host's own bar over the map's foot (bottomClearance, the Drive panel) counts the same way.
+    final labelFloor = math.max(30.0, math.min(transient ? panelRoom : widget.bottomClearance, MediaQuery.sizeOf(context).height / 2));
     final overlays = MapOverlayHost(
       slotKeys: _slotKeys,
       topClearance: widget.topClearance,
@@ -2609,6 +2615,12 @@ class _CoverageMapState extends State<CoverageMap> {
               ),
             // The host's own layers (the planner's coverage footprint), under the plan layer.
             ...?widget.hitLayers?.call(_onHit),
+            ?widget.namedLayer?.call(
+              _onHit,
+              darkMap: labelToneFor(style, t.brightness).dark,
+              inset: widget.overlayPadding + EdgeInsets.only(bottom: labelFloor),
+              avoid: _overlayRects,
+            ),
             ...widget.extraLayers,
             // The open plan (registry z 80): on top of everything, so its nodes win every tap.
             if (layerState.isOn(kPlanLayerId))
