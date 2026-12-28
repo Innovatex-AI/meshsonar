@@ -19,12 +19,16 @@ void main() {
     expect(BasemapSource.openFreeMap.styleSource, 'openmaptiles');
   });
 
-  test('view inside the extract: same rule as viewInsideBasemap', () {
+  test('our map is used only where it fills the whole view', () {
     bool inside(double w, double s, double e, double n, double z) => viewInsideOurBasemap(west: w, south: s, east: e, north: n, zoom: z);
     expect(inside(-83.2, 39.8, -82.8, 40.1, 12), isTrue); // Columbus
     expect(inside(-0.3, 51.4, 0.1, 51.6, 12), isFalse); // London
-    expect(inside(-0.3, 51.4, 0.1, 51.6, 3), isTrue); // world view
-    expect(inside(-60, 40, -40, 50, 5), isTrue); // centre inside, low zoom
+    expect(inside(-0.3, 51.4, 0.1, 51.6, 3), isFalse); // London, zoomed out: our file has no tile there
+    expect(inside(-175, 5, -21, 72, 3.5), isFalse); // a wide tablet over North America: sea and Greenland past the file's edge
+    expect(inside(-125, -10, -60, 70, 3), isFalse); // south of the equator there is no tile
+    expect(inside(-125, 10, -60, 70, 3), isTrue); // a phone over North America
+    expect(inside(-60, 40, -46, 50, 5), isTrue); // past the bounds, still on the outermost tile
+    expect(inside(-60, 40, -40, 50, 5), isFalse); // past the outermost tile
     expect(inside(-60, 40, -40, 50, 8), isFalse); // east edge past the extract at z8
   });
 
