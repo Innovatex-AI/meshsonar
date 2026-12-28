@@ -79,8 +79,8 @@ void main() {
     final model = DriveMapModel(h.state, prefs: MapPrefs());
     addTearDown(model.dispose);
     await t.pumpWidget(AppScope(state: h.state, child: MaterialApp(theme: meshSonarTheme(Brightness.dark), home: Scaffold(body: SafeArea(child: MapLayersSheet(model: model))))));
-    // A switch row counts twice (the row and its switch).
-    for (final (tab, controls, words) in [('layers', 38, 95), ('filters', 17, 40), ('style', 25, 75)]) {
+    // A switch row counts twice (the row and its switch). 99 words since "New and quiet repeaters" (Andy, Dec 27 2026).
+    for (final (tab, controls, words) in [('layers', 38, 99), ('filters', 17, 40), ('style', 25, 75)]) {
       await t.tap(find.byKey(Key('layers-tab-$tab')));
       await t.pump(const Duration(milliseconds: 400));
       final n = await countPage(t);

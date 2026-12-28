@@ -131,8 +131,11 @@ void main() {
     shell.openMore(MoreItem.help);
     await tester.pumpAndSettle();
     for (final k in ['more-myReports', 'more-legend', 'more-howItWorks', 'more-method', 'more-report', 'more-privacy-policy']) {
+      // The User guide row made the list longer than this screen: its last rows are built when they scroll in.
+      await tester.scrollUntilVisible(find.byKey(Key(k)), 80, scrollable: find.descendant(of: find.byKey(const Key('more-help-list')), matching: find.byType(Scrollable)).first);
       expect(find.byKey(Key(k)), findsOneWidget, reason: '$k is under Help');
     }
+    await tester.scrollUntilVisible(find.byKey(const Key('more-method')), -80, scrollable: find.descendant(of: find.byKey(const Key('more-help-list')), matching: find.byType(Scrollable)).first);
     await tester.tap(find.byKey(const Key('more-method')));
     await tester.pumpAndSettle();
     expect(find.byType(MethodScreen), findsOneWidget);
