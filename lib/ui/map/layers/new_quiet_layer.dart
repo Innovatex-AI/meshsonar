@@ -76,7 +76,10 @@ class NewQuietLayer extends StatefulWidget {
   final EdgeInsets inset;
 
   /// Cards over the map: no name goes under one.
-  final List<Rect> Function()? avoid;
+  final List<Rect> Function(Size size)? avoid;
+
+  /// Another value when the cards have changed: the names are placed again.
+  final Object? avoidVersion;
   final ValueChanged<MapHit> onHit;
   const NewQuietLayer({
     super.key,
@@ -89,6 +92,7 @@ class NewQuietLayer extends StatefulWidget {
     this.puck,
     this.inset = EdgeInsets.zero,
     this.avoid,
+    this.avoidVersion,
   });
 
   static const ValueKey<String> paintKey = ValueKey('new-quiet-paint');
@@ -132,15 +136,16 @@ class _NewQuietLayerState extends State<NewQuietLayer> {
     final size = camera.nonRotatedSize;
     final at = [for (final d in _dots) camera.latLngToScreenOffset(d.at)];
 
-    final version = Object.hash(dotsFor, look, widget.inset, widget.fewer, widget.selectedKey, widget.puck);
+    final version = Object.hash(dotsFor, look, widget.inset, widget.fewer, widget.selectedKey, widget.puck, widget.avoidVersion);
     final keepIn = labelBoundsFor(size, widget.inset).inflate(0.5);
+    final covered = widget.avoid?.call(size) ?? const <Rect>[];
     final need = version != _version ||
         size != _size ||
         (camera.zoom - _zoom).abs() > _zoomStep ||
         (camera.rotation - _rotation).abs() > 1 ||
         _refCenter == null ||
         (camera.latLngToScreenOffset(_refCenter!) - _refScreen).distance > _moveStep ||
-        [for (final (i, d) in _dots.indexed) ?_names[d.row.key]?.shift(at[i])].any((r) => !rectInside(keepIn, r));
+        [for (final (i, d) in _dots.indexed) ?_names[d.row.key]?.shift(at[i])].any((r) => !rectInside(keepIn, r) || covered.any((c) => c.overlaps(r.deflate(0.5))));
     if (need) {
       _version = version;
       _size = size;
@@ -148,7 +153,7 @@ class _NewQuietLayerState extends State<NewQuietLayer> {
       _rotation = camera.rotation;
       _refCenter = camera.center;
       _refScreen = camera.latLngToScreenOffset(camera.center);
-      _names = _place(at, look, size, camera);
+      _names = _place(at, look, size, camera, covered);
     }
     final painter = NewQuietPainter(dots: _dots, at: at, names: _names, look: look, selectedKey: widget.selectedKey, onPick: (d) => _pick(d, region));
     return GestureDetector(
@@ -163,13 +168,13 @@ class _NewQuietLayerState extends State<NewQuietLayer> {
 
   void _pick(BoardDot d, RosterRegion region) => widget.onHit(RepeaterHit(boardPoint(d.row, region)));
 
-  Map<String, Rect> _place(List<Offset> at, BoardLook look, Size size, MapCamera camera) {
+  Map<String, Rect> _place(List<Offset> at, BoardLook look, Size size, MapCamera camera, List<Rect> covered) {
     final screen = Offset.zero & size;
     final center = screen.center;
     final anchors = <String, Offset>{};
     final cands = <LabelCandidate>[];
     for (final (i, d) in _dots.indexed) {
-      if (!screen.contains(at[i])) continue;
+      if (!screen.contains(at[i]) || covered.any((r) => r.contains(at[i]))) continue; // a dot under a panel has no name beside it
       final selected = d.row.key == widget.selectedKey;
       if (d.kind == BoardKind.other && !selected) continue; // a grey dot may lie under a name
       anchors[d.row.key] = at[i];
@@ -187,7 +192,7 @@ class _NewQuietLayerState extends State<NewQuietLayer> {
       measure: look.measure,
       bounds: labelBoundsFor(size, widget.inset),
       obstacles: [
-        ...?widget.avoid?.call(),
+        ...covered,
         if (widget.puck case final p?) Rect.fromCircle(center: camera.latLngToScreenOffset(p), radius: 20),
       ],
       budget: widget.fewer ? drivingLabelBudget(40) : 60,

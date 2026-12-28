@@ -543,7 +543,7 @@ class _MapPane extends StatelessWidget {
           driving: s.driving,
           fewerNames: s.driving && !model.allNamesWhileDriving,
           namedLayer: model.newQuietShown
-              ? (onHit, {required darkMap, required inset, required avoid}) => NewQuietLayer(
+              ? (onHit, names, {required darkMap}) => NewQuietLayer(
                   key: const Key('new-quiet-layer'),
                   feed: model.newQuiet,
                   choice: model.newQuietChoice,
@@ -551,8 +551,9 @@ class _MapPane extends StatelessWidget {
                   selectedKey: model.selected,
                   fewer: s.driving && !model.allNamesWhileDriving,
                   puck: model.position,
-                  inset: inset,
-                  avoid: avoid,
+                  inset: names.inset,
+                  avoid: names.avoid,
+                  avoidVersion: names.version,
                   onHit: onHit,
                 )
               : null,

@@ -615,6 +615,7 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
     Brightness brightness,
     BaseMapStyle style,
     ValueChanged<MapHit> onHit,
+    NameRoom names,
   ) {
     if (!repeatersOn(layers)) return const SizedBox.shrink();
     return ListenableBuilder(
@@ -628,6 +629,7 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
           brightness: brightness,
           showNames: layers.isOn(kLabelsLayerId) && _focusPaths.value == null,
           onHit: onHit,
+          names: names,
         ),
       ),
     );
@@ -817,8 +819,8 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
                   ? regionBorderRings(widget.region)
                   : const [],
               // The nodes hit-test through the map's own resolver: a tapped node opens the same repeater panel as on Drive.
-              hitLayers: (onHit) => [
-                _nodeLayer(layers, brightness, base, onHit),
+              hitLayers: (onHit, names) => [
+                _nodeLayer(layers, brightness, base, onHit, names),
                 _packetLayer(),
                 _pathsLayer(),
               ],

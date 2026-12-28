@@ -245,6 +245,9 @@ class CoverageV2Inputs {
   const CoverageV2Inputs({required this.tiles, required this.meta, this.drawTiles = true, this.fetchCell, this.heard = false});
 }
 
+/// Where names may stand on a map: clear of its edges by [inset] and off the boxes of [avoid] (panels, buttons, region names).
+typedef NameRoom = ({EdgeInsets inset, List<Rect> Function(Size size) avoid, Object version});
+
 class CoverageMap extends StatefulWidget {
   /// Pings to draw. Order doesn't matter; the newest (by timestamp) gets the links and the pulse.
   final List<DrivePing> pings;
@@ -452,12 +455,13 @@ class CoverageMap extends StatefulWidget {
   final List<Widget> extraLayers;
 
   /// Host layers that hit-test through the map's own one-tap resolver (build 77, Round 1 F1): [extraLayers] that need the
-  /// map's taps. Network > Live draws its nodes here, so a node there opens the same repeater panel as on Drive.
-  final List<Widget> Function(ValueChanged<MapHit> onHit)? hitLayers;
+  /// map's taps. Network > Live draws its nodes here, so a node there opens the same repeater panel as on Drive. The names of
+  /// such a layer keep to [names], the room the map's own names have.
+  final List<Widget> Function(ValueChanged<MapHit> onHit, NameRoom names)? hitLayers;
 
   /// A host layer that writes names on the map: it gets the taps' resolver, whether the map under it is dark, the room the names
   /// have at the edges, and the cards they must not go under (New and quiet repeaters).
-  final Widget Function(ValueChanged<MapHit> onHit, {required bool darkMap, required EdgeInsets inset, required List<Rect> Function() avoid})? namedLayer;
+  final Widget Function(ValueChanged<MapHit> onHit, NameRoom names, {required bool darkMap})? namedLayer;
 
   /// Where [namedLayer]'s dots stand: the names of the regions around keep off them.
   final List<LatLng> namedLayerMarks;
@@ -2255,6 +2259,11 @@ class _CoverageMapState extends State<CoverageMap> {
     final labelFloor = math.max(30.0, math.min(transient ? panelRoom : widget.bottomClearance, MediaQuery.sizeOf(context).height / 2));
     // A map that runs under the status bar: no name stands under the clock or the camera.
     final labelTop = MediaQuery.paddingOf(context).top;
+    final NameRoom nameRoom = (
+      inset: widget.overlayPadding + EdgeInsets.only(top: labelTop, bottom: labelFloor),
+      avoid: (size) => [..._overlayRects(), if (widget.neighborBorders.isNotEmpty) ..._regionNames],
+      version: _overlaysPlaced,
+    );
     final overlays = MapOverlayHost(
       slotKeys: _slotKeys,
       topClearance: widget.topClearance,
@@ -2635,18 +2644,14 @@ class _CoverageMapState extends State<CoverageMap> {
                     for (final o in widget.observers)
                       if (layerState.isOn(o.mobile ? 'phones' : 'observers') && observerHasPosition(o)) LatLng(o.lat!, o.lon!),
                   ],
-                  inset: widget.overlayPadding + EdgeInsets.only(top: labelTop, bottom: labelFloor),
-                  avoid: (size) => [..._overlayRects(), if (widget.neighborBorders.isNotEmpty) ..._regionNames],
+                  inset: nameRoom.inset,
+                  avoid: nameRoom.avoid,
+                  avoidVersion: nameRoom.version,
                 ),
               ),
             // The host's own layers (the planner's coverage footprint), under the plan layer.
-            ...?widget.hitLayers?.call(_onHit),
-            ?widget.namedLayer?.call(
-              _onHit,
-              darkMap: labelToneFor(style, t.brightness).dark,
-              inset: widget.overlayPadding + EdgeInsets.only(top: labelTop, bottom: labelFloor),
-              avoid: () => [..._overlayRects(), if (widget.neighborBorders.isNotEmpty) ..._regionNames],
-            ),
+            ...?widget.hitLayers?.call(_onHit, nameRoom),
+            ?widget.namedLayer?.call(_onHit, nameRoom, darkMap: labelToneFor(style, t.brightness).dark),
             ...widget.extraLayers,
             // The open plan (registry z 80): on top of everything, so its nodes win every tap.
             if (layerState.isOn(kPlanLayerId))
