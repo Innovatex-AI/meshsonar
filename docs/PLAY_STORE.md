@@ -160,7 +160,7 @@ Checked with `bundletool dump manifest`:
 ## 10. Screenshots
 
 `store/play/phone/` (7, 1236x2472, Play's 2:1 limit) and `store/play/tablet-10/` (5, 2560x1600), upload order = file name. Made 2026-12-28
-from the code of 1.0.37 (177), dark look, made-up people and repeaters. How to make them again: `tool/store_shots/README.md`.
+from the code of the 1.0.37 branch (fa9b1461 and e4d04333), dark look, made-up people and repeaters. How to make them again: `tool/store_shots/README.md`.
 
 **Not uploaded yet.** Google has been reviewing 138 (1.0.26) since Dec 24, and a change to the listing starts that review again. This set and the text in
 section 3 show 1.0.37: they go in with the first bundle of 1.0.37 or newer, after Google's answer.
