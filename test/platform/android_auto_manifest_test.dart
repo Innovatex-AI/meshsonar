@@ -1,19 +1,27 @@
-// Android Auto shows MeshSonar's message notifications only while the manifest declares the "notification" car use.
+// Google Play refused the app on Dec 28 2026 because its manifest declared Android Auto ("Category not permitted"). The declaration must not
+// come back, and the phone's own notification actions stay.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('manifest declares Android Auto messaging and the descriptor exists', () {
-    final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
-    expect(manifest, contains('android:name="com.google.android.gms.car.application"'));
-    expect(manifest, contains('android:resource="@xml/automotive_app_desc"'));
-    final desc = File('android/app/src/main/res/xml/automotive_app_desc.xml').readAsStringSync();
-    expect(desc, contains('<uses name="notification" />'));
-    // Android Auto needs Reply and Mark as read actions that run without opening the app.
+  test('no manifest or resource declares Android Auto', () {
+    final files = [
+      for (final f in Directory('android/app/src').listSync(recursive: true))
+        if (f is File && f.path.endsWith('.xml')) f
+    ];
+    expect(files.where((f) => f.path.endsWith('AndroidManifest.xml')), isNotEmpty);
+    for (final f in files) {
+      final s = f.readAsStringSync();
+      expect(s, isNot(contains('android:name="com.google.android.gms.car.')), reason: f.path);
+      expect(s, isNot(contains('<automotiveApp')), reason: f.path);
+    }
+  });
+
+  test('Reply and Mark as read still run from the notification without opening the app', () {
     final plugin = File('lib/platform/local_notifications_plugin.dart').readAsStringSync();
     expect(plugin, contains('SemanticAction.reply'));
     expect(plugin, contains('SemanticAction.markAsRead'));
-    expect(manifest, contains('ActionBroadcastReceiver'));
+    expect(File('android/app/src/main/AndroidManifest.xml').readAsStringSync(), contains('ActionBroadcastReceiver'));
   });
 }

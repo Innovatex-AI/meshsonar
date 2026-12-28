@@ -17,6 +17,30 @@ import '../../drive/drive_clock.dart' show UiForeground;
 import '../network_context.dart';
 import '../../../radio/path_tools.dart' show unnamedLabel;
 
+/// The line over a list the server sent from its store while it works out a new one: its times never read as current ones.
+class RebuildingNote extends StatelessWidget {
+  final DateTime since;
+
+  /// Whether the phone still asks for the new list by itself.
+  final bool asking;
+  const RebuildingNote({super.key, required this.since, required this.asking});
+
+  static String textOf(DateTime since, {required bool asking}) =>
+      'Last-heard times as of ${timeOrShortDateTime(since)}. ${asking ? 'Newer ones are being worked out and appear in a few seconds.' : 'Newer ones are not ready yet. Pull down to ask again.'}';
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),
+      child: Semantics(
+        liveRegion: true,
+        child: Text(textOf(since, asking: asking), key: const Key('list-rebuilding'), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+      ),
+    );
+  }
+}
+
 /// The colour of a node or observer status.
 Color nodeStatusColor(BuildContext context, String status) {
   final cs = Theme.of(context).colorScheme;

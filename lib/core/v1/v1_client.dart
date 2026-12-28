@@ -89,6 +89,12 @@ class V1Meta {
     return sent.difference(made);
   }
 
+  /// Set when the server answered with an old stored copy and is working out a new one: when the copy was made.
+  DateTime? get rebuildingSince {
+    final st = raw['status'];
+    return st is Map && st['code'] == 'rebuilding' ? v1Time(raw['staleSince']) : null;
+  }
+
   const V1Meta({
     required this.apiVersion,
     this.region,

@@ -262,6 +262,9 @@ class NodeListPage {
 
   /// How old the list was when the server sent it ([V1Meta.age]).
   final Duration age;
+
+  /// [V1Meta.rebuildingSince]; null for a copy kept on the phone (nothing newer is on its way then).
+  final DateTime? rebuildingSince;
   const NodeListPage({
     required this.rows,
     this.next,
@@ -273,11 +276,15 @@ class NodeListPage {
     this.sources = const {},
     this.approxTotal,
     this.age = Duration.zero,
+    this.rebuildingSince,
   });
 }
 
 /// A stored list older than this is asked for once more, [staleListAgain] later: the server has a new one by then.
 const Duration staleListAge = Duration(minutes: 2), staleListAgain = Duration(seconds: 4);
+
+/// While the server says it is working out a new list ([V1Meta.rebuildingSince]), the phone asks every [staleListAgain], at most this long.
+const Duration rebuildingAskFor = Duration(seconds: 90);
 
 Map<String, int> _ints(Object? v) => {
       if (v is Map)
@@ -1062,7 +1069,10 @@ class ObserverListPage {
 
   /// When the server made this list (for "Updated X ago"); null when unknown.
   final DateTime? loadedAt;
-  const ObserverListPage({required this.rows, this.next, this.source = NetworkReadSource.v1, this.offlineAsOf, this.status, this.sources = const {}, this.age = Duration.zero, this.loadedAt});
+
+  /// As [NodeListPage.rebuildingSince].
+  final DateTime? rebuildingSince;
+  const ObserverListPage({this.rebuildingSince, required this.rows, this.next, this.source = NetworkReadSource.v1, this.offlineAsOf, this.status, this.sources = const {}, this.age = Duration.zero, this.loadedAt});
 }
 
 /// The order of the Observers list (Round 2 N-U4): online, then stale, then offline, and within each the newest
@@ -1268,6 +1278,7 @@ class NodesApi {
           sources: env.meta.sources,
           approxTotal: env.page?.approxTotal,
           age: env.offlineAsOf == null ? env.meta.age : Duration.zero,
+          rebuildingSince: env.offlineAsOf == null ? env.meta.rebuildingSince : null,
         );
       } on V1NotLive {
         // fall through
@@ -1391,7 +1402,8 @@ class NodesApi {
           query: {'kind': kinds.isEmpty ? null : kinds.join(','), 'status': statuses.isEmpty ? null : statuses.join(',')}, cursor: cursor, limit: limit);
       final age = env.offlineAsOf == null ? env.meta.age : Duration.zero;
       return ObserverListPage(
-          rows: env.data, next: env.page?.next, offlineAsOf: env.offlineAsOf, status: env.meta.status, sources: env.meta.sources, age: age, loadedAt: v1.clock().toUtc().subtract(age));
+          rows: env.data, next: env.page?.next, offlineAsOf: env.offlineAsOf, status: env.meta.status, sources: env.meta.sources, age: age, loadedAt: v1.clock().toUtc().subtract(age),
+          rebuildingSince: env.offlineAsOf == null ? env.meta.rebuildingSince : null);
     } on V1NotLive {
       final (body, asOf) = await _legacyGet('region-observers');
       final o = RegionObservers.fromJson(body);
