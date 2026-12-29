@@ -30,10 +30,10 @@ export 'packet_filter.dart';
 export 'packet_models.dart';
 export 'v1_client.dart';
 
-/// The named windows of the list and how long each is (contract 3.2; the list reads at most 7 days, 60 with a
+/// The named windows of the list and how long each is (contract 3.2; the list reads at most 7 days, 30 with a
 /// narrowing filter: 3.3).
 /// How many days the server keeps a packet and its bytes; older ones are archived off the site (site docs/data-limits.md).
-const int packetDaysKept = 60;
+const int packetDaysKept = 30;
 
 const Map<String, Duration> packetWindows = {
   '15m': Duration(minutes: 15),
@@ -42,8 +42,7 @@ const Map<String, Duration> packetWindows = {
   '6h': Duration(hours: 6),
   '24h': Duration(hours: 24),
   '7d': Duration(days: 7),
-  '30d': Duration(days: 30),
-  '60d': Duration(days: packetDaysKept),
+  '30d': Duration(days: packetDaysKept),
 };
 
 /// The list's time window: a named one, or `since` / `until`.
@@ -58,7 +57,7 @@ class PacketWindow {
   static const PacketWindow defaultWindow = PacketWindow.named('1h');
 
   /// True for windows the server allows only with a narrowing filter (over 7 days).
-  bool get long => name == '30d' || name == '60d' || (since != null && (until ?? DateTime.now().toUtc()).difference(since!) > const Duration(days: 7));
+  bool get long => name == '30d' || (since != null && (until ?? DateTime.now().toUtc()).difference(since!) > const Duration(days: 7));
 
   Map<String, String> toQuery() => name != null
       ? {'window': name!}

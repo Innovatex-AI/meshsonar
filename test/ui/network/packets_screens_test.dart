@@ -256,7 +256,7 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
 
-    testWidgets('window chips re-ask; 30d and 60d need a narrowing filter', (t) async {
+    testWidgets('window chips re-ask; 30d needs a narrowing filter', (t) async {
       tall(t);
       final s = Server();
       await t.pumpWidget(list(s));
@@ -281,14 +281,14 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
 
-    testWidgets('an older link for 90 days opens the 60 the server keeps', (t) async {
+    testWidgets('an older link for 90 days opens the 30 the server keeps', (t) async {
       tall(t);
       final s = Server();
       final req = NetworkRequest.parse(Uri.parse('https://cmh.meshsonar.com/packets?channel=public&window=90d'))!;
       await t.pumpWidget(list(s, request: req));
       await settle(t);
-      expect(s.seen.first.queryParameters['window'], '60d');
-      expect(t.widget<ChoiceChip>(find.byKey(const Key('packets-window-60d'))).selected, isTrue);
+      expect(s.seen.first.queryParameters['window'], '30d');
+      expect(t.widget<ChoiceChip>(find.byKey(const Key('packets-window-30d'))).selected, isTrue);
       expect(find.byKey(const Key('packets-window-90d')), findsNothing);
       await t.pumpWidget(const SizedBox());
     });

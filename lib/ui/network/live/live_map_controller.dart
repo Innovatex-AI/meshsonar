@@ -426,7 +426,7 @@ class LiveMapController extends ChangeNotifier {
   /// Starts a replay at [from] (clamped to the server's horizon and to now).
   Future<void> replayFrom(DateTime from) async {
     final now = clock().toUtc();
-    final horizon = now.subtract(replayHorizon(source));
+    final horizon = now.subtract(replayHorizon);
     var at = from.toUtc();
     if (at.isBefore(horizon)) at = horizon;
     if (at.isAfter(now)) {

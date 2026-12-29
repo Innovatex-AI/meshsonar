@@ -745,8 +745,8 @@ Duration bucketDuration(String b) => switch (b) {
       _ => const Duration(minutes: 1),
     };
 
-/// How far back replay reaches: 60 days on `/v1` (what the server keeps), 30 days on today's server.
-Duration replayHorizon(NetworkReadSource s) => s == NetworkReadSource.v1 ? const Duration(days: 60) : const Duration(days: 30);
+/// How far back replay reaches: the 30 days the server keeps a packet.
+const Duration replayHorizon = Duration(days: 30);
 
 class LiveReplayApi {
   final String baseUrl;

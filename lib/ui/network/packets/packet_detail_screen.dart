@@ -245,7 +245,7 @@ class _NetworkPacketScreenState extends State<NetworkPacketScreen> {
             key: const Key('packet-not-found'),
             symbol: AppSymbols.globe,
             title: 'Packet not found',
-            message: 'Nobody reporting to this server heard this packet, or it is older than 60 days.',
+            message: 'Nobody reporting to this server heard this packet, or it is older than 30 days.',
             actionLabel: 'Go back',
             onAction: () => Navigator.of(context).maybePop());
       }

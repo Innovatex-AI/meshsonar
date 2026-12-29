@@ -98,7 +98,7 @@ const Map<String, String> networkToolPaths = {
 };
 
 /// The named windows of the contract (1.4).
-const Set<String> networkWindows = {'15m', '1h', '3h', '6h', '24h', '7d', '30d', '60d', '90d', '400d'};
+const Set<String> networkWindows = {'15m', '1h', '3h', '6h', '24h', '7d', '30d', '90d', '400d'};
 
 /// Subdomains of meshsonar.com that are not regions (never read as a region slug).
 const Set<String> networkNonRegionHosts = {'www', 'api', 'tiles', 'mqtt', 'docs', 'status'};

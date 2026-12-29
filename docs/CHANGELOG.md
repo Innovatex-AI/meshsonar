@@ -5,7 +5,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased]
 
-- Packets: the longest window is 60 days, which is how long the server keeps a packet. It offered 90. Links that ask for more open the 60 days. Needs the website with migration 0364.
+- Packets: the longest window is 30 days, which is how long the server keeps a packet. It offered 90. Links that ask for more open the 30 days.
 
 ## [1.0.39+179] — 2026-12-28 — CarPlay: your own area and Connect
 
