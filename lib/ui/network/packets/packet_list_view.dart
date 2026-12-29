@@ -38,8 +38,11 @@ import 'who_heard.dart';
 import '../../design/adaptive_tiles.dart';
 import '../../design/app_surfaces.dart' show showAppToast;
 
-/// The window chips, in order (the contract's list windows without 3h). 30d and 90d need a narrowing filter (contract 3.3).
+/// The window chips, in order (the contract's list windows without 3h). 30d and 60d need a narrowing filter (contract 3.3).
 final List<String> packetWindowChips = [for (final w in packetWindows.keys) if (w != '3h') w];
+
+/// A link's window as this list has it: older links ask for 90 or 400 days, and packets stay 60.
+String? _keptWindow(String? w) => w == '90d' || w == '400d' ? '60d' : (packetWindows.containsKey(w) ? w : null);
 
 enum _Load { loading, ready, error }
 
@@ -109,13 +112,14 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
   // My radio
   bool _mine = false;
 
-  /// A tap on 30d or 90d without a narrowing filter: the line that says why it did nothing.
+  /// A tap on 30d or 60d without a narrowing filter: the line that says why it did nothing.
   bool _longHint = false;
   StreamSubscription<void>? _radioSub;
   List<LocalChannelKey> _keys = const [];
 
   static PacketWindow _windowOf(NetworkRequest? r) {
-    if (r?.window != null && packetWindows.containsKey(r!.window)) return PacketWindow.named(r.window!);
+    final w = _keptWindow(r?.window);
+    if (w != null) return PacketWindow.named(w);
     if (r?.since != null) return PacketWindow.range(r!.since!, r.until);
     return PacketWindow.defaultWindow;
   }
@@ -344,7 +348,7 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
     if (!mounted) return;
     final r = await showPacketFilterSheet(context, filter: _filter, catalogue: cat, store: savedPacketFilterStore(context), window: _window.name, findNode: _findNode, findObserver: _findObserver);
     if (r == null || !mounted) return;
-    _setFilter(r.filter, window: r.window != null && packetWindows.containsKey(r.window) ? PacketWindow.named(r.window!) : null);
+    _setFilter(r.filter, window: switch (_keptWindow(r.window)) { final w? => PacketWindow.named(w), _ => null });
   }
 
   /// "24h" as words: "24 hours".
@@ -356,12 +360,12 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
     return '$n $unit${n == 1 ? '' : 's'}';
   }
 
-  /// The next longer window this filter may use (30 and 90 days need a narrowing filter); null at the end.
+  /// The next longer window this filter may use (30 and 60 days need a narrowing filter); null at the end.
   String? _longerWindow() {
     final i = packetWindowChips.indexOf(_window.name ?? '');
     if (i < 0 || i + 1 >= packetWindowChips.length) return null;
     final next = packetWindowChips[i + 1];
-    return (next == '30d' || next == '90d') && !_filter.narrows ? null : next;
+    return (next == '30d' || next == '60d') && !_filter.narrows ? null : next;
   }
 
   NetworkRequest get _shareRequest => NetworkRequest.packetList(_filter, region: widget.regionSlug, window: _window.name, since: _window.since, until: _window.until);
@@ -425,7 +429,7 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: Gap.l),
               child: Row(key: const Key('packets-long-hint'), children: [
-                const Expanded(child: Text('30 and 90 days need a filter first: pick a node, observer or channel.')),
+                const Expanded(child: Text('30 and 60 days need a filter first: pick a node, observer or channel.')),
                 TextButton(key: const Key('packets-long-hint-filters'), onPressed: _openSheet, child: const Text('Filters')),
               ]),
             ),
@@ -492,8 +496,8 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
                   key: Key('packets-window-$w'),
                   label: Text(w),
                   selected: _window.name == w,
-                  // 30 and 90 days need a filter first: a tap says so in words (a greyed chip that does nothing explains nothing).
-                  onSelected: (w == '30d' || w == '90d') && !_filter.narrows
+                  // 30 and 60 days need a filter first: a tap says so in words (a greyed chip that does nothing explains nothing).
+                  onSelected: (w == '30d' || w == '60d') && !_filter.narrows
                       ? (_) => setState(() => _longHint = true)
                       : (_) {
                           _longHint = false;

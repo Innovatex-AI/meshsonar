@@ -261,7 +261,7 @@ class _OverviewState extends State<_Overview> {
             Text('The routes could not be loaded.', style: reportLead(context)),
             ReportLink('Try again', onTap: widget.onRoutes),
           ] else
-            Text('No packets are kept for these floods. They are kept for 90 days.', style: reportLead(context)),
+            Text('No packets are kept for these floods. They are kept for 60 days.', style: reportLead(context)),
         ]),
       if (on(ReportSection.maps) && m.mapped.isNotEmpty)
         ReportCard(key: const Key('report-maps'), wide: true, title: 'Repeater maps', lead: '$cardsText Tap one for its own page.', children: [

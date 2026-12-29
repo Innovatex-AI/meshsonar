@@ -3,6 +3,10 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased]
+
+- Packets: the longest window is 60 days, which is how long the server keeps a packet. It offered 90. Links that ask for more open the 60 days. Needs the website with migration 0364.
+
 ## [1.0.39+179] — 2026-12-28 — CarPlay: your own area and Connect
 
 - CarPlay, Map: "Repeaters near you" shows the repeaters within 150 km (93 miles) of the car, in every region. It used the list of the server's own region before, so away from there the nearest one could be hundreds of miles off. "My repeaters" finds yours in every region too, and Siri names the repeaters that heard a ping.
