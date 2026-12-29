@@ -3,6 +3,19 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.39+179] — 2026-12-28 — CarPlay: your own area and Connect
+
+- CarPlay, Map: "Repeaters near you" shows the repeaters within 150 km (93 miles) of the car, in every region. It used the list of the server's own region before, so away from there the nearest one could be hundreds of miles off. "My repeaters" finds yours in every region too, and Siri names the repeaters that heard a ping.
+- CarPlay, Radio: Connect works after you disconnected the radio in the app, and tries at once in place of waiting for the next automatic try. When it does not connect, the car says why: Bluetooth is off, the pairing failed, no answer, or still looking.
+- CarPlay, Drive here: the region follows the car while the phone stays in a pocket. When you chose another region in the app, the list says so; it said "Nothing left to drive nearby" before.
+- The Reconnect button works after a disconnect on purpose too.
+- Map, in every region: "Where this repeater was heard" and the repeaters of a tapped hexagon are read from the region they are in. Both were asked of meshsonar.com, which only knows Columbus there, so everywhere else they came back empty.
+- The repeater list is read for the region you view and changes with it. It was always the one of Columbus.
+- Leaderboard before a region is known: every region's, not that of Columbus.
+- A drive's own map shows the repeaters of the region you are in. Outside the server's own region it had none.
+- CarPlay, Map: just opened, it says "Loading" and asks again after 10 seconds. It could say "No repeaters nearby" for up to two minutes.
+- Claim a repeater, one or several: the search finds the repeaters of every region, also without a location or a chosen region.
+
 ## [1.0.38+178] — 2026-12-28 — Ready for Google Play
 
 - Android: MeshSonar no longer shows in Android Auto. Google Play refused the app because of it. Message notifications on the phone stay as they were, with Reply and Mark as read.

@@ -16,6 +16,7 @@ import 'package:meshsonar/core/model.dart';
 import 'package:meshsonar/core/node_claim.dart';
 import 'package:meshsonar/core/v1/favourites_store.dart' show FavouriteKind;
 import 'package:meshsonar/core/v1/nodes_api.dart' show NodesApi, nodesApiFactory;
+import 'package:meshsonar/core/region_lookup.dart' show RegionIndexEntry;
 import 'package:meshsonar/radio/claim_radio.dart';
 import 'package:meshsonar/radio/radio_api.dart';
 import 'package:meshsonar/ui/app.dart';
@@ -191,6 +192,9 @@ Future<ClaimsHarness> open(WidgetTester tester,
   }
   if (repeaters.isNotEmpty) {
     h.client.repeaterList = repeaters;
+    h.client.regionsIndexResult = const [RegionIndexEntry(code: 'CMH', slug: 'cmh', name: 'Columbus, US', url: 'https://cmh.meshsonar.com', bbox: [-83.5, 39.75, -82.45, 40.65])];
+    await h.state.refreshRegionIndex();
+    await h.state.setViewingRegion('CMH');
     await h.state.refreshRepeaters();
   }
   if (radio) {

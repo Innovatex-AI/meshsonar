@@ -89,7 +89,7 @@ class RouteEditScreen extends StatefulWidget {
         builder: (_) => RouteEditScreen(
               manager: manager,
               contact: contact,
-              stops: routeStops(manager.store.contacts.list(manager.radioId ?? ''), [for (final r in app?.repeaters ?? const []) (key: r.key, name: r.name, lat: r.lat, lon: r.lon)]),
+              stops: routeStops(manager.store.contacts.list(manager.radioId ?? ''), [for (final r in app?.knownRepeaters ?? const []) (key: r.key, name: r.name, lat: r.lat, lon: r.lon)]),
               here: p == null ? null : RouteStop(key: '', name: 'You', lat: p.lat, lon: p.lon),
               hashSize: radioPathHashSize(context),
               neighbours: base == null ? (_) async => const [] : (k) => NodesApi(base).neighbourKeys(k),

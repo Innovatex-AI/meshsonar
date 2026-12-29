@@ -1,6 +1,8 @@
 // What Siri says for MeshSonar's hands-free commands (build 104, CarPlay flagship): short sentences that read well aloud,
 // no symbols, units spelled out. Pure functions so the words are tested (test/platform/car_speech_test.dart); the
 // iPhone asks for them over the messaging channel (lib/platform/car_messaging.dart `speak`).
+import '../alerts/launch_reconnect.dart' show AskedConnect;
+import '../app/connect_errors.dart' show ConnectProblem;
 import '../core/model.dart';
 
 /// "2.3 mi" -> "2.3 miles", "850 m" -> "850 meters", "1 mi" -> "1 mile".
@@ -95,6 +97,7 @@ String gapSpeech(Map<String, Object?>? row, {String state = 'ok'}) {
       'nofix' => "I don't know where you are yet. Open MeshSonar once so it can find you.",
       'failed' => "I couldn't load the coverage map. Check the phone's connection.",
       'loading' => 'Still loading the coverage near you. Ask again in a moment.',
+      'elsewhere' => 'The app shows another region. Choose the one you are in on the iPhone first.',
       _ => 'Every place near you has been driven and answered. Nothing to map nearby.',
     };
   }
@@ -136,4 +139,20 @@ String driveSummarySpeech({required int minutes, required int pings, required in
   final pct = (heard * 100 / pings).round();
   final time = minutes < 60 ? _plural(minutes, 'minute') : '${_plural(minutes ~/ 60, 'hour')} ${_plural(minutes % 60, 'minute')}';
   return 'Drive saved. $time, ${_plural(pings, 'ping')}, $pct percent heard by a repeater.';
+}
+
+/// The car's answer to Connect, when no radio is connected: what is really the matter, short enough for two seconds.
+/// [why] is the phone's own Bluetooth problem in words.
+String carConnectWords(AskedConnect got, {String? radio, ConnectProblem? problem, String? why}) {
+  final name = radio ?? 'Your radio';
+  return switch (got) {
+    AskedConnect.noRadio => 'Connect your radio on the iPhone once first.',
+    AskedConnect.stillTrying || AskedConnect.connected => 'Still looking for ${radio ?? 'your radio'}. It connects when it answers.',
+    AskedConnect.noAnswer => switch (problem) {
+        ConnectProblem.phone when why != null => why,
+        ConnectProblem.pairing => '$name: the Bluetooth pairing failed. Connect on the iPhone.',
+        ConnectProblem.notCompanion => '$name does not run companion firmware.',
+        _ => '$name did not answer. Check it is on and nearby.',
+      },
+  };
 }

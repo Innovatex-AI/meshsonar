@@ -57,6 +57,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
   /// When its pins were last asked for (Apple: at most once a minute) and last set (setting them moves the map by itself).
   private var mapLoadedAt: Date?
   private var pinsSetAt: Date?
+  /// Answers without a pin since the last one with pins: the app may still be loading its repeater lists.
+  private var emptyMaps = 0
   /// When the Drive tab was last loaded, and whether the other tabs were loaded since the app got ready to answer them.
   private var radioLoadedAt: Date?
   private var loadedAll = false
@@ -257,8 +259,16 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     args["dark"] = (interfaceController?.carTraitCollection.userInterfaceStyle ?? .dark) != .light
     MessagingChannel.shared.call("map", args, timeout: 20) { [weak self] r in
       guard let self, let map = self.map else { return }
-      let rows = (r as? [[String: Any]]) ?? []
-      let pins = rows.prefix(12).compactMap { self.pin($0) }
+      let rows = r as? [[String: Any]]
+      let pins = (rows ?? []).prefix(12).compactMap { self.pin($0) }
+      if pins.isEmpty {
+        // Just opened, the app has no list yet: ask again in 10 s instead of saying for a minute or two that nothing is near.
+        self.emptyMaps += 1
+        if self.emptyMaps <= 3 { self.retry("map") { self.reloadMap(force: true) } }
+        if rows == nil, !map.pointsOfInterest.isEmpty { return }  // no answer: the pins from before stay
+      } else {
+        self.emptyMaps = 0
+      }
       // A card the person has open stays open over the refresh.
       let i = map.selectedIndex
       var selected = NSNotFound
@@ -274,7 +284,13 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
   /// The car's position for Dart: the map's centre when given, else the phone's last fix (Dart falls back to the last ping).
   private func whereArgs(_ center: CLLocationCoordinate2D? = nil) -> [String: Any] {
     guard let c = center ?? location.location?.coordinate else { return [:] }
-    return ["lat": c.latitude, "lon": c.longitude]
+    var args: [String: Any] = ["lat": c.latitude, "lon": c.longitude]
+    // Where the car itself is, so the app's region follows it while the phone stays in a pocket.
+    if let fix = location.location {
+      args["here"] = ["lat": fix.coordinate.latitude, "lon": fix.coordinate.longitude,
+                      "atMs": Int64(fix.timestamp.timeIntervalSince1970 * 1000)] as [String: Any]
+    }
+    return args
   }
 
   private static func layerTitle(_ layer: String) -> String {
@@ -289,6 +305,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
   private func emptyMapTitle(located: Bool) -> String {
     if Self.asleep { return Self.openTitle }
     if !located { return locationOff ? "Location is off for MeshSonar" : "Waiting for your location" }
+    if emptyMaps <= 3 { return "Loading" }
     switch layer {
     case "mine": return "No repeaters of yours yet"
     case "spots": return "No spots to drive nearby"
@@ -304,6 +321,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         ic.dismissTemplate(animated: true, completion: Self.settled)
         guard let self else { return }
         self.layer = id
+        self.emptyMaps = 0
         self.map?.title = Self.layerTitle(id)
         self.reloadMap(force: true)
       }
@@ -340,6 +358,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
           ? "Turn it on in the iPhone's Settings app."
           : "Places to drive appear once the iPhone knows where you are."]
         self.retry("gaps") { [weak self] in self?.reloadGaps() }
+      case "elsewhere":
+        list.emptyViewTitleVariants = ["The app shows another region"]
+        list.emptyViewSubtitleVariants = ["Choose the region you are in on the iPhone to see places near you."]
       case "failed":
         list.emptyViewTitleVariants = ["Coverage did not load"]
         list.emptyViewSubtitleVariants = ["It loads again when the phone has a connection."]

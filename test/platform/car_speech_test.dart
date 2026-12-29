@@ -1,5 +1,7 @@
 // What Siri says for the hands-free commands (lib/platform/car_speech.dart).
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshsonar/alerts/launch_reconnect.dart' show AskedConnect;
+import 'package:meshsonar/app/connect_errors.dart' show ConnectProblem;
 import 'package:meshsonar/core/model.dart';
 import 'package:meshsonar/platform/car_speech.dart';
 
@@ -77,5 +79,17 @@ void main() {
     expect(driveSummarySpeech(minutes: 42, pings: 118, heard: 72), 'Drive saved. 42 minutes, 118 pings, 61 percent heard by a repeater.');
     expect(driveSummarySpeech(minutes: 75, pings: 1, heard: 1), 'Drive saved. 1 hour 15 minutes, 1 ping, 100 percent heard by a repeater.');
     expect(driveSummarySpeech(minutes: 3, pings: 0, heard: 0), contains('No pings went out'));
+  });
+
+  test('Connect in the car says what is really the matter', () {
+    expect(carConnectWords(AskedConnect.noRadio), 'Connect your radio on the iPhone once first.');
+    expect(carConnectWords(AskedConnect.stillTrying, radio: 'V4'), 'Still looking for V4. It connects when it answers.');
+    expect(carConnectWords(AskedConnect.noAnswer, radio: 'V4', problem: ConnectProblem.noAnswer), 'V4 did not answer. Check it is on and nearby.');
+    expect(carConnectWords(AskedConnect.noAnswer, radio: 'V4', problem: ConnectProblem.phone, why: 'Bluetooth is off.'), 'Bluetooth is off.');
+    expect(carConnectWords(AskedConnect.noAnswer, radio: 'V4', problem: ConnectProblem.pairing), contains('pairing failed'));
+  });
+
+  test('another region chosen in the app is said, not "nothing to map"', () {
+    expect(gapSpeech(null, state: 'elsewhere'), contains('another region'));
   });
 }

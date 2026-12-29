@@ -590,12 +590,18 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     final cache = _reachCache ??= RepeaterReachCache(
         dir: rc == null ? null : Directory('${rc.parent.path}${Platform.pathSeparator}repeater_reach'), clock: services.clock);
     final withPos = lat != null && lon != null;
-    return cache.get(client.baseUrl.host, repeaterKey,
-        withPosition: withPos, h3: h3, fetch: () => client.repeaterReach(key, repeaterKey, lat: lat, lon: lon, h3: h3));
+    final at = _clientAt(lat, lon);
+    return cache.get(at.baseUrl.host, repeaterKey,
+        withPosition: withPos, h3: h3, fetch: () => at.repeaterReach(key, repeaterKey, lat: lat, lon: lon, h3: h3));
   }
 
   // ---------- link lines on the map (lib/core/map_links.dart) ----------
   final Map<String, ({DateTime at, CellLinks links})> _cellLinksMem = {};
+  H3? _linkH3;
+
+  /// Tests: the hexagon engine loaded from the machine's own libh3.
+  @visibleForTesting
+  set linkCells(H3? engine) => _linkH3 = engine;
 
   /// The server answers `cell-links` (`capabilities.cellLinks`). Also a public read, no approved key needed (F8).
   bool get cellLinksEnabled => uploadSiteConfig?.cellLinks == true;
@@ -874,7 +880,12 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     final id = h3.toLowerCase();
     final hit = _cellLinksMem[id];
     if (hit != null && services.clock().difference(hit.at) < const Duration(minutes: 10)) return hit.links;
-    final fresh = await client.cellLinks(key, id);
+    ({double lat, double lon})? centre;
+    try {
+      final c = (_linkH3 ??= loadHexEngine())?.cellToGeo(BigInt.parse(id, radix: 16));
+      if (c != null) centre = (lat: c.lat, lon: c.lon);
+    } catch (_) {} // no cell id: the viewed region answers
+    final fresh = await _clientAt(centre?.lat, centre?.lon).cellLinks(key, id);
     if (_cellLinksMem.length >= 60) _cellLinksMem.remove(_cellLinksMem.keys.first);
     _cellLinksMem[id] = (at: services.clock(), links: fresh);
     return fresh;
@@ -1130,6 +1141,11 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     return client;
   }
 
+  /// The client that reads what was measured at a place: the host of the region that holds it, else the viewed region's.
+  /// The hub answers `repeater-reach` and `cell-links` for its own region (Columbus) only.
+  CmatClient _clientAt(double? lat, double? lon) =>
+      _coverageClient((lat == null || lon == null ? null : regionContaining(regionIndex, lat, lon, seamM: 300)) ?? viewingRegion);
+
   // ---------- viewed region (the switcher) ----------
   /// Andy's rule (Oct 21): the app opens on the region the phone's GPS is in; the switcher lists every region; outside
   /// every region the nearest one shows. A manual pick wins until the person goes back to "follow my location".
@@ -1271,6 +1287,24 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     return _neighboursSet;
   }
 
+  /// A position from the car's screen, which has its own when the app itself gets none behind a locked phone: the region
+  /// follows it like any other fix.
+  void noteCarPosition(double lat, double lon, DateTime at) {
+    if (driving) return; // the drive's own fixes decide
+    final last = _phoneFix;
+    final utc = at.toUtc();
+    if (last != null && !utc.isAfter(last.fix.at.toUtc())) return;
+    if (services.clock().toUtc().difference(utc) > const Duration(minutes: 2)) return;
+    _updateRegion(GeoFix(lat: lat, lon: lon, at: utc));
+  }
+
+  /// False when a region was picked by hand that does not hold the place the phone is in, so the coverage on hand says
+  /// nothing about it.
+  bool get viewHoldsPhone {
+    final here = _currentRegion, viewed = viewingRegion?.code;
+    return !viewingIsManual || here == null || viewed == here.code || _regionAlsoIn.any((r) => r.code == viewed);
+  }
+
   /// Picks [code] to view, or null to follow the phone's GPS region again.
   Future<void> setViewingRegion(String? code) {
     // A location tap earlier in this run must not hold the map where the phone is.
@@ -1281,8 +1315,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   /// Back to the region the phone is in, when a region was picked that does not hold it: the location button and the start of
   /// a drive. The map would show this place without its repeaters. False when nothing had to change.
   bool showPhoneRegion() {
-    final here = _currentRegion, viewed = viewingRegion?.code;
-    if (!viewingIsManual || here == null || viewed == here.code || _regionAlsoIn.any((r) => r.code == viewed)) return false;
+    if (viewHoldsPhone) return false;
     unawaited(updateSettings(_settings.copyWith(clearRegionManual: true)));
     return true;
   }
@@ -1306,6 +1339,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       unawaited(refreshNetworkCoverage());
       unawaited(refreshSiteConfig());
       unawaited(syncRepeaterLists(SyncTrigger.view));
+      if (keyApproved && isSameServer(_settings.serverUrl, defaultServerUrl)) unawaited(refreshRepeaters(quiet: true));
     }
   }
 
@@ -3461,6 +3495,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   /// (MeshSonar's key-gated list), then the network list near the phone, then the map.meshcore.io directory download.
   /// Prefixes the roster marks as shared never resolve to one name (RepeaterLookup.ambiguousPrefixes).
   void _rebuildLookup() {
+    _known = _ofRegion = null;
     _lookup = RepeaterLookup([
       (RepeaterSource.cmat, _rosterRefs),
       (RepeaterSource.cmat, _repeaters),
@@ -5120,9 +5155,71 @@ class AppState extends ChangeNotifier with _ObserverWiring {
 
   // ---------- repeater names ----------
   List<RepeaterRef> _repeaters = const [];
+
+  /// The region [_repeaters] was read for in this run; null = the list kept from an earlier one, or a server of its own.
+  String? _repeatersOf;
   List<RepeaterRef> get repeaters => _repeaters;
   DateTime? _repeatersAt;
   DateTime? get repeatersUpdatedAt => _repeatersAt;
+
+  List<RepeaterRef>? _known, _ofRegion;
+
+  /// The lists of the region the phone is in and the viewed one, with the server's own list: what a drive's map draws.
+  List<RepeaterRef> get regionRepeaters {
+    final was = _ofRegion;
+    if (was != null) return was;
+    final have = {for (final r in _rosterRefs) r.key.toLowerCase()};
+    return _ofRegion = List.unmodifiable([..._rosterRefs, for (final r in _repeaters) if (have.add(r.key.toLowerCase())) r]);
+  }
+
+  /// Every repeater the app can name, one per key: the lists of the region the phone is in and the viewed one, the
+  /// list read with the driver key ([repeaters], the viewed region's), the network list around the phone, and the public node map. For search and names; the map draws its own.
+  List<RepeaterRef> get knownRepeaters {
+    final was = _known;
+    if (was != null) return was;
+    final byKey = <String, RepeaterRef>{};
+    for (final list in [_rosterRefs, _repeaters, _networkNearby, _extraRepeaters]) {
+      for (final r in list) {
+        byKey.putIfAbsent(r.key.toLowerCase(), () => r);
+      }
+    }
+    return _known = List.unmodifiable(byKey.values);
+  }
+
+  /// The repeaters within [radiusM] of a place, whatever region the app shows: [knownRepeaters] plus the whole network's
+  /// list, there without the ones quiet for more than two weeks. Those with a key in [always] come along however far away.
+  List<RepeaterRef> repeatersAround(double lat, double lon, {double radiusM = 150000, Set<String> always = const {}}) {
+    final byKey = <String, RepeaterRef>{};
+    for (final r in knownRepeaters) {
+      if (always.contains(r.key.toLowerCase()) || haversineM(lat, lon, r.lat, r.lon) <= radiusM) byKey[r.key.toLowerCase()] = r;
+    }
+    final net = services.repeaterSync?.network?.data;
+    if (net != null) {
+      for (final r in net.nearby(lat, lon, radiusKm: radiusM / 1000, maxAdvertAge: const Duration(days: 14), now: services.clock().toUtc())) {
+        byKey.putIfAbsent(r.key, () => r);
+      }
+      if (always.isNotEmpty) {
+        for (final r in net.rows) {
+          if (always.contains(r.key)) byKey.putIfAbsent(r.key, r.toRef);
+        }
+      }
+    }
+    return byKey.values.toList();
+  }
+
+  /// The repeaters whose name holds [text] or whose key starts with it, for a search field: [knownRepeaters] first, then
+  /// the whole network's list. So a search also answers without a location or a chosen region, and for another region.
+  List<RepeaterRef> searchRepeaters(String text, {int max = 8, bool Function(RepeaterRef r)? where}) {
+    final q = text.trim().toLowerCase();
+    if (q.isEmpty) return const [];
+    final byKey = <String, RepeaterRef>{};
+    for (final r in knownRepeaters.followedBy((services.repeaterSync?.network?.data.rows ?? const []).map((n) => n.toRef()))) {
+      if (!r.name.toLowerCase().contains(q) && !r.key.toLowerCase().startsWith(q)) continue;
+      if (where == null || where(r)) byKey.putIfAbsent(r.key.toLowerCase(), () => r);
+      if (byKey.length >= max) break;
+    }
+    return byKey.values.toList();
+  }
 
   void _setRepeaters(List<RepeaterRef> list) {
     _repeaters = list;
@@ -5151,11 +5248,21 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       if (!quiet) _say('Set up this phone first, in Settings › Account.');
       return;
     }
+    // meshsonar.com itself answers with its own region (Columbus): ask the viewed region's host. None known yet: this runs
+    // again when it is ([_syncViewing]).
+    final viewing = viewingRegion;
+    final hub = isSameServer(_settings.serverUrl, defaultServerUrl);
+    if (hub && viewing == null) {
+      if (!quiet) _say('Choose a region first.');
+      return;
+    }
     try {
-      final list = await client.repeaters(key);
+      final list = await _coverageClient(viewing).repeaters(key);
+      if (hub && viewing?.code != viewingRegion?.code) return; // switched meanwhile: that region's own read follows
       _repeatersAt = services.clock();
-      // An empty answer never wipes names we already have (names are only a display aid).
-      if (list.isNotEmpty || _repeaters.isEmpty) {
+      // An empty answer never wipes the names of the same region (names are only a display aid).
+      if (list.isNotEmpty || _repeaters.isEmpty || _repeatersOf != viewing?.code) {
+        _repeatersOf = viewing?.code;
         _setRepeaters(list);
         await services.repeaterCache.save(list);
       }

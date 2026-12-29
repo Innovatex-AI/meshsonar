@@ -145,7 +145,11 @@ class SavedRadiosStore extends ChangeNotifier {
 
   /// What auto-connect goes to, unless held: the radio in use when the link dropped, and at launch the starred one. A radio picked
   /// by hand that drops comes back itself; before build 147 the app went to the starred radio in its place.
-  SavedRadio? get autoConnectTarget => _held ? null : _byId(_usedId) ?? starred;
+  SavedRadio? get autoConnectTarget => _held ? null : askedTarget;
+
+  /// What a press on Reconnect or the car's Connect goes to: the same radio, also after a disconnect on purpose, since now
+  /// the person asks for it.
+  SavedRadio? get askedTarget => _byId(_usedId) ?? starred;
 
   SavedRadio? byId(String id) => _byId(id);
 
@@ -301,6 +305,14 @@ class SavedRadiosStore extends ChangeNotifier {
     await load();
     if (_held) return;
     _held = true;
+    await _save();
+  }
+
+  /// The person asks for the radio again: auto-connect may have it back.
+  Future<void> releaseHold() async {
+    await load();
+    if (!_held) return;
+    _held = false;
     await _save();
   }
 

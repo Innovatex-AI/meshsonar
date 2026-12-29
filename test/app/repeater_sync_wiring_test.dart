@@ -169,6 +169,43 @@ void main() {
     expect(s.globalRepeaterSet.state, SyncState.ready);
   });
 
+  test('repeaters around a place: those there, whatever region the app shows (CarPlay listed ones 423 miles away)', () async {
+    final h = make();
+    await h.state.init();
+    await settle();
+    final s = h.state;
+    List<String> names(Iterable<RepeaterRef> l) => [for (final r in l) r.name]..sort();
+    expect(names(s.repeatersAround(47.6, -122.3)), ['Global-Far'], reason: 'none of Columbus, though the server list and the roster are');
+    expect(names(s.repeatersAround(30.0, -100.0)), isEmpty);
+    expect(names(s.repeatersAround(40.0, -83.0)), ['CMAT-DA', 'CMAT-EE', 'Global-AB', 'Roster-DA', 'Roster-EE']);
+    expect(names(s.repeatersAround(47.6, -122.3, always: {rosterDa})), ['Global-Far', 'Roster-DA'], reason: 'my own come along');
+    expect(names(s.repeatersAround(40.0, -83.0, always: {globalFar})), contains('Global-Far'));
+    expect(names(s.regionRepeaters), ['CMAT-DA', 'CMAT-EE', 'Roster-DA', 'Roster-EE']);
+    expect(names(s.knownRepeaters), ['CMAT-DA', 'CMAT-EE', 'Global-AB', 'Roster-DA', 'Roster-EE']);
+  });
+
+  test("the region follows the car's own position; a region picked by hand elsewhere is known not to hold it", () async {
+    const sea = RegionIndexEntry(code: 'SEA', slug: 'sea', name: 'Seattle, US', url: 'https://sea.meshsonar.com', bbox: [-123.0, 47.0, -121.5, 48.2]);
+    final h = make();
+    h.client.regionsIndexResult = const [cmh, sea];
+    await h.state.init();
+    await settle();
+    final s = h.state;
+    expect(s.currentRegion?.code, 'CMH');
+    expect(s.viewHoldsPhone, isTrue);
+    final now = s.services.clock().toUtc();
+    s.noteCarPosition(47.6, -122.3, now.subtract(const Duration(minutes: 5)));
+    expect(s.currentRegion?.code, 'CMH', reason: 'an old position of the car says nothing');
+    for (var i = 0; i < 8 && s.currentRegion?.code != 'SEA'; i++) {
+      s.noteCarPosition(47.6 + i * 0.01, -122.3, now.add(Duration(seconds: 30 * i + 1)));
+    }
+    expect(s.currentRegion?.code, 'SEA');
+    await s.setViewingRegion('CMH');
+    expect(s.viewHoldsPhone, isFalse);
+    await s.setViewingRegion(null);
+    expect(s.viewHoldsPhone, isTrue);
+  });
+
   test('the connection is back: the roster and the map layers that failed load without a tap or a region change', () async {
     final h = make();
     rosterOffline = true;
