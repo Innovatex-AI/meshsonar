@@ -142,7 +142,7 @@ Play asks for each foreground service type with a description and a short video 
 ## 8. Release
 
 1. Build: `scripts/build_android_release.sh`, then upload the AAB to the production track. Release name `<version> (<build>)`, notes from CHANGELOG.
-2. Countries: open in the United States and Canada. 122 more were sent to Google on Dec 28 2026, 8:21 PM ET, and open when Google clears them (124 in all). The list is the App Store's 141 without 17 that Play Console has only inside "Rest of World" (Afghanistan, Anguilla, Barbados, Bhutan, Brunei, Eswatini, Guyana, Kosovo, Madagascar, Malawi, Mauritania, Montenegro, Montserrat, Nauru, Palau, Sao Tome and Principe, St. Vincent and the Grenadines). Changing countries is a change Google reviews. Managed publishing is off: a release goes live when Google approves it.
+2. Countries: open in 124 since Dec 28 2026 (Google cleared the change in under an hour). The list is the App Store's 141 without 17 that Play Console has only inside "Rest of World" (Afghanistan, Anguilla, Barbados, Bhutan, Brunei, Eswatini, Guyana, Kosovo, Madagascar, Malawi, Mauritania, Montenegro, Montserrat, Nauru, Palau, Sao Tome and Principe, St. Vincent and the Grenadines). Changing countries is a change Google reviews. Managed publishing is off: a release goes live when Google approves it.
 
 ## 9. What to check in each bundle (last written down for 1.0.25-133)
 
