@@ -142,7 +142,7 @@ Play asks for each foreground service type with a description and a short video 
 ## 8. Release
 
 1. Build: `scripts/build_android_release.sh`, then upload the AAB to the production track. Release name `<version> (<build>)`, notes from CHANGELOG.
-2. Countries: United States and Canada so far. More are added after Google approves (the App Store is open in 141 of 175 countries). Managed publishing is off: a release goes live when Google approves it.
+2. Countries: open in the United States and Canada. 122 more were sent to Google on Dec 28 2026, 8:21 PM ET, and open when Google clears them (124 in all). The list is the App Store's 141 without 17 that Play Console has only inside "Rest of World" (Afghanistan, Anguilla, Barbados, Bhutan, Brunei, Eswatini, Guyana, Kosovo, Madagascar, Malawi, Mauritania, Montenegro, Montserrat, Nauru, Palau, Sao Tome and Principe, St. Vincent and the Grenadines). Changing countries is a change Google reviews. Managed publishing is off: a release goes live when Google approves it.
 
 ## 9. What to check in each bundle (last written down for 1.0.25-133)
 
@@ -159,7 +159,7 @@ Checked with `bundletool dump manifest`:
 `store/play/phone/` (7, 1236x2472, Play's 2:1 limit) and `store/play/tablet-10/` (5, 2560x1600), upload order = file name. Made 2026-12-28
 from the code of the 1.0.37 branch (fa9b1461 and e4d04333), dark look, made-up people and repeaters. How to make them again: `tool/store_shots/README.md`.
 
-**Not uploaded yet.** This set and the text in section 3 show 1.0.37: they go in with the bundle of 1.0.38 (178), the one that answers the refusal (section 11).
+This set and the text in section 3 went in with 1.0.38 (178) and are on the public page since Dec 28 2026.
 
 Icon `store/play/icon-512.png`, feature graphic `store/play/feature-graphic.png`.
 
@@ -168,6 +168,8 @@ Icon `store/play/icon-512.png`, feature graphic `store/play/feature-graphic.png`
 - Google refused 1.0.26 (138) on Dec 28 2026, 10:27 AM ET: "Auto App Quality Guidelines: Category not permitted". The manifest declared Android Auto for message
   notifications (`com.google.android.gms.car.application`, `<uses name="notification" />`). Google asks to remove it from every bundle on every track.
 - 1.0.38 (178) has no such entry; `test/platform/android_auto_manifest_test.dart` keeps it out. Nothing else was named in the refusal.
+- Google approved 1.0.38 (178) on Dec 28 2026; it is public at https://play.google.com/store/apps/details?id=com.meshsonar.app. The bundles 134 and 138 are inactive,
+  and Android Auto is not in the form factors.
 - Google's own list does allow "Communication - messaging notifications" on all tracks (developer.android.com/training/cars, Dec 10 2026), which is what we declared.
   Why the reviewer saw none is not stated. A guess: the listing reads as a wardriving tool, and without a radio no message arrives.
 - To bring it back in a later build: the manifest entry and `automotive_app_desc.xml` again, then an appeal (up to 7 days) or a review note with a video that shows

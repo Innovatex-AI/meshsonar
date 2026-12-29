@@ -10,7 +10,7 @@ A free, open-source [MeshCore](https://meshcore.co.uk) wardriving and companion 
 [![Website](https://img.shields.io/badge/website-meshsonar.com-0f766e?style=flat-square)](https://meshsonar.com)
 [![User guide](https://img.shields.io/badge/user%20guide-meshsonar.com%2Fguide-0f766e?style=flat-square)](https://meshsonar.com/guide)
 [![iOS](https://img.shields.io/badge/iOS%20%7C%20iPadOS-App%20Store-0f766e?style=flat-square)](https://apps.apple.com/us/app/meshsonar/id6829266096)
-[![Android](https://img.shields.io/badge/Android-APK-0f766e?style=flat-square)](https://github.com/Innovatex-AI/meshsonar/releases/latest)
+[![Android](https://img.shields.io/badge/Android-Google%20Play-0f766e?style=flat-square)](https://play.google.com/store/apps/details?id=com.meshsonar.app)
 [![Flutter](https://img.shields.io/badge/built%20with-Flutter-0f766e?style=flat-square)](https://flutter.dev)
 [![License: GPL v3+](https://img.shields.io/badge/license-GPL--3.0--or--later-0f766e?style=flat-square)](LICENSE)
 
@@ -28,7 +28,7 @@ It works with any MeshCore companion radio over Bluetooth, or over Wi-Fi if the 
 app too: chats, channels, contacts, rooms and repeater administration.
 
 **Get it:** [App Store](https://apps.apple.com/us/app/meshsonar/id6829266096) (iPhone and iPad, iOS 18 or newer) ·
-[Android APK](https://github.com/Innovatex-AI/meshsonar/releases/latest) (Android 7.0 or newer) ·
+[Google Play](https://play.google.com/store/apps/details?id=com.meshsonar.app) (Android 7.0 or newer; United States and Canada, more countries on the way) or the [Android APK](https://github.com/Innovatex-AI/meshsonar/releases/latest) ·
 [Heltec V4 firmware](https://meshsonar.com/firmware/) ([source](https://github.com/Innovatex-AI/meshsonar-firmware)) ·
 [set-up steps](https://meshsonar.com/app) ·
 [user guide with pictures](https://meshsonar.com/guide)
@@ -99,7 +99,7 @@ flowchart LR
 Everything is also on **[meshsonar.com/app](https://meshsonar.com/app)**.
 
 - **iPhone and iPad:** **[on the App Store](https://apps.apple.com/us/app/meshsonar/id6829266096)**, iOS 18 or newer.
-- **Android:** direct download. Get `MeshSonar-…-arm64.apk` from the **[latest Android release](https://github.com/Innovatex-AI/meshsonar/releases/latest)** on the phone, open it, allow your browser to install apps, and tap Install (if Play Protect warns, tap More details, then Install anyway). Step-by-step: [meshsonar.com/app#android](https://meshsonar.com/app#android). Android 7.0 or newer.
+- **Android:** **[on Google Play](https://play.google.com/store/apps/details?id=com.meshsonar.app)** in the United States and Canada, with more countries on the way. Direct download, everywhere: get `MeshSonar-…-arm64.apk` from the **[latest Android release](https://github.com/Innovatex-AI/meshsonar/releases/latest)** on the phone, open it, allow your browser to install apps, and tap Install (if Play Protect warns, tap More details, then Install anyway). Step-by-step: [meshsonar.com/app#android](https://meshsonar.com/app#android). Android 7.0 or newer. Google Play signs its copy with another key, so to change from the download to Google Play, save a backup in the app, uninstall it, then install from Google Play.
 - **Build it yourself:** see below. The code is GPL-3.0-or-later; macOS and Linux builds exist too.
 
 You also need a **MeshCore companion radio** (Bluetooth) and, to cover ground, a car.
