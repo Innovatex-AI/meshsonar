@@ -110,6 +110,15 @@ class PeopleStore {
     return n == null || n.isEmpty ? null : n;
   }
 
+  /// Every nickname by the first 12 hex of the key.
+  Map<String, String> nicknames() {
+    final id = radioId();
+    if (id == null) return const {};
+    return _nicks ??= {for (final p in store.people.list(id)) if (p.nick.trim().isNotEmpty) p.key12: p.nick.trim()};
+  }
+
+  Map<String, String>? _nicks;
+
   bool isBlocked(String key) => get(key)?.blocked ?? false;
 
   List<PersonRecord> get blocked {
@@ -121,6 +130,7 @@ class PeopleStore {
   Set<String>? _blockedNames;
 
   void invalidateNames() {
+    _nicks = null;
     _nickByName = null;
     _blockedNames = null;
   }

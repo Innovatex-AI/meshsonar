@@ -1,19 +1,17 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:meshsonar/ui/contacts/contacts_settings_sheet.dart' show radioContactRulesOpener;
 import 'package:meshsonar/chat/contact_port.dart';
 import 'package:meshsonar/chat/models.dart';
 import 'package:meshsonar/ui/contacts/contact_widgets.dart' show ContactAvatar;
 import 'package:meshsonar/ui/contacts/contacts_view.dart';
-import 'package:meshsonar/ui/contacts/radio_list_sheet.dart';
-import 'package:meshsonar/ui/design/tokens.dart';
+import 'package:meshsonar/ui/contacts/contacts_controller.dart';
 
 import '../../chat/contact_support.dart';
 import '../../chat/support.dart';
 import 'contacts_ui_support.dart';
-import '../../support/semantics_audit.dart';
 
 /// A radio that sends a few contacts, then waits for [gate]: the list is "in progress" for as long as the test wants.
 class SlowPort extends FakeRadioPort {
@@ -26,9 +24,6 @@ class SlowPort extends FakeRadioPort {
     return const ContactDownload(totalOnRadio: 350, cursor: 0);
   }
 }
-
-void advert(ContactsRig rig, int n, {String? name, int hops = 2, ContactType type = ContactType.repeater}) => rig.store.adverts.record(AdvertSeen(
-    radioId: radioA, publicKey: keyN(100 + n), type: type, name: name ?? 'Hill $n', firstTsMs: rig.clock.ms - 600000, lastTsMs: rig.clock.ms - 300000, pathLen: hops, advertTs: 1760000000));
 
 Future<ContactsRig> pumpView(WidgetTester tester, {int contacts = 0, bool link = true, double w = 390, double h = 844, double scale = 1, Brightness b = Brightness.light, void Function(ContactsRig)? before, void Function()? onConnect}) async {
   setScreen(tester, w: w, h: h, scale: scale);
@@ -52,16 +47,6 @@ void main() {
     expect(find.text('🇺🇸'), findsOneWidget);
   });
 
-  testWidgetsT('the letter bars take the new colours when the theme changes', (tester) async {
-    final rig = await pumpView(tester, contacts: 6);
-    final bar = find.byWidgetPredicate((w) => w is Container && w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('title-letter-'));
-    for (final b in [Brightness.dark, Brightness.light]) {
-      await tester.pumpWidget(hostApp(ContactsView(controller: rig.controller, onConnect: (_) {}), brightness: b));
-      await tester.pumpAndSettle();
-      expect(tester.widget<Container>(bar.first).color, AppColors.of(tester.element(bar.first)).bg, reason: '$b');
-    }
-  });
-
   group('states', () {
     testWidgetsT('(a) no radio ever: explains, one Connect radio button', (tester) async {
       var connects = 0;
@@ -72,22 +57,19 @@ void main() {
       expect(connects, 1);
     });
 
-    testWidgetsT('(b) connected, nothing yet: empty state with Announce myself and Scan a QR code', (tester) async {
+    testWidgetsT('(b) connected, nothing yet: says so and offers who was heard, or Add contact', (tester) async {
       await pumpView(tester, contacts: 0);
       expect(find.byKey(const Key('contacts-empty')), findsOneWidget);
       expect(find.text('No contacts yet'), findsOneWidget);
-      expect(find.byKey(const Key('contacts-send-advert')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('contacts-scan-qr')));
+      await tester.tap(find.text('Add contact'));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('contacts-search')), findsNothing, reason: 'the Add contact screen opened');
+      expect(find.byKey(const Key('add-contact')), findsOneWidget);
     });
 
-    testWidgetsT('(c) radio away: the saved list is still there and there is no Add/filter chrome', (tester) async {
+    testWidgetsT('(c) radio away: the saved list is still there', (tester) async {
       await pumpView(tester, contacts: 6, link: false);
       expect(tile(1), findsOneWidget);
-      expect(find.byKey(const Key('contacts-add')), findsNothing);
-      expect(find.byKey(const Key('contacts-filters')), findsNothing);
-      expect(find.byKey(const Key('contacts-usage')), findsNothing);
+      expect(find.text('6 of 100 on your radio'), findsOneWidget);
     });
 
     testWidgetsT('(d) sync in progress: one banner with counts, the list stays usable', (tester) async {
@@ -128,92 +110,86 @@ void main() {
       expect(rig.store.contacts.count(radioA), 8);
     });
 
-    testWidgetsT('(f) radio list full: card with numbers, Free up space frees a slot and the card goes', (tester) async {
+    testWidgetsT('(f) radio list full: a card with Clean up; from 90 percent it says nearly full; below that nothing', (tester) async {
       setScreen(tester);
       final rig = ContactsRig();
       addTearDown(rig.dispose);
-      rig.port.capacity = 4;
-      for (var i = 1; i <= 4; i++) {
+      rig.port.capacity = 10;
+      for (var i = 1; i <= 8; i++) {
         rig.port.radioAdd(radioContact(i));
       }
       rig.chat.contacts.attach(rig.port);
       await rig.chat.contacts.syncNow();
-      rig.chat.contacts.radioFull();
+      rig.chat.contacts.answerPolicyPrompt('keep');
       await tester.pumpWidget(hostApp(ContactsView(controller: rig.controller)));
       await tester.pump();
-      expect(find.byKey(const Key('banner-full')), findsOneWidget);
-      expect(find.textContaining('(4 of 4)'), findsOneWidget);
+      expect(find.byKey(const Key('banner-full')), findsNothing);
+      await rig.chat.contacts.addByKey(keyN(9), name: 'Nine');
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('9 of 10 on your radio'), findsOneWidget);
+      expect(find.textContaining('nearly full'), findsOneWidget);
+      await rig.chat.contacts.addByKey(keyN(10), name: 'Ten');
+      await tester.pump();
+      await tester.pump();
+      expect(find.textContaining('contact list is full'), findsOneWidget);
       await tester.tap(find.byKey(const Key('banner-free')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('radio-list-sheet')), findsOneWidget);
-      await tester.tap(find.byKey(Key('cleanup-${k(1)}')));
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('radio-list-remove')));
-      await tester.pumpAndSettle();
-      expect(rig.port.table.length, 3);
-      expect(rig.store.contacts.count(radioA), 4, reason: 'still on the phone');
-      Navigator.of(tester.element(find.byKey(const Key('radio-list-sheet')))).pop();
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('banner-full')), findsNothing);
+      expect(find.byKey(const Key('cleanup')), findsOneWidget);
     });
 
-    testWidgetsT('(f2) radio full of favorites: they can still be picked and taken off', (tester) async {
-      setScreen(tester);
-      final rig = ContactsRig();
-      addTearDown(rig.dispose);
-      await rig.withContacts(3);
-      for (var i = 1; i <= 3; i++) {
-        rig.chat.contacts.setFavourite(keyN(i), true);
-      }
-      await tester.pumpWidget(hostApp(Builder(builder: (c) => TextButton(onPressed: () => showRadioListSheet(c, rig.controller), child: const Text('open')))));
-      await tester.tap(find.text('open'));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('radio-list-none')), findsNothing);
-      await tester.tap(find.byKey(Key('kept-${k(2)}')));
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('radio-list-remove')));
-      await tester.pumpAndSettle();
-      expect(rig.port.table.length, 2);
-      expect(rig.store.contacts.count(radioA), 3);
-    });
-
-    testWidgetsT('(g) foot: "N of M contacts on your radio" opens the radio list; Manage contacts opens settings', (tester) async {
+    testWidgetsT('(g) the menu: Select, Clean up, Who gets added, Blocked, Export', (tester) async {
       await pumpView(tester, contacts: 5);
-      await tester.dragUntilVisible(find.byKey(const Key('contacts-usage')), find.byKey(const Key('contacts-list')), const Offset(0, -150));
-      expect(find.text('5 of 100 contacts on your radio'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('contacts-usage')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('radio-list-sheet')), findsOneWidget);
-      expect(find.text('5 of 100 used'), findsOneWidget);
-    });
-
-    testWidgetsT('(g2) Manage contacts opens, also while the radio is away: a link to the radio rules and the ignored list', (tester) async {
-      final rig = await pumpView(tester, contacts: 5, link: false);
-      await tester.dragUntilVisible(find.byKey(const Key('contacts-manage')), find.byKey(const Key('contacts-list')), const Offset(0, -150));
       await tester.tap(find.byKey(const Key('contacts-manage')));
       await tester.pumpAndSettle();
-      expect(rig.chat.contacts.connected, isFalse);
-      expect(find.byKey(const Key('contacts-radio-rules')), findsOneWidget, reason: 'the rules have one home: Radio settings');
-      expect(find.text('Ignored'), findsOneWidget);
+      for (final k in ['select', 'cleanup', 'adding', 'blocked', 'export']) {
+        expect(find.byKey(Key('manage-$k')), findsOneWidget, reason: k);
+      }
+      await tester.tap(find.byKey(const Key('manage-select')));
+      await tester.pumpAndSettle();
+      expect(find.text('0 selected'), findsOneWidget);
     });
 
-    testWidgetsT('(h) ask-first offer: "Change in Radio settings" opens the Radio page; the card goes; nothing is changed here', (tester) async {
-      var opened = 0;
-      final was = radioContactRulesOpener;
-      radioContactRulesOpener = (_) => opened++;
-      addTearDown(() => radioContactRulesOpener = was);
+    testWidgetsT('(h) ask-first offer: Choose who opens Who gets added; Ask me goes to the radio', (tester) async {
       final rig = await pumpView(tester, contacts: 3);
-      expect(find.byKey(const Key('ask-first')), findsOneWidget);
       await tester.tap(find.byKey(const Key('ask-yes')));
-      await tester.pump();
-      await tester.pump();
-      expect(rig.port.policy.askBeforeAdding, isFalse, reason: 'the rule is changed on the Radio page, not by the card');
-      expect(rig.chat.contacts.policyPromptAnswer, 'ask');
-      expect(opened, 1, reason: 'opens Radio settings');
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('ask-first')), findsNothing);
+      expect(rig.port.policy.askBeforeAdding, isFalse, reason: 'nothing changes before Save');
+      await tester.tap(find.byKey(const Key('add-mode-ask')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('who-save')));
+      await tester.pumpAndSettle();
+      expect(rig.port.policy.askBeforeAdding, isTrue);
+      expect(rig.port.policy.autoAddChat, isFalse);
     });
 
-    testWidgetsT('(h2) ask-first offer: "Keep automatic" leaves the radio alone and does not come back', (tester) async {
+    testWidgetsT('(h1) Who gets added: chosen kinds, how far, replace the oldest', (tester) async {
+      final rig = await pumpView(tester, contacts: 3);
+      await tester.tap(find.byKey(const Key('ask-yes')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('add-mode-chosen')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('who-rooms')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('who-rooms')));
+      await tester.ensureVisible(find.byKey(const Key('who-overwrite')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('who-overwrite')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('who-hops')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('who-hops')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('who-hops-3')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('who-save')));
+      await tester.pumpAndSettle();
+      final p = rig.port.policy;
+      expect((p.askBeforeAdding, p.autoAddChat, p.autoAddRooms, p.autoAddRepeaters, p.overwriteOldest, p.maxHops), (true, true, true, false, true, 3));
+    });
+
+    testWidgetsT('(h2) ask-first offer: Keep it leaves the radio alone and does not come back', (tester) async {
       final rig = await pumpView(tester, contacts: 3);
       await tester.tap(find.byKey(const Key('ask-keep')));
       await tester.pump();
@@ -227,60 +203,88 @@ void main() {
       await tester.enterText(find.byKey(const Key('contacts-search')), 'zzz');
       await tester.pump();
       await tester.pump();
-      expect(find.text('No contact matches \u201Czzz\u201D'), findsOneWidget);
+      expect(find.text('No matches for \u201Czzz\u201D'), findsOneWidget);
       await tester.tap(find.byKey(const Key('contacts-clear-search')));
       await tester.pump();
       await tester.pump();
       expect(find.byKey(const Key('contacts-no-match')), findsNothing);
       expect(tile(2), findsOneWidget);
     });
-
-    testWidgetsT('(j) a full radio: "Your radio\'s contact list is full" with a button to the radio\'s list; nobody is removed (D1)', (tester) async {
-      final rig = ContactsRig();
-      addTearDown(rig.dispose);
-      setScreen(tester);
-      rig.port.capacity = 3;
-      for (var i = 1; i <= 3; i++) {
-        rig.port.radioAdd(radioContact(i));
-      }
-      rig.chat.contacts.attach(rig.port);
-      await rig.chat.contacts.syncNow();
-      rig.store.contacts.upsert(radioContact(9));
-      await tester.pumpWidget(hostApp(ContactsView(controller: rig.controller)));
-      await tester.pump();
-      await tester.runAsync(() async {
-        try {
-          await rig.chat.contacts.ensureOnRadio(keyN(9));
-        } on ContactTableFull {
-          // The radio refused: its list is full.
-        }
-      });
-      await tester.pump();
-      await tester.pump();
-      expect(find.byKey(const Key('banner-full')), findsOneWidget);
-      expect(find.textContaining("Your radio's contact list is full"), findsOneWidget);
-      expect(find.textContaining('still in your contacts'), findsNothing, reason: 'build 76 took someone off the radio and said so');
-      expect(rig.port.removes, isEmpty);
-      await tester.tap(find.byKey(const Key('banner-free')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('radio-list-sheet')), findsOneWidget);
-    });
   });
 
   group('list behaviour', () {
-    testWidgetsT('people only: repeaters and rooms are not listed; favourites section first, then letter headers; no filter chips', (tester) async {
-      await pumpView(tester, contacts: 10, before: (rig) => rig.chat.contacts.setFavourite(keyN(4), true));
-      expect(find.byKey(const Key('title-favourites')), findsOneWidget);
-      expect(find.byKey(const Key('title-letter-N')), findsOneWidget);
-      expect(tile(5), findsNothing, reason: 'repeater');
-      expect(tile(7), findsNothing, reason: 'room');
-      expect(find.byType(ChoiceChip), findsNothing);
-      expect(tester.getTopLeft(tile(4)).dy, lessThan(tester.getTopLeft(tile(1)).dy));
-      // D5 / C-V2: the route alone (no "Person ·" on a list of people), and how recently heard in words, not bars.
-      expect(find.text('No path yet'), findsWidgets);
-      expect(find.textContaining('Person ·'), findsNothing);
-      expect(find.byKey(Key('contact-heard-${keyN(1).substring(0, 8)}')), findsOneWidget);
-      expect(find.text('Search 7 contacts'), findsOneWidget);
+    testWidgetsT('everybody on the radio in one list; the chips narrow it to favorites or one kind', (tester) async {
+      await pumpView(tester, contacts: 10, h: 1400, before: (rig) => rig.chat.contacts.setFavourite(keyN(4), true));
+      for (var i = 1; i <= 10; i++) {
+        expect(tile(i), findsOneWidget, reason: '$i');
+      }
+      expect(find.byKey(Key('contact-star-${k(4)}')), findsOneWidget);
+      Future<void> pick(String f) async {
+        await tester.ensureVisible(find.byKey(Key('filter-$f')));
+        await tester.tap(find.byKey(Key('filter-$f')));
+        await tester.pump();
+        await tester.pump();
+      }
+
+      await pick('favourites');
+      expect(tile(4), findsOneWidget);
+      expect(tile(1), findsNothing);
+      await pick('repeaters');
+      expect(tile(5), findsOneWidget);
+      expect(tile(10), findsOneWidget);
+      expect(tile(4), findsNothing);
+      await pick('rooms');
+      expect(tile(7), findsOneWidget);
+      await pick('sensors');
+      expect(find.text('Nobody here'), findsOneWidget);
+      await tester.tap(find.text('Show all'));
+      await tester.pump();
+      await tester.pump();
+      expect(tile(1), findsOneWidget);
+    });
+
+    testWidgetsT('a row: the nickname first, the radio\'s own name under it with hops and distance', (tester) async {
+      await pumpView(tester, contacts: 2, before: (rig) {
+        rig.chat.contacts.rename(keyN(1), 'Mum');
+        rig.store.contacts.upsert(rig.store.contacts.get(radioA, keyN(2))!.copyWith(lat: 52.1, lon: 4.0, outPath: Uint8List.fromList([1, 2]), outPathLen: 2));
+        rig.controller.here = (lat: 52.0, lon: 4.0);
+      });
+      expect(find.text('Mum'), findsOneWidget);
+      expect(tester.widget<Text>(find.byKey(Key('contact-line-${k(1)}'))).data, 'Node 1 · No path yet');
+      expect(tester.widget<Text>(find.byKey(Key('contact-line-${k(2)}'))).data, startsWith('2 hops'));
+    });
+
+    test('sort: last heard, name, distance, hops; unknown last; remembered', () async {
+      final rig = ContactsRig();
+      addTearDown(rig.dispose);
+      await rig.withContacts(4);
+      Contact c(int n) => rig.store.contacts.get(radioA, keyN(n))!;
+      final now = rig.clock.ms;
+      rig.store.contacts.upsert(c(1).copyWith(lastHeardMs: now - 1000, lat: 52.3, lon: 4.0, name: 'Delta'));
+      rig.store.contacts.upsert(c(2).copyWith(lastHeardMs: now - 9000, lat: 52.1, lon: 4.0, name: 'alpha', outPath: Uint8List.fromList([1, 2, 3]), outPathLen: 3));
+      rig.store.contacts.upsert(c(3).copyWith(lastHeardMs: now - 5000, name: 'Charlie', outPath: Uint8List.fromList([1]), outPathLen: 1));
+      rig.store.contacts.upsert(c(4).copyWith(lastHeardMs: now - 7000, lat: 52.0, lon: 4.0, name: 'Bravo'));
+      rig.controller.here = (lat: 52.0, lon: 4.0);
+      List<String> names() => [for (final r in rig.controller.rows) r.contact.name];
+      rig.controller.setSort(ContactSort.name);
+      expect(names(), ['alpha', 'Bravo', 'Charlie', 'Delta']);
+      rig.controller.setSort(ContactSort.distance);
+      expect(names(), ['Bravo', 'alpha', 'Delta', 'Charlie']);
+      rig.controller.setSort(ContactSort.hops);
+      expect(names(), ['Charlie', 'alpha', 'Bravo', 'Delta']);
+      rig.controller.setSort(ContactSort.heard);
+      expect(names(), ['Delta', 'Charlie', 'Bravo', 'alpha']);
+      rig.controller.setSort(ContactSort.hops);
+      final again = ContactsController(chat: rig.chat);
+      addTearDown(again.dispose);
+      expect(again.sort, ContactSort.hops);
+    });
+
+    testWidgetsT('a contact that is not on the radio stands apart, under "Only on this phone"', (tester) async {
+      await pumpView(tester, contacts: 3, before: (rig) => rig.store.contacts.upsert(radioContact(9).copyWith(onRadio: false)));
+      expect(find.byKey(const Key('phone-only-header')), findsOneWidget);
+      expect(tester.getTopLeft(tile(9)).dy, greaterThan(tester.getTopLeft(find.byKey(const Key('phone-only-header'))).dy));
+      expect(find.text('3 of 100 on your radio'), findsOneWidget);
     });
 
     testWidgetsT('search narrows by name', (tester) async {
@@ -301,7 +305,7 @@ void main() {
       expect(find.text('Node 2'), findsWidgets);
     });
 
-    testWidgetsT('swipe right: Message opens the conversation, Favourite toggles and moves the row', (tester) async {
+    testWidgetsT('swipe right: Message opens the conversation, Favorite toggles', (tester) async {
       final rig = await pumpView(tester, contacts: 3);
       await tester.drag(tile(2), const Offset(300, 0));
       await tester.pumpAndSettle();
@@ -313,7 +317,6 @@ void main() {
       await tester.tap(find.byKey(Key('swipe-favourite-${k(2)}')));
       await tester.pumpAndSettle();
       expect(rig.store.contacts.get(radioA, keyN(2))!.favourite, isTrue);
-      expect(find.byKey(const Key('title-favourites')), findsOneWidget);
     });
 
     testWidgetsT('swipe left: Ping while connected opens its sheet; offline it says to connect (no dead button)', (tester) async {
@@ -335,25 +338,36 @@ void main() {
       expect(find.text('Connect your radio to use this.'), findsOneWidget);
     });
 
-    testWidgetsT('swipe left: Remove asks in an action sheet, then removes with Undo', (tester) async {
+    testWidgetsT('swipe left: Delete asks; Undo for ten seconds, and only then is it deleted from the radio', (tester) async {
       final rig = await pumpView(tester, contacts: 3);
-      await tester.drag(tile(2), const Offset(-300, 0));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(Key('swipe-remove-${k(2)}')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('remove-confirm')), findsOneWidget);
+      Future<void> delete() async {
+        await tester.drag(tile(2), const Offset(-300, 0));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(Key('swipe-remove-${k(2)}')));
+        await tester.pumpAndSettle();
+      }
+
+      await delete();
       await tester.tap(find.byKey(const Key('remove-cancel')));
       await tester.pumpAndSettle();
-      expect(rig.store.contacts.get(radioA, keyN(2)), isNotNull);
-      await tester.drag(tile(2), const Offset(-300, 0));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(Key('swipe-remove-${k(2)}')));
-      await tester.pumpAndSettle();
+      expect(tile(2), findsOneWidget);
+      await delete();
       await tester.tap(find.byKey(const Key('remove-confirm')));
       await tester.pumpAndSettle();
-      expect(rig.store.contacts.get(radioA, keyN(2)), isNull);
       expect(tile(2), findsNothing);
-      expect(find.text('Undo'), findsOneWidget);
+      expect(rig.port.removes, isEmpty, reason: 'nothing is sent while Undo stands');
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(tile(2), findsOneWidget);
+      await tester.pump(const Duration(seconds: 12));
+      expect(rig.port.removes, isEmpty);
+      await delete();
+      await tester.tap(find.byKey(const Key('remove-confirm')));
+      await tester.pump(const Duration(seconds: 11));
+      await tester.pump();
+      expect(rig.port.table.containsKey(keyN(2)), isFalse);
+      expect(rig.store.contacts.get(radioA, keyN(2)), isNull);
+      await tester.pumpAndSettle();
     });
 
     testWidgetsT('pull to refresh does a full read of the radio', (tester) async {
@@ -368,41 +382,6 @@ void main() {
     });
   });
 
-  group('New nodes nearby', () {
-    testWidgetsT('ONE collapsed row; See all opens a sheet; Ignore removes; Add puts it on the radio', (tester) async {
-      final rig = await pumpView(tester, contacts: 3, before: (rig) {
-        for (var i = 1; i <= 5; i++) {
-          advert(rig, i);
-        }
-      });
-      expect(find.text('New nodes nearby (5)'), findsOneWidget);
-      expect(find.byKey(Key('nearby-${keyN(101).substring(0, 8)}')), findsNothing, reason: 'collapsed');
-      await tester.tap(find.byKey(const Key('nearby-row')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(Key('nearby-${keyN(101).substring(0, 8)}')), findsOneWidget);
-      expect(find.textContaining('heard 5 min ago, via 2 repeaters'), findsWidgets);
-      await tester.tap(find.byKey(Key('nearby-ignore-${keyN(101).substring(0, 8)}')));
-      await tester.pump();
-      await tester.pump();
-      expect(find.byKey(Key('nearby-${keyN(101).substring(0, 8)}')), findsNothing);
-      await tester.tap(find.byKey(Key('nearby-add-${keyN(102).substring(0, 8)}')));
-      await tester.pump();
-      await tester.pump();
-      await tester.pump();
-      expect(rig.port.table.containsKey(keyN(102)), isTrue);
-      await tester.pump(const Duration(seconds: 5));
-    });
-
-    testWidgetsT('semantics: a new node row reads name, type and how it was heard', (tester) async {
-      final handle = tester.ensureSemantics();
-      await pumpView(tester, contacts: 1, before: (rig) => advert(rig, 1, name: 'Hilltop'));
-      await tester.tap(find.byKey(const Key('nearby-row')));
-      await tester.pumpAndSettle();
-      expect(find.bySemanticsLabel(RegExp('New node Hilltop, Repeater, heard 5 min ago, via 2 repeaters')), findsOneWidget);
-      handle.dispose();
-    });
-  });
-
   group('accessibility and layout matrix', () {
     final sizes = [(w: 393.0, h: 852.0), (w: 375.0, h: 667.0), (w: 744.0, h: 1133.0), ipadSize];
     for (final size in sizes) {
@@ -410,9 +389,8 @@ void main() {
         for (final dark in [false, true]) {
           testWidgetsT('everything at once: ${size.w.toInt()}x${size.h.toInt()} text x$scale ${dark ? 'dark' : 'light'}', (tester) async {
             final rig = await pumpView(tester, contacts: 14, w: size.w, h: size.h, scale: scale, b: dark ? Brightness.dark : Brightness.light, before: (rig) {
-              for (var i = 1; i <= 4; i++) {
-                advert(rig, i);
-              }
+              rig.chat.contacts.rename(keyN(3), 'A nickname');
+              rig.chat.contacts.setBlocked(keyN(4), true);
               rig.chat.contacts.radioFull();
               rig.chat.contacts.setFavourite(keyN(2), true);
             });
@@ -424,10 +402,10 @@ void main() {
             await tester.pump();
             final sem = tester.ensureSemantics();
             await tester.pump();
-            if (scale < 2.0) expectHeader(tester); // sticky letter headers are below the fold at large text
             sem.dispose();
             await expectAccessibleIos(tester);
             expect(rig.chat.contacts.state.tableFull, isTrue);
+            await tester.pumpAndSettle();
           });
         }
       }

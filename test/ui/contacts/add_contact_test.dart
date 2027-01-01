@@ -3,7 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/chat/mesh_links.dart';
 import 'package:meshsonar/chat/models.dart';
 import 'package:meshsonar/ui/contacts/add_contact_screen.dart';
-import 'package:meshsonar/ui/contacts/contacts_settings_sheet.dart';
+import 'package:meshsonar/chat/sender_resolver.dart';
+import 'package:meshsonar/ui/contacts/found_person.dart';
 import 'package:meshsonar/ui/contacts/qr_scan_screen.dart';
 
 import '../../chat/contact_support.dart';
@@ -233,57 +234,48 @@ void main() {
     });
   });
 
-  group('contact settings sheet', () {
-    Future<ContactsRig> pumpSettings(WidgetTester tester, {bool link = true, double scale = 1, double w = 390, double h = 844}) async {
-      setScreen(tester, w: w, h: h, scale: scale);
-      final rig = ContactsRig();
-      addTearDown(rig.dispose);
-      rig.chat.contacts.attach(rig.port);
-      await rig.chat.contacts.syncNow();
-      if (!link) rig.chat.contacts.detach();
-      await tester.pumpWidget(hostApp(Builder(builder: (c) => TextButton(key: const Key('open'), onPressed: () => showContactsSettings(c, rig.controller), child: const Text('open')))));
-      await tester.tap(find.byKey(const Key('open')));
+  group('find by name', () {
+    SenderMatch site(int n, String name) => SenderMatch(publicKey: keyN(n), name: name, source: SenderSource.site, lastHeardMs: 1760000000000);
+
+    Future<ContactsRig> openFind(WidgetTester tester, Future<List<SenderMatch>> Function(String q) ask) async {
+      debugSiteSearch = ask;
+      addTearDown(() => debugSiteSearch = null);
+      final rig = await pumpAdd(tester);
+      rig.store.adverts.record(AdvertSeen(radioId: radioA, publicKey: keyN(60), type: ContactType.companion, name: 'Jan Hill', firstTsMs: 1, lastTsMs: rig.clock.ms));
+      await tester.tap(find.byKey(const Key('add-find')));
       await tester.pumpAndSettle();
       return rig;
     }
 
-    testWidgetsT('the sheet holds no radio switches: one row links to the rules in Radio settings (overhaul 12-13)', (tester) async {
-      await pumpSettings(tester);
-      expect(find.byKey(const Key('set-ask')), findsNothing);
-      expect(find.byKey(const Key('set-hops')), findsNothing);
-      expect(find.byKey(const Key('contacts-radio-rules')), findsOneWidget);
-      expect(find.text('Contact rules on your radio'), findsOneWidget);
+    testWidgetsT('heard first, then the website; Add puts them on the radio', (tester) async {
+      final rig = await openFind(tester, (q) async => [site(61, 'Jan de Boer'), site(60, 'Jan Hill')]);
+      await tester.enterText(find.byKey(const Key('find-field')), 'jan');
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(find.byKey(Key('found-${keyN(60).substring(0, 8)}')), findsOneWidget, reason: 'one row, though both know them');
+      await tester.tap(find.byKey(Key('found-add-${keyN(61).substring(0, 8)}')));
+      await tester.pumpAndSettle();
+      expect(rig.port.table.containsKey(keyN(61)), isTrue);
+      expect(find.text('Contact'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
     });
 
-    testWidgetsT('ignored nodes can be restored', (tester) async {
-      setScreen(tester);
-      final rig = ContactsRig();
-      addTearDown(rig.dispose);
-      rig.chat.contacts.attach(rig.port);
-      await rig.chat.contacts.syncNow();
-      rig.store.adverts.record(AdvertSeen(radioId: radioA, publicKey: keyN(150), name: 'Far Hill', firstTsMs: 1, lastTsMs: 2));
-      rig.chat.contacts.ignoreNearby(keyN(150));
-      await tester.pumpWidget(hostApp(Builder(builder: (c) => TextButton(key: const Key('open'), onPressed: () => showContactsSettings(c, rig.controller), child: const Text('open')))));
-      await tester.tap(find.byKey(const Key('open')));
+    testWidgetsT('the website away: says so, what was heard stays', (tester) async {
+      await openFind(tester, (q) async => throw StateError('offline'));
+      await tester.enterText(find.byKey(const Key('find-field')), 'jan');
+      await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
-      expect(find.text('Far Hill'), findsOneWidget);
-      await tester.ensureVisible(find.text('Restore'));
-      await tester.tap(find.text('Restore'));
-      await tester.pumpAndSettle();
-      expect(rig.chat.contacts.nearby().single.name, 'Far Hill');
+      expect(find.byKey(const Key('find-failed')), findsOneWidget);
+      expect(find.byKey(Key('found-${keyN(60).substring(0, 8)}')), findsOneWidget);
     });
 
-    for (final size in [phoneSize, ipadSize]) {
-      for (final scale in [1.0, 2.5]) {
-        testWidgetsT('layout ${size.w.toInt()} x$scale', (tester) async {
-          final rig = await pumpSettings(tester, scale: scale, w: size.w, h: size.h);
-          await rig.chat.contacts.setPolicy(rig.port.policy.copyWith(askBeforeAdding: true));
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
-          await expectAccessible(tester);
-        });
-      }
-    }
+    testWidgetsT('nobody: says so', (tester) async {
+      await openFind(tester, (q) async => const []);
+      await tester.enterText(find.byKey(const Key('find-field')), 'zed');
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('find-none')), findsOneWidget);
+    });
   });
 }
 

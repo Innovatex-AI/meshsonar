@@ -199,7 +199,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
       onChanged: onChanged,
       style: AppType.body.copyWith(color: c.textPrimary),
       placeholderStyle: AppType.body.copyWith(color: c.textMuted),
-      padding: const EdgeInsets.all(Gap.m),
+      padding: const EdgeInsets.symmetric(horizontal: Gap.m, vertical: 14),
       decoration: BoxDecoration(color: c.surfaceHigh, borderRadius: BorderRadius.circular(12)),
     );
   }
@@ -207,7 +207,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    final paste = CupertinoButton.tinted(key: const Key('add-clipboard'), minimumSize: const Size(Hit.min, Hit.minAndroid), onPressed: _paste, child: const Text('Paste'));
+    final paste = CupertinoButton(key: const Key('add-clipboard'), minimumSize: const Size(Hit.minAndroid, Hit.minAndroid), onPressed: _paste, child: const Text('Paste'));
     final add = CupertinoButton.filled(
       key: const Key('add-submit'),
       minimumSize: const Size(Hit.min, Hit.minAndroid),
@@ -216,7 +216,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
     );
     return ContactsPage(
       title: 'Add contact',
-      child: ListView(key: const Key('add-contact'), padding: const EdgeInsets.only(top: Gap.m, bottom: Gap.xl), children: [
+      child: SingleChildScrollView(key: const Key('add-contact'), padding: const EdgeInsets.only(top: Gap.m, bottom: Gap.xl), child: Column(children: [
         ProfileGroup(rows: [
           _way(const Key('add-scan'), AppSymbols.qrcode, 'Scan a QR code', 'Point the camera at their code.', _scan),
           _way(const Key('add-find'), AppSymbols.magnifyingglass, 'Find by name', 'Among everybody heard, and on meshsonar.com.', () => FindPersonScreen.open(context, widget.controller)),
@@ -238,7 +238,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
           ]),
         ),
         ProfileGroup(rows: [_way(const Key('add-mine'), AppSymbols.qrcode, 'Show my QR code', 'Let someone scan it to add you.', _showMine)]),
-      ]),
+      ])),
     );
   }
 }

@@ -58,7 +58,7 @@ void main() {
     await rig.withContacts(1);
     rig.store.messages.insert(msg('in1', out: false, state: MessageState.received, snr: 7.5, pathLen: 2));
     await open(tester, 'in1');
-    expect(find.text('From Ann KE8ANN'), findsOneWidget);
+    expect(find.text('From Node 1'), findsOneWidget, reason: 'their name as the contacts have it now');
     // MeshCore One's order for a received message: Hops, (Path hash size), (Region), Signal, Sent, Received.
     String row(String k) => tester.widget<Text>(find.byKey(Key('details-$k'))).data!;
     expect(row('Hops'), '2');

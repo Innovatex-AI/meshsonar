@@ -283,7 +283,7 @@ void main() {
       expect(await itemsFor(tester, newest(key)), ['reply', 'copy', 'details', 'delete']);
     });
 
-    testWidgets('a received channel message adds Block sender; a sent one: Send again, Copy, Details, Delete', (tester) async {
+    testWidgets('a received channel message opens who wrote it; a sent one: Send again, Copy, Details, Delete', (tester) async {
       setSize(tester);
       final ch = await kit.channel(1, 'Ohio');
       kit.incoming(ch, 'Ann', 'hello');
@@ -292,7 +292,13 @@ void main() {
       await tester.runAsync(() => kit.service.pump());
       await open(tester, ch.convKey);
       final theirs = kit.service.page(ch.convKey).messages.firstWhere((m) => !m.isOutgoing);
-      expect(await itemsFor(tester, theirs), ['reply', 'copy', 'details', 'block', 'delete']);
+      await tester.longPress(find.byKey(Key('bubble-${theirs.id}')));
+      await settle(tester);
+      for (final id in ['message', 'add', 'mention', 'reply', 'copy', 'map', 'info', 'block', 'delete']) {
+        expect(find.byKey(Key('sender-$id')), findsOneWidget, reason: id);
+      }
+      Navigator.of(tester.element(find.byKey(const Key('sender-sheet')))).pop();
+      await settle(tester);
       expect(await itemsFor(tester, kit.store.messages.get(mine.id)!), ['sendAgain', 'copy', 'details', 'delete']);
     });
 
@@ -313,25 +319,26 @@ void main() {
       expect(kit.store.messages.get(m.id)!.failReason, FailReason.cancelled);
     });
 
-    testWidgets('Reply puts @[Name] in the box; Block sender asks, then hides them', (tester) async {
+    testWidgets('Reply puts @[Name] and the start of the message in the box; Block hides them and Undo brings them back', (tester) async {
       setSize(tester);
       final ch = await kit.channel(1, 'Ohio');
       kit.incoming(ch, 'Ann', 'hello');
       await open(tester, ch.convKey);
       await tester.longPress(find.byKey(Key('bubble-${newest(ch.convKey).id}')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('act-reply')));
+      await tester.tap(find.byKey(const Key('sender-reply')));
       await tester.pumpAndSettle();
-      expect(tester.widget<CupertinoTextField>(find.byKey(const Key('composer-field'))).controller!.text, '@[Ann] ');
+      expect(tester.widget<CupertinoTextField>(find.byKey(const Key('composer-field'))).controller!.text, '@[Ann] “hello” ');
       await tester.longPress(find.byKey(Key('bubble-${newest(ch.convKey).id}')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('act-block')));
-      await tester.pumpAndSettle();
-      expect(find.text('Block Ann?'), findsOneWidget);
-      await tester.tap(find.text('Block').last);
+      await tester.tap(find.byKey(const Key('sender-block')));
       await tester.pumpAndSettle();
       expect(kit.service.blockedSenders.isBlocked('Ann'), isTrue);
       expect(find.text('hello'), findsNothing);
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(kit.service.blockedSenders.isBlocked('Ann'), isFalse);
+      expect(find.text('hello'), findsOneWidget);
     });
   });
 

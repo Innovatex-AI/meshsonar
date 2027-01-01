@@ -104,7 +104,7 @@ class ContactNotice extends StatelessWidget {
     final col = AppColors.of(context);
     return Container(
       padding: const EdgeInsets.fromLTRB(Gap.m, Gap.m, Gap.m, Gap.xs),
-      decoration: BoxDecoration(color: col.surfaceHigh, borderRadius: BorderRadius.circular(Corners.card)),
+      decoration: BoxDecoration(color: col.surface, borderRadius: BorderRadius.circular(Corners.card), border: Border.all(color: col.warning.withValues(alpha: 0.5))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           AppSymbolIcon(symbol, size: 20, color: col.warning),

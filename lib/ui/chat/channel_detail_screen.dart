@@ -310,7 +310,7 @@ class _ChannelDetailScreenState extends State<ChannelDetailScreen> {
     const most = 12;
     return InsetGroup(
       header: 'People heard here',
-      footer: 'Hidden people\'s messages are dropped on every channel, with no notification. Tap a name to hide or show them.',
+      footer: 'Blocked people\'s messages are hidden on every channel, with no notification. Tap a name to block or unblock them.',
       rows: [
         for (final n in names.take(most))
           InsetRow(

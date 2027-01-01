@@ -617,8 +617,8 @@ void main() {
     });
   });
 
-  group('Contacts › Nodes (More › Radio until build 83)', () {
-    testWidgets('lists repeaters, rooms and sensors, five per section with Show all', (tester) async {
+  group('Contacts tab', () {
+    testWidgets('two lists: Contacts with its count and Heard; the repeater chip shows only repeaters', (tester) async {
       for (var i = 0; i < 7; i++) {
         kit.store.contacts.upsert(Contact(
             radioId: radioA, publicKey: 'c${i}c0000000000000000000000000000000000000000000000000000000000000'.substring(0, 64), type: ContactType.repeater, name: 'Ridge $i', lastHeardMs: kit.clockMs - i * 60000));
@@ -627,27 +627,18 @@ void main() {
       kit.store.contacts.upsert(Contact(radioId: radioA, publicKey: 'e0e0000000000000000000000000000000000000000000000000000000000001', type: ContactType.room, name: 'North room'));
       await pumpTab(tester, home: const Scaffold(body: ChatTab(kind: ChatTabKind.contacts)));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('segment-nodes')));
+      expect(find.text('Contacts 9'), findsOneWidget);
+      expect(find.byKey(const Key('segment-heard')), findsOneWidget);
+      final chip = find.byKey(const Key('filter-repeaters'));
+      await tester.ensureVisible(chip);
+      await tester.tap(chip);
       await tester.pumpAndSettle();
-      expect(find.text('REPEATERS'), findsOneWidget);
-      expect(find.byKey(const Key('network-radio-card')), findsOneWidget);
       expect(find.text('Ridge 0'), findsOneWidget);
-      expect(find.text('Ridge 4'), findsOneWidget);
-      expect(find.text('Ridge 5'), findsNothing);
-      expect(find.text('Show all 7'), findsOneWidget);
-      expect(find.byKey(const Key('network-showall-repeater')), findsOneWidget);
-      await tester.ensureVisible(find.byKey(const Key('network-showall-repeater')));
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('network-showall-repeater')));
+      expect(find.text('Garage temp'), findsNothing);
+      expect(find.text('North room'), findsNothing);
+      await tester.tap(find.byKey(const Key('segment-heard')));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('Ridge 6'), 200, scrollable: find.byType(Scrollable).first);
-      expect(find.text('Ridge 6'), findsOneWidget);
-      expect(find.text('Show fewer'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('SENSORS'), 300, scrollable: find.byType(Scrollable).first);
-      await tester.scrollUntilVisible(find.text('Garage temp'), 200, scrollable: find.byType(Scrollable).first);
-      expect(find.text('Garage temp'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('ROOMS'), -300, scrollable: find.byType(Scrollable).first);
-      expect(find.text('North room'), findsOneWidget);
+      expect(find.byKey(const Key('heard-list')), findsOneWidget);
     });
   });
 }

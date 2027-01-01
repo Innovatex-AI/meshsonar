@@ -29,8 +29,13 @@ class Utf8LimitFormatter extends TextInputFormatter {
   final int max;
   const Utf8LimitFormatter(this.max);
   @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) =>
-      utf8.encode(newValue.text).length <= max ? newValue : (utf8.encode(oldValue.text).length <= max ? oldValue : TextEditingValue(text: clampUtf8(newValue.text, max)));
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    if (utf8.encode(newValue.text).length <= max) return newValue;
+    // Added at the end (typed or pasted): as much of it as fits. In the middle: nothing, so the end is never lost.
+    if (!newValue.text.startsWith(oldValue.text) && utf8.encode(oldValue.text).length <= max) return oldValue;
+    final cut = clampUtf8(newValue.text, max);
+    return TextEditingValue(text: cut, selection: TextSelection.collapsed(offset: cut.length));
+  }
 }
 
 Future<void> showNicknameSheet(BuildContext context, ContactManager m, {required String publicKey, required String name}) => showAppSheet<void>(

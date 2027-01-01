@@ -27,6 +27,7 @@ import '../ui/chat/conversation_screen.dart';
 import '../ui/shell/chat_tab_host.dart';
 import 'app_state.dart';
 import 'chat_controller.dart';
+import 'nicknames.dart';
 import 'people_radio.dart';
 import 'room_sessions.dart';
 import '../radio/tools/advert_tool.dart' show AdvertSendStatus;
@@ -155,6 +156,14 @@ class ChatWiring {
         controller: ctl, convKey: convKey, title: service.conversation(convKey)?.title);
 
     service.knownRepeater = (prefix) => app.knownRepeaters.any((r) => r.key.startsWith(prefix));
+    shownPersonName = service.shownSender;
+    knownOwnName = (key) {
+      final id = ctl.radioId;
+      return id == null ? null : store.contacts.get(id, key)?.name;
+    };
+    void names() => setNicknames(service.people.nicknames());
+    ctl.addListener(names);
+    names();
     controller.value = ctl;
     _provider = ChatTabProviderImpl(ctl);
     ChatTabHost.provider.value = _provider;
@@ -190,6 +199,9 @@ class ChatWiring {
       ..onDriveChannelAdded = null
       ..onDriveChannelRemoved = null;
     _app = null;
+    shownPersonName = (name) => name;
+    knownOwnName = (key) => null;
+    setNicknames(const {});
     ChatTabHost.provider.value = null;
     ChatTabHost.openConversation = null;
     _provider?.dispose();

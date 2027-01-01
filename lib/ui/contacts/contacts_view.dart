@@ -156,19 +156,22 @@ class _ContactsViewState extends State<ContactsView> {
     final all = _shown;
     final some = list.isNotEmpty;
     final every = some && list.length == all.length;
+    final big = MediaQuery.textScalerOf(context).scale(10) > 15;
+    final count = Text('${list.length} selected', style: AppType.headline.copyWith(color: col.textPrimary));
+    final pick = [
+      ContactTextButton(every ? 'None' : 'All', key: const Key('contacts-select-all'), () => setState(() {
+            _picked.clear();
+            if (!every) _picked.addAll([for (final c in all) c.publicKey]);
+          })),
+      ContactTextButton('Done', key: const Key('contacts-select-done'), _endSelect, bold: true),
+    ];
     return Container(
       key: const Key('contacts-select-bar'),
-      color: col.surfaceHigh,
+      color: col.surface,
       padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin, vertical: Gap.xs),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-        Row(children: [
-          Expanded(child: Text('${list.length} selected', style: AppType.headline.copyWith(color: col.textPrimary))),
-          ContactTextButton(every ? 'None' : 'All', key: const Key('contacts-select-all'), () => setState(() {
-                _picked.clear();
-                if (!every) _picked.addAll([for (final c in all) c.publicKey]);
-              })),
-          ContactTextButton('Done', key: const Key('contacts-select-done'), _endSelect, bold: true),
-        ]),
+        if (big) count,
+        if (big) Wrap(alignment: WrapAlignment.end, children: pick) else Row(children: [Expanded(child: count), ...pick]),
         Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, children: [
           ContactTextButton(some && list.every((c) => c.favourite) ? 'Unfavorite' : 'Favorite', key: const Key('contacts-select-favourite'), some ? _favouritePicked : null),
           ContactTextButton('Export', key: const Key('contacts-select-export'), some ? () => unawaited(_exportPicked()) : null),
@@ -310,11 +313,7 @@ class _ContactsViewState extends State<ContactsView> {
     final n = s.radioCount ?? _c.onRadio, cap = s.capacity;
     final used = cap == null || cap == 0 ? null : (n / cap).clamp(0.0, 1.0).toDouble();
     final high = used != null && used >= kListNearlyFull;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(Layout.screenMargin, 0, Gap.s, 0),
-      child: Row(children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    final usage = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(cap == null ? '$n on your radio' : '$n of $cap on your radio',
                 key: const Key('contacts-usage'), style: AppType.footnote.copyWith(color: high ? col.warning : col.textMuted, fontWeight: FontWeight.w600)),
             if (used != null)
@@ -327,10 +326,8 @@ class _ContactsViewState extends State<ContactsView> {
                   ),
                 ),
               ),
-          ]),
-        ),
-        const SizedBox(width: Gap.m),
-        AppMenuAnchor<ContactSort>(
+          ]);
+    final sort = AppMenuAnchor<ContactSort>(
           sheetKey: const Key('contacts-sort-menu'),
           actions: [for (final v in ContactSort.values) AppAction(v.label, v, checked: v == _c.sort, key: Key('sort-${v.name}'))],
           onSelected: _c.setSort,
@@ -345,14 +342,14 @@ class _ContactsViewState extends State<ContactsView> {
               minimumSize: const Size(Hit.min, Hit.min),
               onPressed: open,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(_c.sort.label, style: AppType.footnote.copyWith(color: col.accent, fontWeight: FontWeight.w600)),
+                Flexible(child: Text(_c.sort.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.footnote.copyWith(color: col.accent, fontWeight: FontWeight.w600))),
                 const SizedBox(width: 2),
                 AppSymbolIcon(AppSymbols.chevronDown, size: 13, color: col.accent),
               ]),
             ),
           ),
-        ),
-        AppMenuAnchor<_Manage>(
+        );
+    final manage = AppMenuAnchor<_Manage>(
           sheetKey: const Key('contacts-manage-menu'),
           actions: const [
             AppAction('Select', _Manage.select, symbol: AppSymbols.checkmarkCircleFill, key: Key('manage-select')),
@@ -375,8 +372,13 @@ class _ContactsViewState extends State<ContactsView> {
               child: AppSymbolIcon(AppSymbols.ellipsisCircle, size: 22, color: col.accent),
             ),
           ),
-        ),
-      ]),
+        );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Layout.screenMargin, 0, Gap.s, 0),
+      // Large text: the count on its own line, the two buttons under it.
+      child: MediaQuery.textScalerOf(context).scale(10) > 15
+          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [usage, Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Flexible(child: sort), manage])])
+          : Row(children: [Expanded(child: usage), const SizedBox(width: Gap.m), sort, manage]),
     );
   }
 

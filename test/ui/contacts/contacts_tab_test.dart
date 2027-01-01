@@ -1,13 +1,13 @@
-// The Contacts half of the Chat tab as the app builds it (ContactsTab over the real ChatController): list -> direct message
+// The Contacts half of the Chat tab as the app builds it (over the real ChatController): list -> direct message
 // with the route line -> contact details, and how the strip follows the radio.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/chat/models.dart';
 import 'package:meshsonar/radio/packet.dart';
 import 'package:meshsonar/ui/chat/channel_flows.dart';
+import 'package:meshsonar/ui/chat/chat_tab_provider.dart';
 import 'package:meshsonar/ui/chat/conversation_screen.dart';
 import 'package:meshsonar/ui/contacts/contact_profile_screen.dart';
-import 'package:meshsonar/ui/contacts/contacts_tab.dart';
 
 import '../../chat/contact_support.dart';
 import '../chat/chat_kit.dart' as kitlib;
@@ -27,7 +27,9 @@ void main() {
     if (!linked) {
       port.isConnected = false;
     }
-    await tester.pumpWidget(kitlib.host(Scaffold(body: ContactsTab(chat: kit.controller)), brightness: b));
+    final tab = ChatTabProviderImpl(kit.controller);
+    addTearDown(tab.dispose);
+    await tester.pumpWidget(kitlib.host(Scaffold(body: Builder(builder: (context) => tab.contactsSegment(context))), brightness: b));
     await tester.pump();
   }
 
@@ -100,16 +102,6 @@ void main() {
     await openChat(tester, 'Ann', 1);
     expect(find.text('Searching'), findsNothing);
     expect(find.text('Flood'), findsOneWidget);
-  });
-
-  testWidgets('repeaters and rooms are not in Contacts (they live under Radio)', (tester) async {
-    await boot(tester);
-    port.radioAdd(radioContact(3, name: 'Lounge', type: ContactType.room));
-    await kit.service.contacts.syncNow();
-    await tester.pump();
-    expect(find.text('Ann'), findsOneWidget);
-    expect(find.text('Tower'), findsNothing);
-    expect(find.text('Lounge'), findsNothing);
   });
 
   group('a tapped or scanned meshcore:// link', () {

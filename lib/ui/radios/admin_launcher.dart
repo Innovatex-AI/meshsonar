@@ -5,6 +5,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 
+import '../../app/nicknames.dart';
 import '../../chat/secret_store.dart' show SecretStore;
 import '../../platform/secure_storage.dart' show KeychainSecretStore;
 import '../../radio/admin_password_vault.dart';
@@ -118,7 +119,7 @@ Future<void> openRepeaterAdmin(BuildContext context, {required String keyHex, re
         liveRadio: live,
         keyHex: keyHex,
         nodeType: isRoom ? AdvType.room : AdvType.repeater,
-        contactName: name,
+        contactName: nameForRadio(keyHex, name),
         queue: session.remoteQueue,
         readRetries: 2,
         forgetRoute: () => live().resetContactPath(key)),
