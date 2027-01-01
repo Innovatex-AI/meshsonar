@@ -278,7 +278,7 @@ class CarMessaging {
       MessageCursor? before;
       for (var pages = 0; pages < 5 && got.length < want; pages++) {
         final page = chat.page(c.key, before: before, limit: 50);
-        got.addAll(page.messages.where((m) => m.direction == Direction.incoming).take(want - got.length));
+        got.addAll(page.messages.where((m) => m.direction == Direction.incoming && !chat.isHidden(m)).take(want - got.length));
         before = page.next;
         if (before == null) break;
       }
@@ -289,7 +289,7 @@ class CarMessaging {
           'key': c.key,
           'conversation': c.title,
           'kind': c.kind.name,
-          'sender': (m.senderName?.trim().isNotEmpty ?? false) ? m.senderName!.trim() : c.title,
+          'sender': chat.senderShown(m) ?? c.title,
           'text': alertPreviewText(m.text),
           'tsMs': m.tsLocalMs,
         });

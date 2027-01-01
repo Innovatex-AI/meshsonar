@@ -50,7 +50,7 @@ class MsRadioLink {
       caps: link.radioCaps,
       key: link.selfPublicKey,
       sign: link.sign,
-      bluetooth: RadioBtApi(write: link.sendNoReply, pushes: link.rawPushes, refusals: link.refusedCommands),
+      bluetooth: link.settingsApi,
       simulator: simulatorAvailable && s.radioKind == RadioKind.simulator,
       session: link,
     );
@@ -119,6 +119,13 @@ class MsRadioHost {
     final sign = instance._live?.sign;
     if (sign == null) throw StateError('radio disconnected');
     return sign(data);
+  }
+
+  /// The radio [link] over Wi-Fi, when this app found it there and is paired with it; null otherwise.
+  MsRadioApi? wifiApiOf(Object link) {
+    final c = _c;
+    if (c == null || !identical(_live?.session, link) || !c.state.paired || c.state.overBluetooth) return null;
+    return c.api;
   }
 
   void _check() {

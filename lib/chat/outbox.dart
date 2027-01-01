@@ -117,6 +117,10 @@ class Outbox {
 
   /// The message log (null = none). Never given message text.
   final MessageLog? log;
+
+  /// Asked once before the first try of a direct message: how long to hold it back (our advert goes out first), or null to
+  /// send it now.
+  final Future<Duration?> Function(Contact to, ChatMessage m)? beforeFirst;
   int _lastSendMs = 0;
   bool _running = false;
 
@@ -132,6 +136,7 @@ class Outbox {
     required this.notify,
     DeliverySettings Function()? settings,
     this.log,
+    this.beforeFirst,
   })  : rnd = random ?? Random(),
         settings = settings ?? (() => DeliverySettings.defaults);
 
@@ -296,6 +301,14 @@ class Outbox {
       _say('stopped: the contact is no longer in the phone\'s book', id: m.id);
       _fail(m, FailReason.unknownContact);
       return;
+    }
+    if (m.attempt == 0) {
+      final hold = await beforeFirst?.call(c, m);
+      if (hold != null) {
+        if (store.messages.get(m.id)?.isPending ?? false) store.outbox.reschedule(m.id, nowMs() + hold.inMilliseconds);
+        return;
+      }
+      if (!(store.messages.get(m.id)?.isPending ?? false)) return; // cancelled while the advert went out
     }
     final contactKey = c.publicKey;
     final attemptNo = m.attempt + 1; // the "n" of "try n of m"

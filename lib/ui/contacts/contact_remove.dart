@@ -1,7 +1,5 @@
-// Removing a contact, shared by the Edit sheet and the Contacts list swipe: the action sheet (never a bare confirm), the
-// optional "and delete the conversation", the toast with Undo, and the restore.
-import 'dart:async';
-
+// Deleting contacts, one or many: the question, the optional "and the messages", and ten seconds of Undo before anything is
+// sent to the radio (ContactManager.removeLater). Shared by the contact page, the swipe, Select and Clean up.
 import 'package:flutter/widgets.dart';
 
 import '../../chat/contact_manager.dart';
@@ -9,48 +7,47 @@ import '../../chat/models.dart';
 import '../design/app_surfaces.dart';
 import 'contacts_controller.dart';
 
-/// Asks, then removes [c] from the phone and the radio. Returns true when it was removed. [context] must stay mounted.
+String _conv(Contact c) => c.type == ContactType.room ? ConvKey.room(c.prefix) : ConvKey.dm(c.prefix);
+
+/// "1 contact", "12 contacts".
+String contactsCount(int n) => '$n ${n == 1 ? 'contact' : 'contacts'}';
+
+/// Asks, then deletes [c]. True when it is on its way out.
 Future<bool> removeContactFlow(BuildContext context, ContactsController controller, Contact c) async {
-  final conv = c.type == ContactType.room ? ConvKey.room(c.prefix) : ConvKey.dm(c.prefix);
-  final hasMessages = controller.chat.page(conv, limit: 1).messages.isNotEmpty;
+  final hasMessages = controller.chat.page(_conv(c), limit: 1).messages.isNotEmpty;
   final choice = await showAppActionSheet<int>(
     context,
-    title: 'Remove ${c.displayName}?',
-    message: 'This removes the contact from this phone and from your radio. If you meet them on air again, the radio may offer them as a new node.',
+    title: 'Delete ${c.displayName}?',
+    message: c.onRadio ? 'It is deleted from your radio. Your nickname and note are kept.' : 'Your nickname and note are kept.',
     actions: [
-      const AppAction('Remove contact', 1, destructive: true, key: Key('remove-confirm')),
-      if (hasMessages) const AppAction('Remove contact and delete conversation', 2, destructive: true, key: Key('remove-delete-messages')),
+      const AppAction('Delete contact', 1, destructive: true, key: Key('remove-confirm')),
+      if (hasMessages) const AppAction('Delete contact and messages', 2, destructive: true, key: Key('remove-delete-messages')),
     ],
     cancelKey: const Key('remove-cancel'),
   );
   if (choice == null || !context.mounted) return false;
-  final manager = controller.manager;
-  final deleted = choice == 2;
-  if (deleted) controller.chat.deleteHistory(conv);
-  final removing = manager.remove(c.publicKey);
-  unawaited(removing);
-  showAppToast(
-    context,
-    deleted ? '${c.displayName} and the conversation were removed.' : '${c.displayName} was removed.',
-    actionLabel: deleted ? null : 'Undo',
-    onAction: deleted ? null : () => unawaited(removing.then((_) => restoreContact(manager, c))),
-  );
-  return true;
+  return deleteWithUndo(context, controller, [c], messagesToo: choice == 2);
 }
 
-/// Undo of a remove (after the radio has finished it, so the late removal cannot take the contact off again): the contact comes back with its name, notes, favourite and last position (the conversation was kept).
-Future<void> restoreContact(ContactManager m, Contact s) async {
-  await m.addByKey(s.publicKey, name: s.name, type: s.type);
-  final cur = m.store.contacts.get(s.radioId, s.publicKey);
-  if (cur == null) return;
-  m.store.contacts.upsert(cur.copyWith(
-    customName: s.customName,
-    notes: s.notes,
-    favourite: s.favourite,
-    blocked: s.blocked,
-    lat: s.lat,
-    lon: s.lon,
-    lastAdvertTs: s.lastAdvertTs,
-  ));
-  m.setNotes(s.publicKey, s.notes); // fires the change notification the upsert alone does not
+/// Takes [list] off the lists now and off the radio in ten seconds, unless Undo is pressed.
+bool deleteWithUndo(BuildContext context, ContactsController controller, List<Contact> list, {bool messagesToo = false}) {
+  final m = controller.manager;
+  final chat = controller.chat;
+  final d = m.removeLater([for (final c in list) c.publicKey], after: !messagesToo
+      ? null
+      : () {
+          for (final c in list) {
+            chat.deleteHistory(_conv(c));
+          }
+        });
+  if (d == null) return false;
+  final who = list.length == 1 ? list.first.displayName : contactsCount(d.contacts.length);
+  showAppToast(
+    context,
+    '$who deleted.',
+    duration: ContactManager.undoWindow,
+    actionLabel: 'Undo',
+    onAction: () => m.undoRemove(d),
+  );
+  return true;
 }

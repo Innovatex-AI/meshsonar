@@ -45,16 +45,25 @@ abstract class ChatTabProvider {
   bool get isEmpty;
 
 
-  // ---- the tab (Chats | Contacts | Channels) and More > Radio ([networkSliver], build 71)
+  // ---- the tabs
   /// The Chats list, as a sliver: people, channels and rooms in one list (messaging plan r2, 4.1).
   Widget chatsSliver(BuildContext context, ChatTabArgs args);
 
-  /// The radio's own network lists, as a sliver (shown at More > Radio since build 71; was Chat > Radio).
-  Widget networkSliver(BuildContext context, ChatTabArgs args);
+  /// Notifies when [contactCount] or [newHeard] change.
+  Listenable get contactChanges => changes;
 
-  /// The Contacts segment (a box widget with its own scrolling until the contacts rewrite lands).
-  /// [seeNearby] opens More > Radio, where the nodes heard nearby (Add / Ignore) live.
-  Widget contactsSegment(BuildContext context, {VoidCallback? seeNearby});
+  /// How many contacts there are, and how many were heard since the Heard list was last open: the labels of the two lists.
+  int get contactCount => 0;
+  int get newHeard => 0;
+
+  /// The Contacts list (a box widget with its own scrolling). [seeHeard] opens the Heard list.
+  Widget contactsSegment(BuildContext context, {VoidCallback? seeHeard, VoidCallback? onConnect});
+
+  /// The Heard list: who is around and not a contact yet.
+  Widget heardSegment(BuildContext context, {VoidCallback? onConnect});
+
+  /// The Contacts list shows repeaters only, the next time it is built.
+  void showRepeaters() {}
 
   /// Add contact (QR code, link or key), shown as the nav button on the Contacts segment. Null = no such button.
   VoidCallback? addContactAction(BuildContext context) => null;
@@ -117,11 +126,19 @@ class DebugFixtureChat implements ChatTabProvider {
       );
 
   @override
-  Widget networkSliver(BuildContext context, ChatTabArgs args) =>
-      const SliverToBoxAdapter(child: AppListTile(title: Text('Fixture: North Ridge repeater')));
+  Listenable get contactChanges => ChangeNotifier();
+  @override
+  int get contactCount => 1;
+  @override
+  int get newHeard => 1;
+  @override
+  void showRepeaters() {}
 
   @override
-  Widget contactsSegment(BuildContext context, {VoidCallback? seeNearby}) =>
+  Widget heardSegment(BuildContext context, {VoidCallback? onConnect}) => const Center(child: AppListTile(title: Text('Fixture: North Ridge repeater')));
+
+  @override
+  Widget contactsSegment(BuildContext context, {VoidCallback? seeHeard, VoidCallback? onConnect}) =>
       const Center(child: AppListTile(title: Text('Fixture: Alex'), subtitle: Text('Debug fixture, not a real message')));
 
   @override

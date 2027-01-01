@@ -25,6 +25,7 @@ import 'events.dart';
 import 'mesh_links.dart';
 import 'message_time.dart';
 import 'models.dart';
+import 'people.dart';
 import 'outbox.dart';
 import 'radio_bridge.dart';
 import 'radio_history_book.dart';
@@ -85,7 +86,7 @@ class ChatService {
   final Random? _random;
   late final Outbox? _ob = sink == null
       ? null
-      : Outbox(store: store, sink: sink!, nowMs: nowMs, policy: policy, random: _random, notify: _emit, settings: () => deliverySettings, log: log);
+      : Outbox(store: store, sink: sink!, nowMs: nowMs, policy: policy, random: _random, notify: _emit, settings: () => deliverySettings, log: log, beforeFirst: _introduce);
 
   /// The message log (defect M12): one line per command and reply code, per confirmation (code, matched or not) and per
   /// step of a message. Viewable ([MessageLog.recent], [MessageLog.forMessage]) and exportable ([exportMessageLog]).
@@ -165,8 +166,58 @@ class ChatService {
         // ignore: prefer_initializing_formals
         _random = random {
     contacts = contactManager ?? ContactManager(store: store, nowMs: this.nowMs, onChanged: () => _emit(const ChatEvent.contacts()), shouldDefer: deferContactSync);
-    blockedSenders = BlockedSenders(store);
+    blockedSenders = BlockedSenders(store, alsoBlocked: people.isBlockedName);
     _taps.add(blockedSenders);
+  }
+
+  /// Nicknames, notes and blocks by key (lib/chat/people.dart).
+  PeopleStore get people => contacts.people;
+
+  /// Sends this radio's own advert across the network; true when it went out (or one just had). Set by the app wiring.
+  Future<bool> Function()? sendOwnAdvert;
+
+  /// How long a first message waits behind our advert, so it does not overtake it at the repeaters.
+  static const Duration introHold = Duration(seconds: 6);
+  static String _kIntroNote(String messageId) => 'chat.intro:$messageId';
+
+  /// The first message to somebody added here: their radio needs our key to read it, and our advert carries it.
+  Future<Duration?> _introduce(Contact to, ChatMessage m) async {
+    final send = sendOwnAdvert;
+    if (m.convKind != ConvKind.dm || send == null || !contacts.needsIntro(to.publicKey)) return null;
+    contacts.introDone(to.publicKey);
+    var ok = false;
+    try {
+      ok = await send();
+    } catch (_) {}
+    if (_disposed || store.db.isClosed) return null;
+    store.db.putSetting(_kIntroNote(m.id), ok ? '1' : '0');
+    log.addChat(ok ? 'our advert went out first' : 'our advert could not be sent first', messageId: m.id);
+    _emit(ChatEvent.updated(m.convKey, m.id));
+    return ok ? introHold : null;
+  }
+
+  /// Whether our advert went out ahead of message [id]: null = that was not needed.
+  bool? introOf(String id) => switch (store.db.setting(_kIntroNote(id))) { '1' => true, '0' => false, _ => null };
+
+  /// The name to show for the sender of a channel message ([PeopleStore.shownName]).
+  String shownSender(String name) => people.shownName(name);
+
+  /// Who wrote [m], as the person knows them: the nickname when there is one. Null for an own message or a nameless one.
+  String? senderShown(ChatMessage m) {
+    final name = m.senderName?.trim();
+    if (m.isOutgoing) return null;
+    if (m.convKind == ConvKind.dm) return store.contacts.byPrefix(m.radioId, ConvKey.body(m.convKey))?.displayName ?? name;
+    if (name == null || name.isEmpty) return null;
+    // A room names an author it only knows by key with the first four bytes of it.
+    if (m.convKind == ConvKind.room && name.length == 8 && isHex(name)) return store.contacts.byPrefix(m.radioId, name)?.displayName ?? name;
+    return shownSender(name);
+  }
+
+  /// [m] was written by somebody the person blocked.
+  bool isHidden(ChatMessage m) {
+    if (m.isOutgoing) return false;
+    if (m.convKind == ConvKind.dm) return people.isBlocked(ConvKey.body(m.convKey));
+    return blockedSenders.isBlocked(m.senderName);
   }
 
   /// Channel senders the person hid (lib/chat/blocked_senders.dart). First in the tap chain.
@@ -437,12 +488,15 @@ class ChatService {
     // Only a room server sends signed text (type 2): a room also before its contact has been read from the radio.
     final isRoom = contact?.type == ContactType.room || (contact == null && e.txtType == 2);
     final convKey = isRoom ? ConvKey.room(prefix) : ConvKey.dm(prefix);
-    String? author = contact?.displayName;
+    // Their own name, never the nickname: a reply mentions it, and the other side reads that.
+    String? author = contact?.name;
+    var authorBlocked = false;
     if (isRoom && e.signerPrefix != null) {
       final a = store.contacts.byPrefix(e.radioId, e.signerPrefix!);
-      author = a?.displayName ?? e.signerPrefix;
+      author = a?.name ?? e.signerPrefix;
+      authorBlocked = a?.blocked ?? false;
     }
-    final blocked = contact?.blocked ?? false;
+    final blocked = (contact?.blocked ?? false) || authorBlocked;
     if (contact != null) store.contacts.touchHeard(e.radioId, contact.publicKey, now);
     final waited = e.linkUpMs != null && e.backlog;
     final m = ChatMessage(
@@ -621,7 +675,7 @@ class ChatService {
     final now = nowMs();
     final key = e.publicKey.toLowerCase();
     if (!isHex(key, 64)) return;
-    final firstTime = store.adverts.get(e.radioId, key) == null;
+    final firstTime = store.adverts.get(e.radioId, key) == null || _fromLog.remove(key);
     store.adverts.record(AdvertSeen(
         radioId: e.radioId, publicKey: key, type: e.type, name: e.name, lat: e.lat, lon: e.lon, firstTsMs: now, lastTsMs: now, pathLen: e.pathLen, snr: e.snr, advertTs: e.advertTimestamp));
     final existing = store.contacts.get(e.radioId, key);
@@ -637,8 +691,30 @@ class ChatService {
     }
     // A key-only ADVERT (the radio added the node by itself, or a contact advertised again) is read back from the radio by
     // ContactManager.advertHeard; a NEW_ADVERT (e.isContact false) stays in "New nodes nearby" until the user decides.
+    people.invalidateNames();
     _emit(const ChatEvent.contacts());
     if (firstTime && existing == null && e.name.trim().isNotEmpty) _emit(ChatEvent.discovered(key, e.name.trim()));
+  }
+
+  /// Nodes first noticed in the radio's packet log: the radio's own push, a moment later, still counts as the first time.
+  final Set<String> _fromLog = {};
+
+  /// An advert seen in the radio's packet log. The radio pushes only what it may add; this is everybody it hears, so a name
+  /// in a channel can be found. Copies of one advert within a minute count once.
+  void noteLoggedAdvert(InboundAdvert e) {
+    final key = e.publicKey.toLowerCase();
+    if (_disposed || e.name.trim().isEmpty || key == e.radioId || !isHex(key, 64) || store.contacts.get(e.radioId, key) != null) return;
+    final now = nowMs();
+    final was = store.adverts.get(e.radioId, key);
+    if (was != null && was.name == e.name && now - was.lastTsMs < 60000) return;
+    store.adverts.record(AdvertSeen(
+        radioId: e.radioId, publicKey: key, type: e.type, name: e.name, lat: e.lat, lon: e.lon, firstTsMs: now, lastTsMs: now, pathLen: e.pathLen, snr: e.snr, advertTs: e.advertTimestamp));
+    people.invalidateNames();
+    if (was == null) {
+      if (_fromLog.length > 500) _fromLog.clear();
+      _fromLog.add(key);
+      _emit(const ChatEvent.contacts());
+    }
   }
 
   // ------------------------------------------------------------------ sending
@@ -838,7 +914,7 @@ class ChatService {
       store.messages.pageAround(convKey, anchorId, before: before, after: after);
   List<ChatMessage> search(String query, {String? convKey, int limit = 50, int offset = 0}) => [
         for (final m in store.messages.search(query, convKey: convKey, limit: limit, offset: offset))
-          if (!isRepeaterConversation(m.convKey, radioId: m.radioId)) m,
+          if (!isRepeaterConversation(m.convKey, radioId: m.radioId) && !isHidden(m)) m,
       ];
   /// The radio whose Chats list is on screen: the connected one, else the last one used (ChatController keeps it in the
   /// settings table). Badges count only its conversations: exactly what the list shows.
@@ -1028,7 +1104,7 @@ class ChatService {
     // do not come back from the radio, also when its whole history is read again.
     final places = store.db.raw.select('SELECT key, value FROM settings WHERE key LIKE ?', ['${ChatHistoryBook.settingPrefix}%']);
     store.db.transaction(() {
-      for (final t in ['message_log', 'outbox', 'delivery_attempts', 'messages', 'deleted_messages', 'conversations', 'drafts', 'adverts_seen', 'system_stats', 'contacts', 'channels', 'settings']) {
+      for (final t in ['message_log', 'outbox', 'delivery_attempts', 'messages', 'deleted_messages', 'conversations', 'drafts', 'adverts_seen', 'system_stats', 'contacts', 'people', 'channels', 'settings']) {
         store.db.raw.execute('DELETE FROM $t');
       }
       for (final p in places) {
@@ -1067,7 +1143,7 @@ class ChatService {
   // ------------------------------------------------------------------ links
 
   String channelLink(Channel c, List<int> secret) => MeshLinks.encodeChannel(name: c.name, secret: secret, regionScope: c.regionScope);
-  String contactLink(Contact c) => MeshLinks.encodeContact(name: c.displayName, publicKey: c.publicKey, type: c.type);
+  String contactLink(Contact c) => MeshLinks.encodeContact(name: c.name, publicKey: c.publicKey, type: c.type);
 
   /// Parses a pasted/scanned link and stores what it describes. Channels get no radio slot here (the radio layer assigns one
   /// and saves the channel again); the secret goes to the SecretStore. Never throws on hostile input.

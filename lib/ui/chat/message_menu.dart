@@ -1,14 +1,15 @@
 // The message sheet (messaging plan r2, 4.6): a long-press on a bubble opens a bottom sheet, on iOS and Android, with the
-// items of MeshCore One's message actions minus what Andy ruled out (no reactions, no translate, no "Send DM"):
+// items of MeshCore One's message actions minus reactions and translate:
 //
-//   item                                   DM sent   DM received   channel/room sent   channel/room received
-//   Reply (inserts @[Name])                 no        yes           no                  yes
-//   Send again                              yes       no            yes                 no
-//   Cancel sending (only while sending)     yes       no            no                  no
-//   Copy                                    yes       yes           yes                 yes
-//   Details                                 yes       yes           yes                 yes
-//   Block sender                            no        no            no                  yes (channels)
-//   Delete                                  yes       yes           yes                 yes
+//   item                                   DM sent   DM received   channel/room sent
+//   Reply (inserts @[Name])                 no        yes           no
+//   Send again                              yes       no            yes
+//   Cancel sending (only while sending)     yes       no            no
+//   Copy                                    yes       yes           yes
+//   Details                                 yes       yes           yes
+//   Delete                                  yes       yes           yes
+//
+// A message somebody else wrote in a channel or room has its own sheet, about its sender too (sender_sheet.dart).
 //
 // Also the small shared helpers (copy, delete with Undo). The retry arrow on a failed bubble is not a sheet item.
 import 'package:flutter/material.dart';
@@ -17,10 +18,11 @@ import 'package:flutter/services.dart';
 import '../../chat/chat_service.dart' show ChatService;
 import '../../chat/delivery_state.dart' show StatusWords;
 import '../../chat/models.dart' show ChatMessage, ConvKind, MessageState;
+import '../../chat/reactions.dart' show replyPrefix;
 import '../design/app_surfaces.dart';
 import '../design/app_symbols.dart';
 
-enum MessageMenuId { reply, sendAgain, cancel, copy, details, block, delete }
+enum MessageMenuId { reply, sendAgain, cancel, copy, details, delete }
 
 class MessageMenuEntry {
   final MessageMenuId id;
@@ -41,7 +43,6 @@ abstract final class MessageMenu {
       if (!received && m.convKind != ConvKind.channel && canCancel) const MessageMenuEntry(MessageMenuId.cancel, StatusWords.cancelSending, AppSymbols.xmarkCircleFill),
       if (m.text.isNotEmpty) const MessageMenuEntry(MessageMenuId.copy, 'Copy', AppSymbols.docOnDoc),
       const MessageMenuEntry(MessageMenuId.details, 'Details', AppSymbols.infoCircle),
-      if (received && m.convKind == ConvKind.channel && hasSender) const MessageMenuEntry(MessageMenuId.block, 'Block sender', AppSymbols.bellSlash, destructive: true),
       const MessageMenuEntry(MessageMenuId.delete, 'Delete', AppSymbols.trash, destructive: true),
     ];
   }
@@ -69,6 +70,14 @@ Future<void> copyText(BuildContext context, String text) async {
   if (context.mounted) {
     showAppToast(context, 'Copied', kind: AppToastKind.success);
   }
+}
+
+/// Reply: a mention of the sender and the first words of what they wrote, so a busy channel sees what is answered.
+String replyQuote(ChatMessage m) {
+  final words = m.text.replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (words.isEmpty) return replyPrefix(m);
+  final cut = words.characters.length <= 24 ? words : '${words.characters.take(24)}…';
+  return '${replyPrefix(m)}“$cut” ';
 }
 
 /// Deletes the message from this phone now and offers Undo (people it was sent to keep their copy either way).

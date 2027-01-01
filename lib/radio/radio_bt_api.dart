@@ -86,9 +86,19 @@ class RadioBtApi {
 
   int _id = 0;
   bool _refused = false;
+  Future<void> _tail = Future<void>.value();
+
+  /// The radio said it does not know these requests.
+  bool get refused => _refused;
 
   /// One request; the HTTP status and the body. Throws [RadioBtApiRefused], or [TimeoutException] without an answer.
-  Future<(int, Uint8List)> call(String method, String path, [String body = '']) async {
+  Future<(int, Uint8List)> call(String method, String path, [String body = '']) {
+    final answer = _tail.then((_) => _call(method, path, body));
+    _tail = answer.then<void>((_) {}, onError: (_) {});
+    return answer;
+  }
+
+  Future<(int, Uint8List)> _call(String method, String path, String body) async {
     if (_refused) throw const RadioBtApiRefused();
     final id = _id = (_id + 1) & 0xff;
     final join = BtApiJoiner(BtApiCode.response);

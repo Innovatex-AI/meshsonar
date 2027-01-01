@@ -1387,6 +1387,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
 
   GeoFix? _lastRegionFix;
 
+  /// Where the phone is, as last known. Null before the first fix.
+  GeoFix? get lastKnownFix => _phoneFix?.fix ?? _lastRegionFix;
+
   /// True once a GPS fix has ever been used to evaluate [currentRegion] (distinguishes "still locating" from
   /// "located, but outside coverage" — both show as [currentRegion] == null).
   bool get regionFixKnown => _lastRegionFix != null;

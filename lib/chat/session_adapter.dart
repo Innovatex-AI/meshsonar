@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import '../radio/inbound.dart' as r;
+import '../radio/packet.dart' show decodeAdvertPacket;
 import '../radio/radio_api.dart' show RxPacket;
 import '../radio/radio_history.dart' show RadioHistorySync;
 import '../radio/session.dart' as r;
@@ -29,6 +30,7 @@ class RadioSessionChatAdapter implements OutboundMessageSink, DeliveryRadioContr
   final String? Function(int slot)? regionScopeForSlot;
   StreamSubscription<r.RadioEvent>? _sub;
   StreamSubscription<RxPacket>? _rxSub;
+  StreamSubscription<RxPacket>? _advertSub;
   ChatService? _chat;
   RadioHistorySync? _history;
   bool _disposed = false;
@@ -53,6 +55,22 @@ class RadioSessionChatAdapter implements OutboundMessageSink, DeliveryRadioContr
       emit: chat.handleInbound,
     );
     _rxSub = session.rxPackets.listen((rx) => unawaited(copies.onPacket(rx).catchError((Object _) {})), onError: (Object _) {});
+    _advertSub = session.rxPackets.listen((rx) {
+      final id = radioId;
+      final a = id == null ? null : decodeAdvertPacket(rx.raw);
+      if (a == null) return;
+      chat.noteLoggedAdvert(InboundAdvert(
+          radioId: id!,
+          publicKey: toHex(a.publicKey),
+          type: ContactType.fromCode(a.type),
+          name: a.name,
+          lat: a.lat,
+          lon: a.lon,
+          advertTimestamp: a.timestamp,
+          pathLen: a.hops,
+          snr: rx.snrDb,
+          isContact: false));
+    }, onError: (Object _) {});
     // The message log's link side: every command, reply code, timeout, stray frame and delivery push of this session.
     final link = _delivery;
     if (link != null) {
@@ -121,6 +139,8 @@ class RadioSessionChatAdapter implements OutboundMessageSink, DeliveryRadioContr
     _sub = null;
     unawaited(_rxSub?.cancel());
     _rxSub = null;
+    unawaited(_advertSub?.cancel());
+    _advertSub = null;
     _chat?.contacts.detach();
     _delivery?.onLinkLog = null;
     _chat?.log.flush();
