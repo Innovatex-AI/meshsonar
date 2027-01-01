@@ -595,10 +595,9 @@ class _ContactTile extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(c.displayName, maxLines: stacked ? 2 : 1, overflow: TextOverflow.ellipsis, style: AppType.headline.copyWith(color: col.textPrimary)),
-                Text(line, key: Key('contact-line-$k'), maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.subhead.copyWith(color: col.textMuted)),
+                Text(wholeFacts(line), key: Key('contact-line-$k'), maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.subhead.copyWith(color: col.textMuted)),
                 if (c.blocked) Text('Blocked', key: Key('contact-blocked-$k'), style: AppType.footnote.copyWith(color: col.danger)),
-                if (stacked) heardText,
-                if (stacked && star != null) star,
+                if (stacked) Row(children: [Flexible(child: heardText), if (star != null) ...[const SizedBox(width: Gap.s), star]]),
               ]),
             ),
             if (!stacked) ...[

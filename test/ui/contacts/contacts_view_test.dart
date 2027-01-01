@@ -250,8 +250,8 @@ void main() {
         rig.controller.here = (lat: 52.0, lon: 4.0);
       });
       expect(find.text('Mum'), findsOneWidget);
-      expect(tester.widget<Text>(find.byKey(Key('contact-line-${k(1)}'))).data, 'Node 1 · No path yet');
-      expect(tester.widget<Text>(find.byKey(Key('contact-line-${k(2)}'))).data, startsWith('2 hops'));
+      expect(tester.widget<Text>(find.byKey(Key('contact-line-${k(1)}'))).data, 'Node 1 · No path yet'.replaceAll(RegExp('(?<!·) (?!·)'), '\u00a0'));
+      expect(tester.widget<Text>(find.byKey(Key('contact-line-${k(2)}'))).data, startsWith('2\u00a0hops'));
     });
 
     test('sort: last heard, name, distance, hops; unknown last; remembered', () async {

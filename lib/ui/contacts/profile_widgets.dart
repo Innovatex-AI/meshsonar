@@ -73,8 +73,8 @@ class ProfileRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final labelText = Text(label, style: AppType.body.copyWith(color: destructive ? c.danger : c.textPrimary));
-    // At the largest text sizes the value goes under the label; side by side the label broke in the middle of a word.
-    final stacked = MediaQuery.textScalerOf(context).scale(10) > 18;
+    // At large text the value goes under the label; side by side the label broke in the middle of a word.
+    final stacked = MediaQuery.textScalerOf(context).scale(10) > 15;
     final body = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: Hit.minAndroid),
       child: Padding(

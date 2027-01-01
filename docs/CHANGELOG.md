@@ -3,6 +3,16 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased] — Contacts, from a channel message to a contact
+
+- Channels: tap a message or the name over it for Message, Add contact, Mention, Reply, Copy, Show on map, Message info and Block. A channel message carries only a name, so the app looks the person up among your contacts, the adverts your radio heard, the radio's own heard list and meshsonar.com. Several with that name: you pick. Nobody: it says so and writes "please send an advert" in the message box for you to send.
+- The first direct message to somebody you added goes out behind your own advert, because their radio needs your key to read it. The chat says so.
+- Contacts is two lists: Contacts, the list your radio keeps ("48 of 350 on your radio"), and Heard, everybody else your radio heard, with the new ones counted. Chips for favorites, people, repeaters, rooms and sensors; sort by last heard, name, distance or hops. The People and Nodes pages are gone.
+- A nickname for anybody, repeaters too: it shows in chats, notifications, the map and the lists, with the real name under it in Contacts. Nicknames, notes and blocks are kept by a radio with MeshSonar Firmware that supports it, else on this phone. A nickname never goes on the air.
+- Select several contacts to favorite, export or delete. Deleted contacts leave your radio after ten seconds; Undo until then. The radio is the master: a contact deleted there moves under "Only on this phone" here, and your messages stay.
+- Clean up lists who was not heard for 30, 60 or 90 days before it deletes anybody, never a favorite. Who gets added: everyone, chosen kinds, or ask me. A notice shows when the radio's list is 90 % full.
+- Blocked people are hidden in channels, direct messages, the chat list and search. Contacts, menu, Blocked shows and changes the list.
+
 ## [1.0.39+179] — 2026-12-28 — CarPlay: your own area and Connect
 
 - CarPlay, Map: "Repeaters near you" shows the repeaters within 150 km (93 miles) of the car, in every region. It used the list of the server's own region before, so away from there the nearest one could be hundreds of miles off. "My repeaters" finds yours in every region too, and Siri names the repeaters that heard a ping.

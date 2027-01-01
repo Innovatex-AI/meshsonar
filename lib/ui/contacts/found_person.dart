@@ -44,7 +44,8 @@ SenderResolver senderResolverOf(BuildContext context, ContactManager m) =>
 
 /// "Heard 2 min ago · 3 hops · 4.1 mi · key a1b2c3d4".
 String foundLine(BuildContext context, ContactsController controller, SenderMatch s, {bool key = true}) => [
-      heardText(s.lastHeardMs, controller.nowMs()),
+      // Under "Heard" the word itself is not said again.
+      key ? heardText(s.lastHeardMs, controller.nowMs()) : heardText(s.lastHeardMs, controller.nowMs()).replaceFirst('Heard ', ''),
       ?hopsWords(hopsOfAdvert(s.hops)),
       if (controller.distanceTo(s.lat, s.lon) case final d?) AppScope.unitsOf(context).distance(d),
       if (key) 'key ${s.publicKey.substring(0, 8)}',
@@ -100,7 +101,7 @@ class FoundRow extends StatelessWidget {
                       Container(width: 8, height: 8, decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle)),
                     ],
                   ]),
-                  Text(line, maxLines: 3, overflow: TextOverflow.ellipsis, style: AppType.subhead.copyWith(color: c.textMuted)),
+                  Text(wholeFacts(line), maxLines: 3, overflow: TextOverflow.ellipsis, style: AppType.subhead.copyWith(color: c.textMuted)),
                 ]),
               ),
             ),

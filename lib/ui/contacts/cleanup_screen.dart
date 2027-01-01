@@ -126,7 +126,7 @@ class _CleanupScreenState extends State<CleanupScreen> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(c.displayName, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.headline.copyWith(color: col.textPrimary)),
-                Text(sub, style: AppType.subhead.copyWith(color: col.textMuted)),
+                Text(wholeFacts(sub), style: AppType.subhead.copyWith(color: col.textMuted)),
               ]),
             ),
           ]),

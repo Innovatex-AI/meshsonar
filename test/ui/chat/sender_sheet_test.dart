@@ -130,7 +130,7 @@ void main() {
     expect(port.written, isEmpty);
     final a = find.byKey(Key('choose-${keyN(1).substring(0, 8)}')), b = find.byKey(Key('choose-${keyN(2).substring(0, 8)}'));
     expect(tester.getTopLeft(b).dy, lessThan(tester.getTopLeft(a).dy), reason: 'the newest first');
-    expect(find.textContaining('key ${keyN(1).substring(0, 8)}'), findsOneWidget);
+    expect(find.textContaining('key\u00a0${keyN(1).substring(0, 8)}'), findsOneWidget);
     await tester.tap(a);
     await tester.pumpAndSettle();
     expect(port.written.single.publicKey, keyN(1));

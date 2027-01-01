@@ -38,6 +38,9 @@ String heardText(int? ms, int nowMs) {
   return 'Heard ${tf.relativeTime(DateTime.fromMillisecondsSinceEpoch(ms), now: DateTime.fromMillisecondsSinceEpoch(nowMs))}';
 }
 
+/// A line of facts breaks between them, never inside one.
+String wholeFacts(String line) => line.split(' · ').map((f) => f.length > 24 ? f : f.replaceAll(' ', '\u00a0')).join(' · ');
+
 /// What a row says for a contact never heard.
 const String notHeardYet = 'Not heard yet';
 

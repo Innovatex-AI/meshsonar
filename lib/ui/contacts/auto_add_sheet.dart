@@ -176,7 +176,7 @@ class _AutoAddSheetState extends State<_AutoAddSheet> {
                   for (final n in {0, 1, 2, 3, 4, 6, 9, p.maxHops}.toList()..sort()) AppAction(hopsWord(n), n, checked: n == p.maxHops, key: Key('who-hops-$n')),
                 ],
                 onSelected: (n) => setState(() => _p = p.copyWith(maxHops: n)),
-                builder: (context, open) => ProfileRow(key: const Key('who-hops'), label: 'Farthest away', value: hopsWord(p.maxHops), chevron: true, onTap: open),
+                builder: (context, open) => ProfileRow(key: const Key('who-hops'), label: 'Farthest', value: hopsWord(p.maxHops), chevron: true, onTap: open),
               ),
             ]),
         ],

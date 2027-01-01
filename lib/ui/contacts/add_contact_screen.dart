@@ -208,11 +208,12 @@ class _AddContactScreenState extends State<AddContactScreen> {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final paste = CupertinoButton(key: const Key('add-clipboard'), minimumSize: const Size(Hit.minAndroid, Hit.minAndroid), onPressed: _paste, child: const Text('Paste'));
+    final none = _busy || _text.text.trim().isEmpty;
     final add = CupertinoButton.filled(
       key: const Key('add-submit'),
       minimumSize: const Size(Hit.min, Hit.minAndroid),
-      onPressed: _busy || _text.text.trim().isEmpty ? null : () => _submit(_text.text),
-      child: Text(_busy ? 'Adding…' : 'Add contact'),
+      onPressed: none ? null : () => _submit(_text.text),
+      child: Text(_busy ? 'Adding…' : 'Add contact', style: none ? TextStyle(color: c.textMuted) : null),
     );
     return ContactsPage(
       title: 'Add contact',
