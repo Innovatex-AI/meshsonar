@@ -88,7 +88,7 @@ class BlockListScreen extends StatelessWidget {
       );
 
   Future<void> _addName(BuildContext context) async {
-    final text = TextEditingController();
+    final text = TextEditingController(); // not disposed by hand: the sheet still shows it while it closes
     final name = await showAppSheet<String>(
       context,
       detents: const [0.5, 0.95],
@@ -117,8 +117,6 @@ class BlockListScreen extends StatelessWidget {
         );
       },
     );
-    // The sheet is still closing: its field needs the text a moment longer.
-    Future<void>.delayed(const Duration(seconds: 1), text.dispose);
     if (name != null && name.isNotEmpty) controller.chat.blockedSenders.setBlocked(name, true);
   }
 }

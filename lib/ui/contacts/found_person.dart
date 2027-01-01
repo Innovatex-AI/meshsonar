@@ -76,6 +76,7 @@ class FoundRow extends StatelessWidget {
     final c = AppColors.of(context);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true, // the text below says and does it
       onTap: onTap,
       onLongPress: onLongPress,
       child: ConstrainedBox(
