@@ -1,6 +1,6 @@
 // The Chats tab (messaging plan r2, 4.1; MeshCore One's conversation list): ONE list of people, channels and rooms, the
 // filter, the compose menu (New Chat / New Channel), the MeshCore One row, swipes, the long-press menu, search, states,
-// layouts; and Contacts > Nodes.
+// layouts; and the Contacts tab.
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
@@ -625,6 +625,7 @@ void main() {
       }
       kit.store.contacts.upsert(Contact(radioId: radioA, publicKey: 'd0d0000000000000000000000000000000000000000000000000000000000001', type: ContactType.sensor, name: 'Garage temp'));
       kit.store.contacts.upsert(Contact(radioId: radioA, publicKey: 'e0e0000000000000000000000000000000000000000000000000000000000001', type: ContactType.room, name: 'North room'));
+      kit.store.adverts.noteHeard(const AdvertSeen(radioId: radioA, publicKey: 'f0f0000000000000000000000000000000000000000000000000000000000001', type: ContactType.companion, name: 'River Scout', firstTsMs: 5, lastTsMs: 5));
       await pumpTab(tester, home: const Scaffold(body: ChatTab(kind: ChatTabKind.contacts)));
       await tester.pumpAndSettle();
       expect(find.text('Contacts 9'), findsOneWidget);
@@ -638,7 +639,7 @@ void main() {
       expect(find.text('North room'), findsNothing);
       await tester.tap(find.byKey(const Key('segment-heard')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('heard-list')), findsOneWidget);
+      expect(find.text('River Scout'), findsOneWidget);
     });
   });
 }
