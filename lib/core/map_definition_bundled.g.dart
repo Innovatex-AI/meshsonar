@@ -786,13 +786,13 @@ const String kBundledMapDefinitionJson = r'''
       },
       "style": "phone",
       "tap": "observer",
-      "hint": "MeshSonar phones listening while they travel, shown only to about 1.5 miles (2.4 km).",
+      "hint": "MeshSonar phones listening while they travel, shown only to about 2.4 km.",
       "legend": [
         {
           "kind": "symbol",
           "symbol": "phone",
           "label": "Phone on the move",
-          "detail": "A MeshSonar phone listening while it travels. The spot is approximate (about 1.5 miles, 2.4 km) and fades 10 minutes after it was last heard."
+          "detail": "A MeshSonar phone listening while it travels. The spot is approximate (about 2.4 km) and fades 10 minutes after it was last heard."
         }
       ],
       "section": "people"
@@ -3681,6 +3681,6 @@ const String kBundledMapDefinitionJson = r'''
       }
     }
   },
-  "version": "1d422cec"
+  "version": "76332dc0"
 }
 ''';
