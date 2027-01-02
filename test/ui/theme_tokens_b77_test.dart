@@ -166,7 +166,7 @@ void main() {
           expect(nr <= nb, isTrue, reason: 'No reply must not lean red');
           // The coverage colour rule (meshsonar-infra docs/planning/coverage-v2-colours.md) is at least 15 OKLab dE (x100) from the map
           // and from "heard, no direct signal"; the site enforces it on these same hex values (src/lib/map/definition.test.ts). This
-          // file measures CIEDE2000, a different scale (the final dark #35425D is 16.6 OKLab but 14.8 CIEDE2000 from the map), so its
+          // file measures CIEDE2000, a different scale (the values differ by scale), so its
           // floor here is 12: well clear of the withdrawn pair (about 4.5).
           final docSurface = b == Brightness.dark ? const Color(0xFF0D1B26) : const Color(0xFFE9EFF1); // the doc's map surfaces
           expect(deltaE(mc.silent, docSurface, Vision.normal), greaterThanOrEqualTo(12));
