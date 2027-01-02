@@ -358,6 +358,31 @@ void main() {
       expect(store.contacts.get(radioA, keyN(1))!.source, ContactSource.discovered);
     });
 
+    test('adding or marking somebody is not hearing them: the time they were heard stays, until their next advert', () async {
+      port.clockSecs = 1767225600;
+      cm.attach(port);
+      heard(1);
+      await cm.addNearby(cm.nearby().single);
+      int? at(int n) => store.contacts.get(radioA, keyN(n))!.lastHeardMs;
+      expect(at(1), 1001);
+      await cm.syncNow(full: true);
+      expect(at(1), 1001, reason: 'the radio stamped our own write');
+
+      await cm.addFound(publicKey: keyN(2), name: 'From a channel', heardMs: 1766000000000);
+      await cm.addFound(publicKey: keyN(3), name: 'Nobody heard');
+      cm.setFavourite(keyN(2), true);
+      await cm.syncNow(full: true);
+      expect(at(2), 1766000000000);
+      expect(at(3), isNull);
+
+      port.radioAdd(port.table[keyN(1)]!.copyWith(lastAdvertTs: 1760009999));
+      await cm.syncNow(full: true);
+      expect(at(1), port.lastMod[keyN(1)]! * 1000, reason: 'a new advert');
+      port.radioAdd(port.table[keyN(2)]!.copyWith(outPath: Uint8List.fromList([7]), outPathLen: 1));
+      await cm.syncNow(full: true);
+      expect(at(2), port.lastMod[keyN(2)]! * 1000, reason: 'a route learned from their answer');
+    });
+
     test('Add with the radio away: saved, honest note, goes on at the next sync', () async {
       cm.attach(port);
       heard(1);

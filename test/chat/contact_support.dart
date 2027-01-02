@@ -20,6 +20,9 @@ class FakeRadioPort implements ContactRadioPort {
   final table = <String, Contact>{};
   final lastMod = <String, int>{};
   int _mod = 1000;
+
+  /// The radio's clock (seconds) for the next change, in place of the small counter.
+  set clockSecs(int v) => _mod = v;
   final downloads = <int>[];
   final uploads = <String>[];
   final removes = <String>[];

@@ -379,9 +379,17 @@ class ContactManager {
             lastPingRttMs: ex.lastPingRttMs,
             lastPingOk: ex.lastPingOk,
             onRadio: true,
-            lastHeardMs: (heard != null && (ex.lastHeardMs == null || heard > ex.lastHeardMs!)) ? heard : ex.lastHeardMs);
+            lastHeardMs: (heard != null && _newsOnRadio(ex, rc) && (ex.lastHeardMs == null || heard > ex.lastHeardMs!)) ? heard : ex.lastHeardMs);
     store.contacts.upsert(merged);
     store.adverts.remove(id, key); // no longer "nearby": it is a contact
+  }
+
+  /// The radio's change time also moves when an app writes the contact (added, marked as a favorite). Only a new advert or a
+  /// newly learned route means that the radio heard them.
+  static bool _newsOnRadio(Contact ex, Contact rc) {
+    final advert = rc.lastAdvertTs ?? 0;
+    if (advert != 0 && advert != (ex.lastAdvertTs ?? 0)) return true;
+    return rc.hasPath && (!ex.hasPath || rc.outPathLen != ex.outPathLen || toHex(rc.outPath ?? const []) != toHex(ex.outPath ?? const []));
   }
 
   bool _favouriteOf(String id, String key, Contact mine, int radioFlags) =>
@@ -650,6 +658,7 @@ class ContactManager {
         lat: a.lat,
         lon: a.lon,
         advertTs: a.advertTs,
+        heardMs: a.lastTsMs,
         source: ContactSource.discovered);
   }
 
@@ -699,8 +708,8 @@ class ContactManager {
   }
 
   /// Somebody found by name: in a channel, on the radio's heard list or on the website.
-  Future<AddContactResult> addFound({required String publicKey, required String name, ContactType type = ContactType.companion, double? lat, double? lon, ContactSource source = ContactSource.discovered}) =>
-      _add(publicKey: publicKey, name: name, type: type, lat: lat, lon: lon, source: source);
+  Future<AddContactResult> addFound({required String publicKey, required String name, ContactType type = ContactType.companion, double? lat, double? lon, int? heardMs, ContactSource source = ContactSource.discovered}) =>
+      _add(publicKey: publicKey, name: name, type: type, lat: lat, lon: lon, heardMs: heardMs, source: source);
 
   Future<AddContactResult> addByKey(String publicKey, {String? name, ContactType type = ContactType.companion}) {
     final k = publicKey.trim().replaceAll(RegExp(r'\s'), '').toLowerCase();
@@ -761,6 +770,7 @@ class ContactManager {
     double? lat,
     double? lon,
     int? advertTs,
+    int? heardMs,
     required ContactSource source,
   }) async {
     final id = radioId;
@@ -772,7 +782,9 @@ class ContactManager {
     final ex = store.contacts.get(id, key);
     final nm = _cleanName(name, key);
     final c = (ex ??
-            Contact(radioId: id, publicKey: key, type: type, name: nm, lat: lat, lon: lon, lastAdvertTs: advertTs, source: source, lastHeardMs: nowMs()))
+            Contact(radioId: id, publicKey: key, type: type, name: nm, lat: lat, lon: lon, lastAdvertTs: advertTs, source: source,
+                // Adding is not hearing: the time they were really heard, or none.
+                lastHeardMs: heardMs ?? store.adverts.get(id, key)?.lastTsMs))
         .copyWith(
       type: ex == null ? null : (name.isEmpty ? null : type),
       name: ex != null && name.isEmpty ? null : nm,

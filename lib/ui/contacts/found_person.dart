@@ -54,7 +54,7 @@ String foundLine(BuildContext context, ContactsController controller, SenderMatc
 /// Adds [s] to the contacts and says so. True when it is a contact now.
 Future<bool> addFoundPerson(BuildContext context, ContactManager m, SenderMatch s) async {
   final r = await m.addFound(
-      publicKey: s.publicKey, name: s.name, type: s.type, lat: s.lat, lon: s.lon, source: s.source == SenderSource.site ? ContactSource.manual : ContactSource.discovered);
+      publicKey: s.publicKey, name: s.name, type: s.type, lat: s.lat, lon: s.lon, heardMs: s.lastHeardMs, source: s.source == SenderSource.site ? ContactSource.manual : ContactSource.discovered);
   if (!context.mounted) return r.ok;
   final name = r.contact?.displayName ?? s.name;
   showAppToast(context, r.ok ? 'Added $name.${r.note == null ? '' : ' ${r.note}'}' : (r.error ?? 'That could not be added.'), kind: r.ok ? AppToastKind.success : AppToastKind.error);

@@ -220,6 +220,7 @@ class _ContactsViewState extends State<ContactsView> {
           final now = _c.nowMs();
           return CustomScrollView(
             key: const Key('contacts-list'),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
             slivers: [
               CupertinoSliverRefreshControl(

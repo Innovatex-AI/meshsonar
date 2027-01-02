@@ -228,6 +228,7 @@ class _HeardViewState extends State<HeardView> {
           ];
           return CustomScrollView(
             key: const Key('heard-list'),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
             slivers: [
               CupertinoSliverRefreshControl(onRefresh: _m.refreshHeard),

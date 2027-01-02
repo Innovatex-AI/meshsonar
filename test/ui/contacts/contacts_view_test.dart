@@ -198,6 +198,15 @@ void main() {
       expect(find.byKey(const Key('ask-first')), findsNothing);
     });
 
+    testWidgetsT('dragging the list puts the keyboard away', (tester) async {
+      await pumpView(tester, contacts: 30);
+      await tester.showKeyboard(find.byKey(const Key('contacts-search')));
+      expect(tester.testTextInput.isVisible, isTrue);
+      await tester.drag(find.byKey(const Key('contacts-list')), const Offset(0, -200));
+      await tester.pump();
+      expect(tester.testTextInput.isVisible, isFalse);
+    });
+
     testWidgetsT('(i) search with no hits says so and Clear search restores the list', (tester) async {
       await pumpView(tester, contacts: 6);
       await tester.enterText(find.byKey(const Key('contacts-search')), 'zzz');
