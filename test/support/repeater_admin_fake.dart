@@ -457,6 +457,7 @@ class FakeAdminRepeater {
       adminPassword = c.substring(9);
       return 'password now: $adminPassword';
     }
+    if (push != null && (c == 'get push' || c.startsWith('push ') || c.startsWith('set push.'))) return _push(c);
     if (c.startsWith('get ')) return _get(c.substring(4));
     if (c.startsWith('set ')) return _set(c.substring(4));
     if (c.startsWith('ver')) return firmware;
@@ -464,6 +465,23 @@ class FakeAdminRepeater {
     if (c.startsWith('memory')) return isObserver ? 'Free: 134020, Min: 114636' : 'Unknown command';
     if (c.startsWith('region')) return _region(c);
     return 'Unknown command';
+  }
+
+  /// Stats push (StatsPush.cpp): null on firmware without it. Every change answers with the whole state.
+  Map<String, String>? push;
+  String _push(String c) {
+    final p = push!;
+    if (c == 'push now') return p['on'] == 'on' ? 'OK - sending' : 'Err - push is off';
+    if (c == 'push on' || c == 'push off') p['on'] = c.substring(5);
+    final m = RegExp(r'^set push\.(\w+) (.+)$').firstMatch(c);
+    if (m != null) {
+      p[m[1]!] = switch (m[1]) {
+        'interval' => m[2]!.endsWith('m') ? m[2]! : '${int.parse(m[2]!) * 60}m',
+        'path' => RegExp(r'^(zero|flood)$').hasMatch(m[2]!) ? m[2]! : 'path',
+        _ => m[2]!,
+      };
+    }
+    return '${p['on']} ${p['interval']} slow ${p['neighbors']}h alerts ${p['alerts']} path ${p['path']}: ${p['fields']}';
   }
 
   final List<String> adverts = [];

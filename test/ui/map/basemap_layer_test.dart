@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:meshsonar/core/basemap.dart';
 import 'package:meshsonar/ui/map/basemap_layer.dart';
@@ -223,5 +224,49 @@ void main() {
       await tester.pump();
       expect(drawn.toSet(), {(BasemapSource.openFreeMap, base, false)}, reason: 'no names-only pass on the fallback: OpenFreeMap has no such style');
     }
+  });
+
+  testWidgets('a map on the fallback goes back to ours by itself once our server answers again', (tester) async {
+    var now = DateTime.utc(2027, 1, 2, 12);
+    var status = 503, probes = 0;
+    BasemapHealth.instance = BasemapHealth(
+      clock: () => now,
+      client: () => MockClient((r) async {
+        if (r.url.toString() == OurBasemap.tileJsonUrl) probes++;
+        return http.Response('{}', r.url.toString() == OurBasemap.tileJsonUrl ? status : 404);
+      }),
+    );
+    BasemapSource? drawn;
+    final was = BasemapLayer.enabled;
+    BasemapLayer.enabled = true;
+    BasemapLayer.debugBuilder = (s, dark) {
+      drawn = s;
+      return const SizedBox.shrink();
+    };
+    addTearDown(() {
+      BasemapLayer.enabled = was;
+      BasemapLayer.debugBuilder = null;
+      BasemapLayer.debugLook = null;
+      BasemapHealth.instance = BasemapHealth();
+    });
+    await tester.pumpWidget(const MaterialApp(
+      home: FlutterMap(options: MapOptions(initialCenter: LatLng(39.96, -83.0), initialZoom: 12), children: [BasemapLayer(dark: false)]),
+    ));
+    await tester.pump();
+    await tester.pump();
+    expect((drawn, probes), (BasemapSource.openFreeMap, 1));
+    status = 200;
+    for (var i = 0; i < 2; i++) {
+      now = now.add(const Duration(seconds: 20));
+      await tester.pump(const Duration(seconds: 20));
+    }
+    expect((drawn, probes), (BasemapSource.openFreeMap, 1), reason: 'asked at most once a minute');
+    now = now.add(const Duration(seconds: 20));
+    await tester.pump(const Duration(seconds: 20));
+    await tester.pump();
+    expect((drawn, probes), (BasemapSource.ours, 2));
+    now = now.add(const Duration(minutes: 5));
+    await tester.pump(const Duration(minutes: 5));
+    expect(probes, 2, reason: 'no more asking while ours answers');
   });
 }
