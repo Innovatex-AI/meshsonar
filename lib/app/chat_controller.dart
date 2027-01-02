@@ -153,13 +153,22 @@ class ChatController extends ChangeNotifier {
   /// four queries, one pass.
   List<ConversationRow> conversationRows() {
     final id = _radioId;
-    final summaries = service.conversations(radioId: id, includeEmpty: true);
+    // A chat with somebody blocked is out of sight until they are unblocked (Contacts > Blocked); nothing is deleted.
+    final summaries = [
+      for (final s in service.conversations(radioId: id, includeEmpty: true))
+        if (!((s.key.startsWith('d:') || s.key.startsWith('r:')) && service.people.isBlocked(ConvKey.body(s.key)))) s,
+    ];
     final last = store.messages.lastMessages();
     // MeshCore One skips your own sent reactions in the preview (older builds sent them).
     final fallback = <String, String>{};
     for (final s in summaries) {
       final l = last[s.key];
       final text = s.lastPreview;
+      // The last word of somebody blocked does not stand on the row either.
+      if (l != null && l.direction == Direction.incoming && !s.key.startsWith('d:') && service.blockedSenders.isBlocked(l.senderName)) {
+        fallback[s.key] = [for (final m in service.page(s.key, limit: 50).messages) if (!service.isHidden(m)) m].firstOrNull?.text ?? '';
+        continue;
+      }
       if (l == null || l.direction != Direction.outgoing || text == null || parseReaction(text) == null) continue;
       final m = store.messages.newestNotOwnReaction(s.key, (t) => parseReaction(t) != null);
       fallback[s.key] = m?.text ?? '';

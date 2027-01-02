@@ -136,7 +136,7 @@ class _MessageDetailsState extends State<MessageDetails> {
     final isDm = m.convKind == ConvKind.dm || m.convKind == ConvKind.room;
     final contact = isDm ? store.contacts.byPrefix(m.radioId, ConvKey.body(m.convKey)) : null;
     final resolver = hopResolverFor(store, m.radioId, rosterOf(context));
-    final who = m.isOutgoing ? (isDm ? 'To ${contact?.displayName ?? 'unknown contact'}' : 'Sent by you') : 'From ${m.senderName ?? contact?.displayName ?? 'unknown sender'}';
+    final who = m.isOutgoing ? (isDm ? 'To ${contact?.displayName ?? 'unknown contact'}' : 'Sent by you') : 'From ${widget.chat.senderShown(m) ?? 'unknown sender'}';
     // Every try, from the delivery engine: this send's tries, and those of earlier sends (before a Send again).
     final progress = m.isOutgoing && isDm ? widget.chat.deliveryProgress(m.id) : null;
     final tries = progress?.tries ?? const <DeliveryAttempt>[];
@@ -149,8 +149,8 @@ class _MessageDetailsState extends State<MessageDetails> {
     final isChannel = m.convKind == ConvKind.channel;
     final heard = isChannel ? store.messages.repeatsFor(m.id) : const <MessageRepeat>[];
     final repeats = repeatViews(m, heard, resolver);
-    final info = messageInfo(m, arrivals: heard, resolver: resolver, peer: contact?.displayName ?? m.senderName, contact: contact);
-    final peer = m.isOutgoing ? (contact?.displayName ?? 'Them') : (m.senderName ?? contact?.displayName ?? 'Them');
+    final info = messageInfo(m, arrivals: heard, resolver: resolver, peer: contact?.displayName ?? widget.chat.senderShown(m), contact: contact);
+    final peer = m.isOutgoing ? (contact?.displayName ?? 'Them') : (widget.chat.senderShown(m) ?? 'Them');
     // Every way it came: a channel message has one for each copy the radio heard, a direct message its one route.
     final paths = repeats.any((v) => v.path.isNotEmpty) ? MessagePaths.copies(repeats) : MessagePaths.single(info.nodes, signal: info.signalText);
     final mapTitle = m.isOutgoing ? (paths.items.length > 1 ? 'Paths it took' : 'Path it took') : 'How it reached you';

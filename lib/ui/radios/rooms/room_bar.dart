@@ -14,6 +14,7 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator;
 import 'package:flutter/material.dart';
 
+import '../../../app/nicknames.dart';
 import '../../../app/room_sessions.dart';
 import '../../../radio/claim_radio.dart';
 import '../../../radio/login_outcome.dart';
@@ -181,7 +182,7 @@ class _RoomBottomState extends State<RoomBottom> {
         if (s == null || !s.isConnected) return const LoginOutcome(LoginKind.notConnected);
         try {
           final password = guest ? (await vault.recall(keyHex, guest: true) ?? 'hello') : pw;
-          await s.ensureContact(keyHex, nodeType: AdvType.room, name: widget.name);
+          await s.ensureContact(keyHex, nodeType: AdvType.room, name: nameForRadio(keyHex, widget.name));
           final RemoteLogin r = await s.login(keyHex, password);
           widget.rooms.set(keyHex, r);
           await vault.keep(keyHex, password, guest: !r.isAdmin);
@@ -270,7 +271,7 @@ Future<RemoteLogin?> savedPasswordRoomLogin(RadioSession s, String keyHex, {Stri
   final admin = await vault.hasSaved(keyHex) ? await vault.recall(keyHex) : null;
   final password = admin ?? (await vault.hasSaved(keyHex, guest: true) ? await vault.recall(keyHex, guest: true) : null);
   if (password == null || !s.isConnected) return null;
-  await s.ensureContact(keyHex, nodeType: AdvType.room, name: name);
+  await s.ensureContact(keyHex, nodeType: AdvType.room, name: nameForRadio(keyHex, name));
   return s.login(keyHex, password);
 }
 

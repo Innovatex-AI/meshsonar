@@ -1,6 +1,7 @@
 // Every MeshTrack sentence the screens show, as pure functions (meshtrack plan sections 5-8), so the copy is tested in one
 // place. Plain words only: MeshTrack, group, share / sharing, position, last heard, meet-up point, Where are you?. Distances
 // and speeds go through Units.
+import '../../app/nicknames.dart';
 import '../../core/time_format.dart' as tf;
 import '../../core/heard.dart' show compass;
 import '../../core/meshtrack/meshtrack_service.dart';
@@ -257,7 +258,7 @@ String mtKeepTogether(String line) => line.split(' · ').map((p) => p.replaceAll
   final line1 = [ago, ?where].join(' · ');
   final second = [?mtSignal(f), ?mtSpeed(f, units), ...mtFriendNotes(f)];
   final line2 = second.isEmpty ? null : second.join(' · ');
-  final sem = StringBuffer('${f.name}, last heard $ago');
+  final sem = StringBuffer('${shownPersonName(f.name)}, last heard $ago');
   if (where != null) sem.write(', ${where == 'here' ? 'right here' : where}');
   if (line2 != null) sem.write(', $line2');
   return (line1: line1, line2: line2, semantics: sem.toString());

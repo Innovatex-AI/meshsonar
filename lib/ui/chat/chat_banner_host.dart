@@ -75,8 +75,9 @@ class _ChatBannerHostState extends State<ChatBannerHost> {
   String _title(ChatMessage m) {
     final c = _ctl;
     final conv = c?.service.conversation(m.convKey)?.title ?? 'New message';
-    if (m.convKind == ConvKind.channel && m.senderName != null) return '${m.senderName} in $conv';
-    return m.senderName ?? conv;
+    final who = c?.service.senderShown(m) ?? m.senderName;
+    if (m.convKind == ConvKind.channel && who != null) return '$who in $conv';
+    return who ?? conv;
   }
 
   @override

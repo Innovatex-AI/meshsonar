@@ -2,9 +2,8 @@
 //   Chats tab (messaging plan r2, 4.1; MeshCore One): title "Chats", the radio button, a filter (All, Unread, DMs,
 //     Channels, Rooms), one compose icon with "New Chat" and "New Channel", search, and ONE list. No segments, no banner,
 //     no tips, no "Mark all read".
-//   Contacts tab: People | Nodes (Add contact; Nodes = the radio's repeaters, rooms and sensors and the nodes heard
-//     nearby), with the radio's status banner. The first segment is the default; the chosen one is remembered for the
-//     session.
+//   Contacts tab: Contacts | Heard (on the radio; heard and not a contact yet), with the radio's status banner. The labels
+//     carry the counts. The first segment is the default; the chosen one is remembered for the session.
 //
 // Wide screens (>= 900 dp of tab width, Split View and Stage Manager included) keep the two-column layout: this shell in a
 // 380 dp sidebar and the open conversation in a detail column ([ConversationPaneScope]).
@@ -28,14 +27,13 @@ import '../drive/drive_controls.dart' show openConnect;
 import 'chat_tab_host.dart';
 import '../radio/radio_bar_button.dart';
 
-/// The segments. [contacts] is People on the Contacts tab; [nodes] is the radio's own network (its card, nodes heard
-/// nearby, and the repeaters, rooms and sensors in its contact book).
-enum ChatShellSegment { chats, contacts, channels, nodes }
+/// The segments. On the Contacts tab: [contacts] is who is on the radio, [heard] who it heard and has not added.
+enum ChatShellSegment { chats, contacts, channels, heard }
 
 /// Which of the two tabs a [RedesignedChatTab] is.
 enum ChatTabKind {
   messages('Chats', AppTab.chat, [ChatShellSegment.chats]),
-  contacts('Contacts', AppTab.contacts, [ChatShellSegment.contacts, ChatShellSegment.nodes]);
+  contacts('Contacts', AppTab.contacts, [ChatShellSegment.contacts, ChatShellSegment.heard]);
 
   final String title;
   final AppTab tab;
@@ -43,11 +41,11 @@ enum ChatTabKind {
   const ChatTabKind(this.title, this.tab, this.segments);
 }
 
-String _segmentLabel(ChatShellSegment s) => switch (s) {
+String _segmentLabel(ChatShellSegment s, ChatTabProvider p) => switch (s) {
       ChatShellSegment.chats => 'Chats',
       ChatShellSegment.channels => 'Channels',
-      ChatShellSegment.contacts => 'People',
-      ChatShellSegment.nodes => 'Nodes',
+      ChatShellSegment.contacts => p.contactCount == 0 ? 'Contacts' : 'Contacts ${p.contactCount}',
+      ChatShellSegment.heard => p.newHeard == 0 ? 'Heard' : 'Heard ${p.newHeard} new',
     };
 
 class ChatTab extends StatelessWidget {
@@ -124,12 +122,13 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
     }
   }
 
-  /// Something asked for a Contacts segment (ShellController.showContacts): Nodes for the radio's repeaters and rooms, or People.
+  /// Something asked for the Contacts list (ShellController.showContacts), perhaps for its repeaters.
   void _onNodesRequest() {
     final shell = _shell;
     if (!mounted || shell == null) return;
     _seenNodesRequest = shell.contactsNodesRequest.value;
-    _select(shell.contactsWantNodes ? ChatShellSegment.nodes : ChatShellSegment.contacts, haptic: false);
+    if (shell.contactsWantNodes) _provider?.showRepeaters();
+    _select(ChatShellSegment.contacts, haptic: false);
   }
 
   void _select(ChatShellSegment s, {bool haptic = true}) {
@@ -244,14 +243,11 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
     );
   }
 
-  Widget _searchField(ChatShellSegment seg) => CupertinoSearchTextField(
+  Widget _searchField() => CupertinoSearchTextField(
         key: const Key('chat-search-field'),
         controller: _search,
         focusNode: _searchFocus,
-        placeholder: switch (seg) {
-          ChatShellSegment.nodes => 'Search repeaters, rooms and sensors',
-          _ => 'Search conversations',
-        },
+        placeholder: 'Search conversations',
         onChanged: (_) => setState(() {}),
         onSuffixTap: () => setState(_search.clear),
       );
@@ -377,7 +373,7 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
                   child: AppSymbolIcon(AppSymbols.map, size: 22, color: c.accent),
                 ),
               ),
-            if (seg == ChatShellSegment.contacts && p.addContactAction(context) != null)
+            if (widget.kind == ChatTabKind.contacts && p.addContactAction(context) != null)
               Semantics(
                 label: 'Add contact',
                 button: true,
@@ -396,26 +392,26 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
           ]),
           ),
         ),
-        if (seg != ChatShellSegment.contacts) CupertinoSliverRefreshControl(onRefresh: p.refresh),
+        if (widget.kind == ChatTabKind.messages) CupertinoSliverRefreshControl(onRefresh: p.refresh),
         if (widget.kind.segments.length > 1)
           SliverPersistentHeader(
             pinned: true,
-            delegate: _SegmentHeader(kind: widget.kind, selected: seg, onChanged: _select, translucent: translucent, colors: c),
+            delegate: _SegmentHeader(kind: widget.kind, provider: p, selected: seg, onChanged: _select, translucent: translucent, colors: c),
           ),
         // MeshCore One's Chats has no connection banner (the composer says it in a thread); Contacts keeps it.
         if (widget.kind == ChatTabKind.contacts) SliverToBoxAdapter(child: _StatusBanner(onConnect: () => openConnect(context))),
-        if (seg != ChatShellSegment.contacts)
+        if (widget.kind == ChatTabKind.messages)
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin, vertical: Gap.s),
-              child: _searchField(seg),
+              child: _searchField(),
             ),
           ),
         switch (seg) {
           ChatShellSegment.chats || ChatShellSegment.channels => p.chatsSliver(context, args),
-          ChatShellSegment.nodes => p.networkSliver(context, args),
+          ChatShellSegment.heard => SliverFillRemaining(hasScrollBody: true, child: p.heardSegment(context, onConnect: () => openConnect(context))),
           ChatShellSegment.contacts => SliverFillRemaining(
-              hasScrollBody: true, child: p.contactsSegment(context, seeNearby: () => _select(ChatShellSegment.nodes))),
+              hasScrollBody: true, child: p.contactsSegment(context, seeHeard: () => _select(ChatShellSegment.heard), onConnect: () => openConnect(context))),
         },
       ],
     );
@@ -425,13 +421,14 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
 /// The pinned segment control: 32 pt visual, 44 pt tall hit area, its own blur and hairline once content scrolls under it.
 class _SegmentHeader extends SliverPersistentHeaderDelegate {
   final ChatTabKind kind;
+  final ChatTabProvider provider;
   final ChatShellSegment selected;
   final ValueChanged<ChatShellSegment> onChanged;
   final bool translucent;
 
   /// The theme's colours: a light / dark switch redraws the header (the selected segment is teal in both).
   final AppColors colors;
-  const _SegmentHeader({required this.kind, required this.selected, required this.onChanged, required this.translucent, required this.colors});
+  const _SegmentHeader({required this.kind, required this.provider, required this.selected, required this.onChanged, required this.translucent, required this.colors});
 
   static const double extent = 60;
   @override
@@ -455,7 +452,8 @@ class _SegmentHeader extends SliverPersistentHeaderDelegate {
         child: Semantics(
           container: true,
           label: kind == ChatTabKind.contacts ? 'Contact sections' : 'Chat sections',
-          child: CupertinoSlidingSegmentedControl<ChatShellSegment>(
+          // The counts in the labels follow the radio.
+          child: ListenableBuilder(listenable: provider.contactChanges, builder: (context, _) => CupertinoSlidingSegmentedControl<ChatShellSegment>(
             key: const Key('chat-segments'),
             groupValue: selected,
             // C-V1: the selected segment is the app's teal selected style (it was a grey nearly the colour of its track).
@@ -463,12 +461,12 @@ class _SegmentHeader extends SliverPersistentHeaderDelegate {
             backgroundColor: c.textMuted.withValues(alpha: 0.16),
             padding: const EdgeInsets.all(2),
             children: {
-              for (final seg in kind.segments) seg: _SegmentLabel(_segmentLabel(seg), selected: selected == seg, key: Key('segment-${seg.name}')),
+              for (final seg in kind.segments) seg: _SegmentLabel(_segmentLabel(seg, provider), selected: selected == seg, key: Key('segment-${seg.name}')),
             },
             onValueChanged: (v) {
               if (v != null) onChanged(v);
             },
-          ),
+          )),
         ),
       ),
     );
@@ -479,7 +477,7 @@ class _SegmentHeader extends SliverPersistentHeaderDelegate {
   }
 
   @override
-  bool shouldRebuild(_SegmentHeader old) => old.kind != kind || old.selected != selected || old.translucent != translucent || !identical(old.colors, colors);
+  bool shouldRebuild(_SegmentHeader old) => old.kind != kind || !identical(old.provider, provider) || old.selected != selected || old.translucent != translucent || !identical(old.colors, colors);
 }
 
 /// One banner for every offline wording (audit 2.2): shown only when the radio is not connected.

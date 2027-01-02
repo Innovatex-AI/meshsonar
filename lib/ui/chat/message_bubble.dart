@@ -10,8 +10,8 @@
 //   * incoming in channels and rooms: the sender's name above the first bubble of a run and a 28 pt avatar beside the
 //     last one; optional hop-count and hash-size chips (Settings > Messages, off by default);
 //   * reactions that arrived: up to 3 pills under the bubble, then "+n"; tapping one does nothing;
-//   * a tap on the bubble does nothing; links, the coordinate buttons and the retry arrow take taps; a long-press opens
-//     the message sheet (the conversation screen owns it).
+//   * links, the coordinate buttons and the retry arrow take taps; a long-press opens the message sheet (the conversation
+//     screen owns it); in channels and rooms a tap on somebody else's bubble, name or avatar does too ([onSender]).
 //
 // Performance: [MessageBubble.signature] names everything the bubble paints. The conversation keeps the last widget per
 // message and hands the SAME instance back while the signature is unchanged, so a status change on one message rebuilds
@@ -180,6 +180,12 @@ class MessageBubble extends StatefulWidget {
   final BubbleStatus? status;
   final String? selfName;
 
+  /// The name to show for the sender (a nickname); null = the name in the message.
+  final String? senderShown;
+
+  /// A tap on the bubble, the sender's name or the avatar.
+  final void Function(String id)? onSender;
+
   /// Channels and rooms: sender names and avatars on incoming runs.
   final bool avatars;
 
@@ -218,6 +224,8 @@ class MessageBubble extends StatefulWidget {
     required this.slot,
     this.status,
     this.selfName,
+    this.senderShown,
+    this.onSender,
     this.avatars = false,
     this.showHops = false,
     this.showHashSize = false,
@@ -238,6 +246,8 @@ class MessageBubble extends StatefulWidget {
       : slot = BubbleSlot(message: message, timeMs: message.tsLocalMs, joinsOlder: false, joinsNewer: false, showSender: showSender),
         status = null,
         selfName = null,
+        senderShown = null,
+        onSender = null,
         avatars = showSender,
         showHops = false,
         showHashSize = false,
@@ -262,7 +272,7 @@ class MessageBubble extends StatefulWidget {
       m.id, m.state.name, m.attempt, m.repeatsHeard, m.text.length, m.pathLen, m.hashSize, //
       slot.timeMs, slot.timeAdjusted, slot.joinsOlder, slot.joinsNewer, slot.dayAbove, slot.showSender, slot.gapAbove, //
       s?.icon.name, s?.tryNow, s?.tryCount, s?.repeats, s?.delivered, //
-      avatars, showHops, showHashSize, highlighted, dayText, selfName, onRetry != null, belowSignature, //
+      avatars, showHops, showHashSize, highlighted, dayText, selfName, senderShown, onSender != null, onRetry != null, belowSignature, //
       for (final r in reactions) '${r.emoji}${r.count}',
     ].join('|');
   }
@@ -316,7 +326,7 @@ class _MessageBubbleState extends State<MessageBubble> {
 
   String _spoken(String time) {
     final m = widget.message;
-    final who = m.isOutgoing ? 'You' : (m.senderName ?? 'Message');
+    final who = m.isOutgoing ? 'You' : (widget.senderShown ?? m.senderName ?? 'Message');
     final body = mtReadable(m.text) ?? withMeshLinkNames(m.text);
     final sb = StringBuffer('$who, $body, $time');
     if (widget.slot.timeAdjusted) sb.write(', time adjusted');
@@ -386,8 +396,11 @@ class _MessageBubbleState extends State<MessageBubble> {
       ),
     );
 
+    final onSender = w.onSender == null ? null : () => w.onSender!(m.id);
+    final who = w.senderShown ?? m.senderName;
     final pressable = GestureDetector(
       behavior: HitTestBehavior.opaque,
+      onTap: onSender,
       onLongPress: w.onLongPress == null
           ? null
           : () {
@@ -424,11 +437,16 @@ class _MessageBubbleState extends State<MessageBubble> {
       ]),
     );
 
-    final senderLabel = (s.showSender && m.senderName != null)
-        ? Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 2),
-            child: Text(m.senderName!, key: Key('sender-${m.id}'), maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: AppType.footnote.copyWith(color: style.name, fontWeight: FontWeight.w600)),
+    final senderLabel = (s.showSender && who != null)
+        ? GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true, // the bubble under it says the name and has the same actions
+            onTap: onSender,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 4, top: 4, right: Gap.l, bottom: 2),
+              child: Text(who, key: Key('sender-${m.id}'), maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: AppType.footnote.copyWith(color: style.name, fontWeight: FontWeight.w600)),
+            ),
           )
         : null;
 
@@ -451,7 +469,10 @@ class _MessageBubbleState extends State<MessageBubble> {
           SizedBox(
             width: kBubbleAvatar,
             height: kBubbleAvatar,
-            child: s.lastOfRun ? ExcludeSemantics(child: _Initials(key: Key('avatar-${m.id}'), name: m.senderName ?? '?', fill: style.fill, ink: style.initials)) : null,
+            child: s.lastOfRun
+                ? ExcludeSemantics(
+                    child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onSender, child: _Initials(key: Key('avatar-${m.id}'), name: who ?? '?', fill: style.fill, ink: style.initials)))
+                : null,
           ),
           const SizedBox(width: 6),
         ],

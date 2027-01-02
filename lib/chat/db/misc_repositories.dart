@@ -42,6 +42,23 @@ ON CONFLICT(radio_id, pubkey) DO UPDATE SET type = coalesce(excluded.type, type)
 ''', [a.radioId, a.publicKey.toLowerCase(), a.type?.code, a.name, a.lat, a.lon, a.firstTsMs, a.lastTsMs, a.pathLen, a.snr, a.advertTs]);
   }
 
+  /// A node the radio itself remembers hearing (its heard list). Fills in what this phone missed; an older sighting never
+  /// replaces a newer one and does not count as another advert.
+  void noteHeard(AdvertSeen a) {
+    db.raw.execute('''
+INSERT INTO adverts_seen(radio_id, pubkey, type, name, lat, lon, first_ts_ms, last_ts_ms, count, path_len) VALUES (?,?,?,?,?,?,?,?,1,?)
+ON CONFLICT(radio_id, pubkey) DO UPDATE SET type = coalesce(type, excluded.type), name = CASE WHEN name = '' OR (excluded.name <> '' AND excluded.last_ts_ms > last_ts_ms) THEN excluded.name ELSE name END,
+  lat = coalesce(lat, excluded.lat), lon = coalesce(lon, excluded.lon), path_len = CASE WHEN excluded.last_ts_ms > last_ts_ms THEN coalesce(excluded.path_len, path_len) ELSE path_len END,
+  last_ts_ms = max(last_ts_ms, excluded.last_ts_ms)
+''', [a.radioId, a.publicKey.toLowerCase(), a.type?.code, a.name, a.lat, a.lon, a.firstTsMs, a.lastTsMs, a.pathLen]);
+  }
+
+  /// Everybody heard under exactly [name] (any letter case), newest first, ignored ones too.
+  List<AdvertSeen> byName(String radioId, String name) => db.raw
+      .select('SELECT * FROM adverts_seen WHERE radio_id = ? AND lower(name) = lower(?) ORDER BY last_ts_ms DESC LIMIT 50', [radioId, name])
+      .map(_row)
+      .toList();
+
   static AdvertSeen _row(Row r) => AdvertSeen(
       radioId: r['radio_id'] as String,
       publicKey: r['pubkey'] as String,

@@ -14,6 +14,7 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../../app/nicknames.dart';
 import '../../core/units.dart';
 import '../design/app_haptics.dart';
 import '../design/app_surfaces.dart';
@@ -488,7 +489,7 @@ class _GroupSheetState extends State<GroupSheet> {
 
   void _centre(BuildContext context, MeshTrackBinding b, MtFriend f) {
     if (!f.onMap) {
-      showAppToast(context, '${f.name} was last heard over 2 h ago, so they are not on the map.');
+      showAppToast(context, '${shownPersonName(f.name)} was last heard over 2 h ago, so they are not on the map.');
       return;
     }
     (b.onCentre ?? centreDriveMap)(context, f.lat, f.lon);
@@ -674,7 +675,7 @@ class FriendRow extends StatelessWidget {
   });
 
   String get _initials {
-    final w = friend.name.trim().split(RegExp(r'\s+')).where((s) => s.isNotEmpty).toList();
+    final w = shownPersonName(friend.name).trim().split(RegExp(r'\s+')).where((s) => s.isNotEmpty).toList();
     if (w.isEmpty) return '?';
     String first(String s) => s.characters.first.toUpperCase();
     return w.length > 1 ? first(w.first) + first(w.last) : first(w.first);
@@ -691,14 +692,14 @@ class FriendRow extends StatelessWidget {
     final actions = [
       Hit.pad(
         size: kMtHit,
-        semanticsLabel: 'Message ${f.name}',
+        semanticsLabel: 'Message ${shownPersonName(f.name)}',
         onTap: onMessage,
         child: KeyedSubtree(key: Key('mt-message-${f.name}'), child: AppSymbolIcon(AppSymbols.message, size: 22, color: c.accent)),
       ),
       Semantics(
         button: true,
         enabled: !off,
-        label: asked ? '$mtAsked. You asked where they are' : '$mtWhereAreYou Ask ${f.name}',
+        label: asked ? '$mtAsked. You asked where they are' : '$mtWhereAreYou Ask ${shownPersonName(f.name)}',
         excludeSemantics: true,
         child: CupertinoButton(
           key: Key('mt-ask-${f.name}'),
@@ -710,7 +711,7 @@ class FriendRow extends StatelessWidget {
       ),
     ];
     final text = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.headline.copyWith(color: faded ? c.textMuted : c.textPrimary)),
+      Text(shownPersonName(f.name), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.headline.copyWith(color: faded ? c.textMuted : c.textPrimary)),
       Text(mtKeepTogether(lines.line1), style: AppType.subhead.copyWith(color: c.textMuted)),
       if (lines.line2 != null) Text(mtKeepTogether(lines.line2!), style: AppType.footnote.copyWith(color: f.jumped ? c.warning : c.textMuted)),
     ]);

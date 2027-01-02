@@ -84,7 +84,7 @@ Contacts, Map, Tools or Settings goes to Chats; Back on Chats leaves the app (An
 | Tab | Holds |
 |---|---|
 | Chats | Chats \| Channels through the `ChatTabHost` seam (see Contacts and direct messages, below). The New button starts a chat. Without a chat store: "Messages arrive here once you connect a radio". Unread badge on the tab icon (the only tab with a count badge). |
-| Contacts | People \| Nodes (`ChatTab(kind: ChatTabKind.contacts)`). Nodes is the radio's own network (More > Radio until build 83): the radio card, nodes heard nearby, and the repeaters, rooms and sensors in its contacts with Trace, Discover, Rx log and Adverts. `ShellController.openMore(MoreItem.radio)` opens it. |
+| Contacts | Contacts \| Heard (`ChatTab(kind: ChatTabKind.contacts)`): the radio's contact list, and who it heard besides. See Contacts and direct messages, below. `ShellController.openMore(MoreItem.radio)` opens Contacts with the repeaters. |
 | Map | The coverage map and the drive controls (the Drive tab until build 83). Start drive is the big button. The tab runs behind the translucent, blurred tab bar (opaque under Reduce Transparency); `ShellController.immersive` hides the bar, the rail and the mini drive bar while the Drive panel is collapsed to its pill. |
 | Tools | One list (`ui/shell/tools_tab.dart`, `tools-list`) in three groups. **Coverage:** Drives (the drive list, reports and progress), Planner (the Master Planner, below), Network explorer (the site in the app, below). **Radio tools:** Trace path, Discover nearby, Adverts, Rx log, Noise floor, Telemetry ("Needs your radio" when none is connected). **Community:** Observers (only when the server offers radio proof), Leaderboard, Run an observer. Planner and Network explorer are full-screen pages (`AppTab.plan`, `AppTab.network`, not on the bar) with a back button to Tools. Pages open inside the tab (own Navigator), so the bars stay. |
 | Settings | The Settings list (section "Settings", below). Help (What's wrong?, How it works, Method, Map legend, Report a problem, My reports) is Settings > Help & about > Help. |
@@ -977,54 +977,49 @@ goes, and "Change your mind any time in Settings, under Privacy & data sharing";
 
 ## Contacts and direct messages (unreleased)
 
-Files: `ui/contacts/*` (screens), `app/chat_wiring.dart` (builds `ContactsTab` for the Chat tab), `chat/contact_manager.dart` (the
-book and its sync), `chat/delivery_text.dart` (the words). Nothing here is ever uploaded: contacts, messages and notes live in
-the app's own database on this phone.
-
-**Pick several** (build 84): long-press a contact; the bar at the top favourites, unfavourites or removes all picked
-contacts (one confirmation). Search `<a1b2` matches keys only.
+Files: `ui/contacts/*` (screens), `ui/chat/sender_sheet.dart`, `chat/contact_manager.dart` (the list and its sync), `chat/people.dart`
+(nicknames, notes, blocks), `chat/sender_resolver.dart`, `chat/delivery_text.dart` (the words). Nothing here is uploaded: contacts,
+messages and notes live in the app's own database on this phone and on the radio. Looking somebody up on meshsonar.com sends the name only.
 
 **Reactions and Reply** (build 84, `chat/reactions.dart`): long-press a message > React or Reply. Reactions are sent in the
 MeshCore One format (`@[sender]emoji` + newline + 8-character hash in channels, `emoji` + newline + hash in direct messages;
 hash = Crockford base32 of the first 5 bytes of SHA-256(text + LE32 sender timestamp)) and folded onto their message as
 chips with counts. Previews and notifications read "Reacted 👍". Reply puts `@[name] ` before the text.
 
-**The idea.** Your phone keeps every contact you have. Your radio keeps a copy of the ones it needs (its list holds 100 by
-default). Taking a contact off the radio never deletes it from the phone, and the app puts one back on the radio before you message it.
+**The idea.** The radio is the master, as with every MeshCore companion radio: Contacts shows and changes the radio's list with the standard
+commands, so it works with any radio. Messages with somebody no longer on the radio stay, and contacts that were only on this phone stand
+under "Only on this phone" until they are put on the radio or deleted.
 
-**Chat > Contacts.** People only (repeaters, rooms and sensors are under Network): Favourites first, then A-Z under sticky letter headers, a
-collapsed "New nodes nearby" row, "Search N contacts". Tap opens the profile; swipe right Message / Favourite, left Ping / Remove with Undo. "Add
-contact" is the top-right button; contact settings are the "Manage contacts" row at the foot.
+**Contacts** has two lists. *Contacts*: "48 of 350 on your radio" with a bar, a notice at 90 % full, chips (All, Favorites, People,
+Repeaters, Rooms, Sensors), sort (last heard, name, distance, hops), search by name, nickname, note or key. A row shows the nickname with
+the real name under it. Swipe right Message / Favorite, left Delete; hold a row to select several (Favorite, Export, Delete). *Heard*:
+everybody the radio heard who is not a contact, the new ones marked and counted; Add, or tap for nickname, map, key and Ignore. Its menu has
+Discover nearby nodes, Send my advert, Who gets added and Ignored.
 
-| State | What you see |
-|---|---|
-| No radio ever connected | "Your contacts appear here", what will happen, Connect radio |
-| Connected, nobody yet | "No contacts yet": nodes the radio hears appear under New nodes nearby; add one by QR, link or key |
-| Radio away, book saved | Banner "Radio not connected. Showing the contacts saved on this phone." and Connect radio; messages wait |
-| List coming from the radio | A progress line "Loading contacts from your radio: 120 of 350"; the list stays usable |
-| Reading the list failed | The reason in words ("What arrived is saved") and Try again |
-| Radio list full | "Your radio's contact list is full (N of M)" and Free up space |
-| Radio adds every node it hears | One-time card: "Ask me before adding?" with Ask me first / Keep automatic |
-| Search finds nothing | "No contact matches ..." and Clear |
+**Delete** takes them off the list at once and off the radio after 10 seconds, with Undo until then.
 
-**New nodes nearby.** With the radio on "ask before adding" (Contact settings), a node it hears is shown here, never added behind
-your back. Add puts it on the radio with the advert's own time; Ignore hides it (Contact settings lists ignored nodes with Restore).
-Per-type switches keep the radio adding repeaters, people, rooms or sensors by itself if you want, plus "replace the oldest when
-full (never a favourite)" and a hop limit. Older firmware without the per-type commands shows only the ask-first switch.
+**Clean up** (menu): who was not heard for 30, 60 or 90 days, shown first. Favorites are never in it; people you have messages with are listed
+but not ticked.
 
-**Radio list** (tap "On your radio: 45 of 100"): who could be taken off the radio to make room (never a favourite, anyone you have
-talked to, or a message in flight), with the reason ("Last heard 40 days ago"). Adding a contact to a full radio frees one slot by
-itself and tells you.
+**Who gets added** (menu): Everyone, Chosen kinds (people, repeaters, rooms, sensors; replace the oldest when full, never a favorite; a hop
+limit) or Ask me, written to the radio with MeshCore's own commands.
 
-**Add a contact.** Scan a QR code (camera only on that screen), paste a `meshcore://` link or a 64-character key (with an optional
-name), or show your own contact QR to someone else. Wrong input is explained under the field in plain words; a channel link says
-"Open Channels to join it". With the radio away the contact is saved and goes onto the radio when it connects.
+**Blocked** (menu): people blocked by key, and names blocked in channels. Their messages are hidden everywhere, with no notification.
 
-**Contact profile** (replaced the old contact details screen). Name (rename, reset), type, key with Copy and QR, "on your radio" status, position on a small map with the time of
-their last advert, path (hops, the repeaters on it, last heard), "Always send by flood", Reset path, notes, favourite, Share
-contact (link, QR, or "Send to radios nearby"), Block, Remove (says what it does; optionally deletes the messages), Message,
-Claim (repeaters) and Admin (repeaters, when the remote-admin screen exists). Rooms show details only: posting to a room needs a
-login that arrives with room support.
+**Add contact**: scan a QR code, find by name (heard, then meshsonar.com), paste a `meshcore://` link or a 64-character key, or show your own code.
+
+**A contact's page**: Message, Favorite, Nickname and Map as tiles, then ping, path (names, reset, set by picking repeaters), stats, "May read my
+telemetry" (the three permissions of the contact's flags), key, location, notes, Share or export, Ask for location, Mute, Block, Delete;
+repeaters and rooms have their login and dashboard.
+
+**Nickname, note and block** belong to the key, not the contact. A radio with MeshSonar Firmware that has `/people` keeps them (docs/PROTOCOL.md 17.2)
+and its records win; any other radio has no place for them, so they stay on this phone for that radio, and the nickname sheet says so. A
+nickname is never sent to a radio as a contact's name or put in a message.
+
+**From a channel message to its sender**: tap the message, the name or the picture. The app looks the name up among the radio's contacts,
+adverts heard, the radio's heard list and meshsonar.com, in that order. Several with the name: a list with last heard, hops, distance and the
+start of the key. Nobody: it says so and offers the text `@[name] please send an advert` in the message box, never sent by itself. The first
+direct message to somebody just added goes 6 seconds behind your own flood advert, and the chat shows that line.
 
 **Direct messages.** Written in the shared conversation screen; its title says how the next message travels (Direct, Via N repeaters,
 Searching, No path yet). A new contact is reached by flood; the radio learns the

@@ -934,3 +934,65 @@ class MsActionResult {
   static MsActionResult parse(Map<String, dynamic> j) =>
       MsActionResult(ok: _b(j['ok']) ?? true, message: _sNonEmpty(j['message']) ?? _sNonEmpty(j['note']) ?? _sNonEmpty(j['result']), raw: j);
 }
+
+// ---------------------------------------------------------------- people and heard
+/// One record of `GET /people`: what the owner wrote about somebody, by the first 6 bytes of the key.
+class MsPerson {
+  final String key12;
+  final String nick, note;
+  final bool blocked;
+  const MsPerson({required this.key12, this.nick = '', this.note = '', this.blocked = false});
+
+  static MsPerson? tryParse(Object? j) {
+    final m = _m(j);
+    final k = _s(m?['key'], 64);
+    if (m == null || k == null || !RegExp(r'^[0-9a-fA-F]{12}').hasMatch(k)) return null;
+    return MsPerson(key12: k.substring(0, 12).toLowerCase(), nick: _s(m['nick']) ?? '', note: _s(m['note']) ?? '', blocked: _b(m['blocked']) ?? false);
+  }
+
+  static MsPerson parse(Map<String, dynamic> j) => tryParse(j) ?? (throw const FormatException('person'));
+}
+
+/// One node of `GET /heard`: what the radio itself remembers hearing.
+class MsHeard {
+  final String key;
+  final String name;
+  final int? type, last, hops;
+  final double? lat, lon;
+  final bool contact;
+  const MsHeard({required this.key, this.name = '', this.type, this.last, this.hops, this.lat, this.lon, this.contact = false});
+
+  static MsHeard? tryParse(Object? j) {
+    final m = _m(j);
+    final k = _key(m?['key']);
+    if (m == null || k == null) return null;
+    final lat = _d(m['lat']), lon = _d(m['lon']);
+    final placed = lat != null && lon != null && (lat != 0 || lon != 0) && lat.abs() <= 90 && lon.abs() <= 180;
+    final last = _i(m['last']);
+    return MsHeard(
+        key: k,
+        name: (_s(m['name'], 64) ?? '').trim(),
+        type: _i(m['type']),
+        last: last == null || last <= 0 ? null : last,
+        hops: _i(m['hops']),
+        lat: placed ? lat : null,
+        lon: placed ? lon : null,
+        contact: _b(m['contact']) ?? false);
+  }
+}
+
+/// A page of a list: `{"v":1,"total":n,"items":[...],"next":<off or -1>}`.
+class MsPage<T> {
+  final int total;
+  final List<T> items;
+
+  /// The offset of the next page, or null at the end.
+  final int? next;
+  const MsPage(this.total, this.items, this.next);
+
+  static MsPage<T> parse<T>(Map<String, dynamic> j, T? Function(Object?) item) {
+    if (j['items'] is! List) throw const FormatException('items');
+    final next = _i(j['next']);
+    return MsPage(_i(j['total']) ?? 0, [for (final x in _l(j['items'])) ?item(x)], next == null || next < 0 ? null : next);
+  }
+}

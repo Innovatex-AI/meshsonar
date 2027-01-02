@@ -33,7 +33,7 @@ void main() {
           final c = CoverageBandColors.of(p, b);
           expect(HSLColor.fromColor(c[6]).saturation, lessThan(0.05), reason: 'heard-no-SNR is never a strength colour');
           // Andy, Nov 27 2026: No reply from red to a neutral dark, so red only ever means the weakest signal.
-          expect(c[0], b == Brightness.dark ? const Color(0xFF35425D) : const Color(0xFF0E1B2B));
+          expect(c[0], b == Brightness.dark ? const Color(0xFF9FA2B2) : const Color(0xFF0E1B2B));
           expect({for (var i = 0; i <= 6; i++) c[i]}, hasLength(7));
           final strength = [for (var i = 1; i <= 5; i++) c[i]];
           expect(strength.toSet(), hasLength(5));

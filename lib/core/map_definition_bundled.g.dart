@@ -786,13 +786,13 @@ const String kBundledMapDefinitionJson = r'''
       },
       "style": "phone",
       "tap": "observer",
-      "hint": "MeshSonar phones listening while they travel, shown only to about 1.5 miles (2.4 km).",
+      "hint": "MeshSonar phones listening while they travel, shown only to about 2.4 km.",
       "legend": [
         {
           "kind": "symbol",
           "symbol": "phone",
           "label": "Phone on the move",
-          "detail": "A MeshSonar phone listening while it travels. The spot is approximate (about 1.5 miles, 2.4 km) and fades 10 minutes after it was last heard."
+          "detail": "A MeshSonar phone listening while it travels. The spot is approximate (about 2.4 km) and fades 10 minutes after it was last heard."
         }
       ],
       "section": "people"
@@ -1042,7 +1042,7 @@ const String kBundledMapDefinitionJson = r'''
         },
         "dark": {
           "bands": [
-            "#35425D",
+            "#9FA2B2",
             "#F63647",
             "#FB8F41",
             "#FCE738",
@@ -1050,8 +1050,8 @@ const String kBundledMapDefinitionJson = r'''
             "#0AA349",
             "#6E6E6E"
           ],
-          "noReplyOutline": "#35425D",
-          "noReplyPoint": "#35425D",
+          "noReplyOutline": "#9FA2B2",
+          "noReplyPoint": "#9FA2B2",
           "link": {
             "color": "#FFFFFF",
             "casing": "#081219",
@@ -1104,7 +1104,7 @@ const String kBundledMapDefinitionJson = r'''
         },
         "dark": {
           "bands": [
-            "#35425D",
+            "#9FA2B2",
             "#E14C33",
             "#F4993C",
             "#F7E555",
@@ -1112,8 +1112,8 @@ const String kBundledMapDefinitionJson = r'''
             "#438AF1",
             "#6E6E6E"
           ],
-          "noReplyOutline": "#35425D",
-          "noReplyPoint": "#35425D",
+          "noReplyOutline": "#9FA2B2",
+          "noReplyPoint": "#9FA2B2",
           "link": {
             "color": "#F4F7F9",
             "casing": "#0D1B26",
@@ -3681,6 +3681,6 @@ const String kBundledMapDefinitionJson = r'''
       }
     }
   },
-  "version": "1d422cec"
+  "version": "76332dc0"
 }
 ''';

@@ -716,19 +716,6 @@ index 4ba9b86a..b1104358 100644
  
    final SimulatedLocationSource? location;
    final int? seed;
-diff --git a/lib/ui/chat/network_view.dart b/lib/ui/chat/network_view.dart
-index 5bc26f7d..f79ec71d 100644
---- a/lib/ui/chat/network_view.dart
-+++ b/lib/ui/chat/network_view.dart
-@@ -345,7 +345,7 @@ class _NetworkViewState extends State<NetworkView> with WidgetsBindingObserver {
-     final fw = _radio?.firmware;
-     final freq = _radio?.frequencyMhz;
-     final facts = [
--      if (fw != null && fw.isNotEmpty) 'fw $fw',
-+      if (fw != null && fw.isNotEmpty) 'fw ${fw.replaceAll('-sim', '')}',
-       if (freq != null) '${freq.toStringAsFixed(freq == freq.roundToDouble() ? 0 : 3)} MHz',
-     ];
-     void tap() => connected ? _openSettings() : widget.onConnect?.call();
 diff --git a/lib/ui/connect_screen.dart b/lib/ui/connect_screen.dart
 index 995509a5..018b21a8 100644
 --- a/lib/ui/connect_screen.dart

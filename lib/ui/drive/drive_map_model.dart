@@ -14,6 +14,7 @@ import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:h3_flutter/h3_flutter.dart' show H3;
 import 'package:latlong2/latlong.dart';
 
+import '../../app/nicknames.dart';
 import '../../core/neighbor_regions.dart';
 import '../../core/analyze_model.dart' show formatInt;
 import '../../app/app_state.dart';
@@ -856,16 +857,21 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
 
   List<RepeaterRef>? _repSrc;
   bool _repSim = false;
+  Map<String, String> _repNicks = const {};
   List<RepeaterRef> _repeaters = const [];
 
   /// Repeaters to draw: the CMAT list, plus the simulator's in Simulator mode.
   List<RepeaterRef> get repeaters {
     final src = state.repeaters;
     final sim = simulated;
-    if (!identical(src, _repSrc) || sim != _repSim) {
+    if (!identical(src, _repSrc) || sim != _repSim || !identical(nicknames.value, _repNicks)) {
       _repSrc = src;
+      _repNicks = nicknames.value;
       _repSim = sim;
-      _repeaters = sim ? [...src, ...simulatorRepeaters] : src;
+      final all = sim ? [...src, ...simulatorRepeaters] : src;
+      _repeaters = !all.any((r) => nicknameOf(r.key) != null)
+          ? all
+          : [for (final r in all) if (nicknameOf(r.key) case final n?) RepeaterRef(key: r.key, name: n, lat: r.lat, lon: r.lon, kind: r.kind) else r];
     }
     return _repeaters;
   }
@@ -931,7 +937,7 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
   String labelFor(String id) {
     final k = id.toLowerCase();
     for (final h in _heard) {
-      if (h.id == k) return h.label;
+      if (h.id == k) return nicknameOf(h.ref?.key ?? '') ?? h.label;
     }
     return state.repeaterLabel(k);
   }

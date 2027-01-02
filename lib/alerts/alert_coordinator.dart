@@ -404,8 +404,8 @@ class AlertCoordinator extends ChangeNotifier {
       suppressed++;
       return;
     }
-    final title = cv?.title ?? m.senderName ?? 'MeshSonar';
-    final sender = m.senderName;
+    final sender = _chat?.senderShown(m) ?? m.senderName;
+    final title = cv?.title ?? sender ?? 'MeshSonar';
     final quietly = backlog && !_firstOfBatch();
     if (_foreground) {
       if (_visibleConversation == m.convKey) return; // already looking at it

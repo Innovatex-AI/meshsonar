@@ -17,14 +17,16 @@ class ChatNavigator {
 
   /// Serves the contact profile and route header while the contacts screens keep their own controller type (WP6a/6b
   /// replace these). One per Chat tab.
-  late final ContactsController contacts = ContactsController(
+  late final ContactsController contacts = _made = ContactsController(
     chat: chat.service,
     openConversation: openContact,
     openAdmin: (context, c) => openRepeaterAdmin(context, keyHex: c.publicKey, name: c.displayName, isRoom: c.type == ContactType.room),
     canOpenRooms: true,
   );
 
-  void dispose() => contacts.dispose();
+  ContactsController? _made;
+
+  void dispose() => _made?.dispose();
 
   /// A row of the Chats list.
   void openRow(BuildContext context, ConversationRow r) {

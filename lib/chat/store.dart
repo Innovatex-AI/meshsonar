@@ -8,6 +8,7 @@ import 'db/message_repository.dart';
 import 'db/migrations.dart';
 import 'db/misc_repositories.dart';
 import 'db/outbox_repository.dart';
+import 'db/people_repository.dart';
 import 'db/stats_history_repository.dart';
 import 'secret_store.dart';
 
@@ -20,6 +21,7 @@ class ChatStore {
   final OutboxRepository outbox;
   final DraftRepository drafts;
   final AdvertRepository adverts;
+  final PeopleRepository people;
   final SystemStatsRepository systemStats;
   final PathHistoryRepository pathHistory;
   final PingResultRepository pingResults;
@@ -32,6 +34,7 @@ class ChatStore {
         outbox = OutboxRepository(db),
         drafts = DraftRepository(db),
         adverts = AdvertRepository(db),
+        people = PeopleRepository(db),
         systemStats = SystemStatsRepository(db),
         pathHistory = PathHistoryRepository(db),
         pingResults = PingResultRepository(db),

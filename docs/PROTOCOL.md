@@ -638,8 +638,8 @@ exercised on a real radio; everything else is **firmware-only** until Andy runs 
   stored one (replay check, BaseChatMesh 133). The app therefore stores the advert time with each node it offers and never
   writes the phone's clock there.
 
-**Sync** (`lib/chat/contact_manager.dart`): the phone is the master copy of the contact LIST; the radio's table (DEVICE_INFO says
-how big, 100 by default) holds the ones it can send to and receive from. The **route** to a contact belongs to the radio: the
+**Sync** (`lib/chat/contact_manager.dart`): the radio is the master of the contact list (DEVICE_INFO says how big); the phone shows and
+changes it, and keeps a copy so the names and messages of somebody no longer on the radio stay. The **route** to a contact belongs to the radio: the
 phone's copy is a mirror for display and is never written back (build 77, section 16.4).
 
 1. `GET_CONTACTS since <cursor - 1>`; a contact is merged into SQLite as its frame arrives (batches of 25), so a link that drops half way keeps what came. The cursor
@@ -663,17 +663,17 @@ phone's copy is a mirror for display and is never written back (build 77, sectio
 1. Connect, open Chat > Contacts. The count under the search box ("On your radio: N of M") must match the official app's contact list. Note how long the
    first list takes (GET_CONTACTS pace). Proves GET_CONTACTS, DEVICE_INFO limits.
 2. Pull down to refresh: it must finish at once with no change (incremental `since`).
-3. Contact settings > turn on "Ask me before adding new nodes". Proves SET_OTHER_PARAMS keeps your other radio settings: check radio name, position policy, telemetry in the official app are unchanged.
-4. Make a node the radio does not know advertise (a second radio, or `advert` on a repeater you manage). It must appear under New nodes
-   nearby with the right name and type, and the radio's count must not grow. Proves NEW_ADVERT and the manual-add rule.
+3. Contacts, menu, Who gets added > Ask me. Proves SET_OTHER_PARAMS keeps your other radio settings: check radio name, position policy, telemetry in the official app are unchanged.
+4. Make a node the radio does not know advertise (a second radio, or `advert` on a repeater you manage). It must appear under Heard
+   with the right name and type, and the radio's count must not grow. Proves NEW_ADVERT and the manual-add rule.
 5. Add it: the count grows by one and you can message it. Ignore another: it disappears and does not come back.
-6. Contact settings > "Still add automatically: Repeaters" on, then advertise another repeater: it is added by the radio. Proves SET_AUTOADD_CONFIG
-   (if the switches are hidden, the firmware is older and answered UNSUPPORTED_CMD).
+6. Who gets added > Chosen kinds, Repeaters on, then advertise another repeater: it is added by the radio. Proves SET_AUTOADD_CONFIG
+   (older firmware answers UNSUPPORTED_CMD; then only Everyone and Ask me can be chosen).
 7. Message a person: the first message shows "flood", then "Delivered in N s"; open their details: a route with hops appears. The second message goes "direct". Proves
    SEND_TXT_MSG, SEND_CONFIRMED, PATH_UPDATED.
 8. Switch the other radio off and send: the tries of section 16 (4 direct, a reset, 4 flood by default), then "Not delivered" with the reason in words.
 9. Contact details > Reset route, then send: it floods again. Proves RESET_PATH.
-10. Remove a contact you added: it must also be gone from the official app's list. Proves REMOVE_CONTACT.
+10. Delete a contact you added and wait ten seconds: it must also be gone from the official app's list. Proves REMOVE_CONTACT.
 11. Contact details > Send to radios nearby, with a second radio in range: it should offer the contact. Proves SHARE_CONTACT (needs a contact this radio heard itself).
 12. Scan a contact QR from the official app, and show yours to it. Proves the `meshcore://contact/add` round trip.
 
@@ -1164,6 +1164,21 @@ A radio running MeshSonar Firmware is plain MeshCore companion v1.18.0 over Blue
 | `0xFC` API_RESP, radio to app | id u8, part u8, parts u8, bytes. Joined: HTTP status u16, the JSON body |
 
 A frame is 172 bytes at most, one request at a time, parts in order. No token: the Bluetooth link is paired with the radio's PIN. Files (map pack, firmware, log) use section 18. Only a radio that runs MeshSonar Firmware is ever asked.
+
+### 17.2 People and heard (`lib/core/msradio/ms_api.dart`, `lib/app/people_radio.dart`)
+
+Under the same base path, over Bluetooth and Wi-Fi. A radio without them answers 404 (our older firmware) or is never asked (any other radio): then
+the records stay on the phone, per radio.
+
+| Call | Answer |
+|---|---|
+| `GET /people?off=0` | `{"v":1,"total":n,"items":[{"key":"<12 hex>","nick":"","note":"","blocked":false}],"next":<off or -1>}` |
+| `POST /people` with `key` (12 or 64 hex), `nick`, `note`, `blocked=0\|1` | The item. A field left out stays, an empty one is cleared. nick 31 bytes of UTF-8 at most, note 80 |
+| `GET /heard?off=0&name=<exact name, any case>` | `{"v":1,"total":n,"items":[{"key":"<64 hex>","name":"","type":1,"last":<unix>,"hops":n,"lat":0.0,"lon":0.0,"contact":false}],"next":-1}` |
+
+Merge, per field, against the value both sides last agreed on: changed on the radio only, or on both, the radio's value stands; changed on the
+phone only, the phone's goes up. Records made on the phone before the radio could keep them go up once. A radio that comes back with no record at all
+while the phone knows two or more was wiped: everything goes up again. A note longer than 80 bytes stays whole on the phone.
 
 ## 18. MeshSonar radio store and hand off (`lib/radio/radio_backlog.dart`, `lib/core/mqtt/radio_handoff.dart`)
 

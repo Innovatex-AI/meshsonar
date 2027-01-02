@@ -279,7 +279,7 @@ void main() {
   });
 
   group('radio table full', () {
-    test('a node heard with no room: the state says full, suggestions name who could go, freeing a slot clears it', () async {
+    test('a node heard with no room: the state says full, freeing a slot clears it', () async {
       final rig = Rig(maxContacts: 10); // 2 people + 7 repeaters = 9 of 10
       await rig.connect();
       await until(() => rig.cm.state.lastSyncMs != null);
@@ -289,9 +289,7 @@ void main() {
       await until(() => rig.cm.state.tableFull);
       expect(rig.radio.contactCount, 10);
       expect(rig.cm.state.radioCount, 10);
-      final cand = rig.cm.cleanupSuggestions();
-      expect(cand, isNotEmpty);
-      final n = await rig.cm.removeFromRadio([cand.first.contact.publicKey]);
+      final n = await rig.cm.removeFromRadio([keyOf2('One N1')]);
       expect(n, 1);
       expect(rig.cm.state.tableFull, isFalse);
       expect(rig.radio.contactCount, 9);

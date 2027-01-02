@@ -19,6 +19,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/neighbor_regions.dart';
 import '../../../app/app_state.dart';
+import '../../../app/nicknames.dart';
 import '../../../core/region_lookup.dart' show RegionIndexEntry;
 import '../../../core/startup_location.dart' show MapStartKind;
 import '../../../core/network_repeaters.dart' show NetworkRepeater;
@@ -51,6 +52,15 @@ List<MapRepeaterRow> networkMapRows(List<NetworkRepeater> rows) => List.unmodifi
   for (final x in rows) MapRepeaterRow(key: x.key, name: x.name, lat: x.lat, lon: x.lon, isRoom: x.isRoom, lastSeen: x.lastAdvert),
 ]);
 
+/// [rows] with the person's own nicknames in place of the names; the same list when none of them has one.
+List<MapRepeaterRow> withNicknames(List<MapRepeaterRow> rows) {
+  if (nicknames.value.isEmpty || !rows.any((r) => nicknameOf(r.key) != null)) return rows;
+  return List.unmodifiable([
+    for (final r in rows)
+      if (nicknameOf(r.key) case final nick?) MapRepeaterRow(key: r.key, name: nick, lat: r.lat, lon: r.lon, isRoom: r.isRoom, lastSeen: r.lastSeen, band: r.band) else r,
+  ]);
+}
+
 /// Margin around the viewed region's bbox for the global layer (see the header).
 const double kRegionRepeaterMarginKm = 40;
 
@@ -80,6 +90,7 @@ class AppStateRepeaterFeed extends ChangeNotifier implements RepeaterMapFeed {
 
   AppStateRepeaterFeed(this.state, {FallbackRoster Function()? fallbackRoster}) : fallbackRoster = fallbackRoster ?? (() => FallbackRoster.none) {
     state.addListener(_onState);
+    nicknames.addListener(_onNicknames);
     _recompute();
   }
 
@@ -113,13 +124,19 @@ class AppStateRepeaterFeed extends ChangeNotifier implements RepeaterMapFeed {
 
   void _onState() => _recompute();
 
+  void _onNicknames() {
+    _gSrc = null;
+    _rSrc = null;
+    _recompute();
+  }
+
   void _recompute() {
     final sync = state.repeaterSync;
     // Global list.
     final gs = state.globalRepeaterSet;
     final scope = scopeRegion(state);
     if (!identical(gs.rows, _gSrc) || scope?.code != _gScopeCode) {
-      if (!identical(gs.rows, _gSrc)) _gAll = networkMapRows(gs.rows);
+      if (!identical(gs.rows, _gSrc)) _gAll = withNicknames(networkMapRows(gs.rows));
       _gSrc = gs.rows;
       _gScopeCode = scope?.code;
       _gRows = scope == null ? _gAll : rowsInBox(_gAll, grownBbox(_withNeighbors(scope), kRegionRepeaterMarginKm));
@@ -166,7 +183,7 @@ class AppStateRepeaterFeed extends ChangeNotifier implements RepeaterMapFeed {
     }
     if (!identical(rows, _rSrc)) {
       _rSrc = rows;
-      _rRows = rosterRows(rows);
+      _rRows = withNicknames(rosterRows(rows));
       _detail = {for (final r in rows) r.key.toLowerCase(): r};
     }
     final regionSet = MapRepeaterSet(rows: _rRows, state: rState, fetchedAt: rFetched, freshnessLabel: rLabel);
@@ -214,6 +231,7 @@ class AppStateRepeaterFeed extends ChangeNotifier implements RepeaterMapFeed {
   @override
   void dispose() {
     state.removeListener(_onState);
+    nicknames.removeListener(_onNicknames);
     super.dispose();
   }
 }

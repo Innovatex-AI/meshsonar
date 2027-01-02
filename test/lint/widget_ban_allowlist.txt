@@ -5,14 +5,6 @@ lib/ui/chat/chat_search_screen.dart|Divider(|1
 lib/ui/chat/chat_search_screen.dart|Icons.|2
 lib/ui/chat/chat_search_screen.dart|ListTile(|1
 lib/ui/chat/chat_search_screen.dart|TextField(|1
-lib/ui/contacts/add_contact_screen.dart|Card(|1
-lib/ui/contacts/add_contact_screen.dart|FilledButton|2
-lib/ui/contacts/add_contact_screen.dart|Icons.|5
-lib/ui/contacts/add_contact_screen.dart|InkWell(|1
-lib/ui/contacts/add_contact_screen.dart|TextField(|2
-lib/ui/contacts/contacts_settings_sheet.dart|ListTile(|1
-lib/ui/contacts/contacts_settings_sheet.dart|TextButton|2
 lib/ui/contacts/qr_scan_screen.dart|Icons.|3
-lib/ui/contacts/radio_list_sheet.dart|FilledButton|2
 lib/ui/radios/observer_join_screen.dart|Card(|1
 lib/ui/radios/observer_join_screen.dart|FilledButton|1

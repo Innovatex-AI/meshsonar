@@ -348,21 +348,20 @@ class ShellController extends ChangeNotifier {
     if (wasPlan) notifyListeners();
   }
 
-  /// Bumped by [showContacts]: the Contacts tab shows the segment [contactsWantNodes] names when it sees a new value.
+  /// Bumped by [showContacts]: the Contacts tab shows its Contacts list when it sees a new value.
   final ValueNotifier<int> contactsNodesRequest = ValueNotifier<int>(0);
 
-  /// The segment the last [showContacts] asked for: Nodes (the radio's repeaters, rooms and sensors, More > Radio until
-  /// build 83) or People.
+  /// The last [showContacts] asked for the repeaters among the contacts.
   bool contactsWantNodes = true;
 
-  /// Opens the Contacts tab on People, or on Nodes with [nodes].
+  /// Opens the Contacts tab on the Contacts list, showing repeaters only with [nodes].
   void showContacts({required bool nodes}) {
     contactsWantNodes = nodes;
     contactsNodesRequest.value++;
     select(AppTab.contacts);
   }
 
-  /// Opens [item] on the tab it lives on: Tools for [toolsItems], Contacts > Nodes for the radio's repeaters and
+  /// Opens [item] on the tab it lives on: Tools for [toolsItems], Contacts for the radio's repeaters and
   /// rooms, Settings for the rest.
   void openMore(MoreItem item) {
     if (item == MoreItem.radio || item == MoreItem.repeaters) {
