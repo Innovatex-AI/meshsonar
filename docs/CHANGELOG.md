@@ -3,6 +3,11 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.41+181] — not released — Repeater stats push
+
+- Repeater admin, "Stats push": set up what a repeater with MeshSonar firmware sends about itself (which figures, how often, neighbors, alerts, path) and send once now. The same nine commands are in the command line. Not run on a real repeater yet.
+- Map: after the backup street map was used, the app checks once a minute and goes back to MeshSonar's own map by itself.
+
 ## [1.0.40+180] — 2027-01-02 — Contacts, nicknames and the Heard list
 
 - Channels: tap a message or the name over it for Message, Add contact, Mention, Reply, Copy, Show on map, Message info and Block. A channel message carries only a name, so the app looks the person up among your contacts, the adverts your radio heard, the radio's own heard list and meshsonar.com. Several with that name: you pick. Nobody: it says so and writes "please send an advert" in the message box for you to send.
