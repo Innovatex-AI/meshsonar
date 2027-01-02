@@ -14,6 +14,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - Blocked people are hidden in channels, direct messages, the chat list and search. Contacts, menu, Blocked shows and changes the list.
 - Map: No reply is a lighter gray, so a road you drove without an answer can be seen on the dark map.
 - Packets: the longest window is 30 days, which is how long the server keeps a packet. It offered 90. Links that ask for more open the 30 days.
+- Adding or favoriting somebody no longer shows them as heard just now, and the keyboard goes away when you scroll Contacts or Heard. (The build on the test phone on January 2 was made before these two.)
 
 ## [1.0.39+179] — 2026-12-28 — CarPlay: your own area and Connect
 

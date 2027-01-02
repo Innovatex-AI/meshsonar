@@ -126,7 +126,14 @@ final class CoreFlows: XCTestCase {
 
   func pastIntro() {
     answerOthers()
-    if seen("Skip", 25) { try? tap("Skip") }
+    // Up to two minutes: on a Mac short of memory one look at the screen can take half a minute. Done as soon as the app stands on
+    // its first welcome page (a new install) or on its tabs (an update).
+    let end = Date().addingTimeInterval(120)
+    let tabs = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "\nTab ")).firstMatch
+    while Date() < end {
+      if seen("Skip", 1) { try? tap("Skip"); break }
+      if tabs.exists { break }
+    }
     answerOthers()
     for close in ["Keep sharing", "Got it", "Not now"] where seen(close, 2) { try? tap(close) }
     answerOthers()
