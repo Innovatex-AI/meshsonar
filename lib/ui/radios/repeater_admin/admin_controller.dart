@@ -21,6 +21,7 @@ import '../../../radio/repeater_admin.dart';
 import '../../../radio/repeater_commands.dart' show tidyCommand;
 import '../../../radio/repeater_cli.dart' show ReplyKind, parseReply, redactCommand;
 import '../../../radio/repeater_health.dart' show ObserverStatus;
+import '../../../radio/repeater_push.dart';
 import '../../../radio/repeater_settings.dart';
 import '../../../radio/repeater_wire.dart';
 
@@ -358,6 +359,8 @@ class RepeaterAdminController extends ChangeNotifier {
     settings = {};
     neighbours = null;
     acl = null;
+    push = null;
+    pushMissing = false;
     regions = null;
     regionsUnsaved = false;
     defaultRegion = null;
@@ -789,6 +792,53 @@ class RepeaterAdminController extends ChangeNotifier {
     }
     return r;
   }
+
+  /// Its stats push settings, once read; [pushMissing] when its firmware does not know them.
+  PushSettings? push;
+  bool pushMissing = false;
+  bool get loadingPush => isPending('push');
+
+  Future<String> _pushLine(String command) async {
+    switch (await session.console(command)) {
+      case ConsoleReply(:final text):
+        return text;
+      case ConsoleRefused(:final reason, :final sent):
+        throw AdminException(sent ? AdminErrorKind.silent : AdminErrorKind.refused, reason);
+      case ConsoleAsk(:final consequence):
+        throw AdminException(AdminErrorKind.refused, consequence);
+    }
+  }
+
+  Future<void> loadPush() async {
+    if (!session.isAdmin) return;
+    await _pull('push', () => _pushLine('get push'), (t) {
+      push = PushSettings.parse(t);
+      pushMissing = push == null;
+    });
+  }
+
+  /// Sends what changed, one command at a time. Each answer is the whole state, so what was taken is kept when a later one fails.
+  Future<ActionResult> savePush(PushSettings next, {String hops = ''}) => _keepReason('push', () async {
+        final from = push;
+        if (from == null) return const ActionResult(false, 'Load its settings first.');
+        for (final line in from.changesTo(next, hops: hops)) {
+          final t = await _pushLine(line), now = PushSettings.parse(t);
+          if (now == null) return ActionResult(false, 'The $kind refused it: $t');
+          push = now;
+          _changed();
+        }
+        return const ActionResult(true, 'Saved.');
+      });
+
+  Future<ActionResult> sendPushNow() => _keepReason('push', () async {
+        final t = await _pushLine('push now');
+        if (t.startsWith('OK')) return const ActionResult(true, 'Sending its stats.');
+        return ActionResult(
+            false,
+            t.contains('10 minutes')
+                ? 'It sent them in the last 10 minutes. Try again later.'
+                : (t.contains('clock') ? 'Its clock is not set. Sync it first.' : 'The $kind refused it: $t'));
+      });
 
   Future<void> loadObserver() async {
     if (!session.isAdmin) return;

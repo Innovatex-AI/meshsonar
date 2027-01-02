@@ -14,6 +14,7 @@ enum CommandGroup {
   gps('GPS'),
   sensors('Sensors'),
   bridge('Bridge'),
+  push('Stats push'),
   // The radio's own Console (companion_commands.dart).
   bluetooth('Bluetooth'),
   wifi('Wi-Fi'),
@@ -151,6 +152,16 @@ const List<RepeaterCommand> repeaterCommands = [
   RepeaterCommand('bridge.baud', 'RS-232 speed', CommandGroup.bridge, CommandForm.getSet, value: 'baud', values: ['9600', '19200', '38400', '57600', '115200'], on: CommandOn.repeater),
   RepeaterCommand('bridge.channel', 'ESP-NOW channel', CommandGroup.bridge, CommandForm.getSet, value: '1 to 14', on: CommandOn.repeater),
   RepeaterCommand('bridge.secret', 'ESP-NOW secret', CommandGroup.bridge, CommandForm.getSet, value: 'up to 15 characters', on: CommandOn.repeater),
+  // Firmware with MeshSonar's stats push (meshsonar-firmware, repeater-push).
+  RepeaterCommand('push', 'Stats push settings', CommandGroup.push, CommandForm.get, on: CommandOn.repeater),
+  RepeaterCommand('push on', 'Send its stats over LoRa', CommandGroup.push, CommandForm.plain, on: CommandOn.repeater),
+  RepeaterCommand('push off', 'Stop sending its stats', CommandGroup.push, CommandForm.plain, on: CommandOn.repeater),
+  RepeaterCommand('push now', 'Send its stats now', CommandGroup.push, CommandForm.plain, on: CommandOn.repeater),
+  RepeaterCommand('push.fields', 'What it sends', CommandGroup.push, CommandForm.set, value: 'all, or basic,link,neighbors,radio,regions,sensors,gps,memory,wifi', values: ['basic', 'all'], on: CommandOn.repeater),
+  RepeaterCommand('push.interval', 'Stats push every', CommandGroup.push, CommandForm.set, value: '3 to 168 hours', values: ['3', '6', '12', '24'], on: CommandOn.repeater),
+  RepeaterCommand('push.neighbors', 'Neighbors and radio every', CommandGroup.push, CommandForm.set, value: '1 to 168 hours', values: ['6', '12', '24', '72'], on: CommandOn.repeater),
+  RepeaterCommand('push.alerts', 'Restart, battery and noise alerts', CommandGroup.push, CommandForm.set, value: 'on or off', values: ['on', 'off'], on: CommandOn.repeater),
+  RepeaterCommand('push.path', 'How its stats travel', CommandGroup.push, CommandForm.set, value: 'zero, flood, or repeater IDs like a1b2,c3d4', values: ['zero', 'flood'], on: CommandOn.repeater),
 ];
 
 /// A line to offer. A [complete] one can be sent as it is; the others still need a value.

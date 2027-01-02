@@ -13,6 +13,7 @@ import 'package:meshsonar/ui/radios/repeater_admin/admin_settings_view.dart' sho
 import 'package:meshsonar/ui/radios/repeater_admin/admin_tool_pages.dart' show defaultPathsMap, pathsMapBuilder;
 import 'package:meshsonar/ui/repeaters/neighbour_map.dart' show NeighbourMap;
 
+import '../../support/repeater_admin_fake.dart' show FakeAdminRepeater;
 import 'admin_rig.dart';
 
 const _andy = 'a9b1acd3a408';
@@ -662,6 +663,34 @@ void main() {
     });
   });
 
+  group('stats push', () {
+    void has(FakeAdminRepeater r) => r.push = {'on': 'on', 'interval': '360m', 'neighbors': '24', 'alerts': 'on', 'path': 'zero', 'fields': 'basic'};
+
+    adminTest('it loads, and the check mark sends only what changed', (tester) async {
+      final rig = await openAdmin(tester, setup: has);
+      await openTool(tester, rig, 'push');
+      await pumpUntilFound(tester, find.byKey(const Key('push-on')));
+      expect(find.text('6 hours'), findsOneWidget);
+      await tapKey(tester, 'push-field-link');
+      await tapKey(tester, 'push-alerts');
+      await save(tester, rig, 'page');
+      expect(rig.rep.received.where((c) => c.contains('push')), ['get push', 'set push.fields basic,link', 'set push.alerts off']);
+      expect(rig.controller.push!.fields, {'basic', 'link'});
+      await tester.pump(const Duration(seconds: 5));
+      await tapKey(tester, 'push-now');
+      await answered(tester, rig);
+      expect(rig.rep.received.last, 'push now');
+    });
+
+    adminTest('firmware without it says so and offers nothing to change', (tester) async {
+      final rig = await openAdmin(tester);
+      await openTool(tester, rig, 'push');
+      await pumpUntilFound(tester, find.text('This firmware does not have it'));
+      expect(find.byKey(const Key('push-on')), findsNothing);
+      expect(rig.rep.received.where((c) => c.contains('push')), ['get push']);
+    });
+  });
+
   group('regions', () {
     adminTest('the regions stay when the default region does not answer, and the page says so', (tester) async {
       final rig = await openAdmin(tester, setup: (r) => r.dropPrefix = 'region default');
@@ -738,7 +767,10 @@ void main() {
 
   group('access', () {
     adminTest('the list loads, your own radio has no menu, a role is changed, access is revoked', (tester) async {
-      final rig = await openAdmin(tester, setup: (r) => r.acl['$_andy${'11' * 26}'] = 3);
+      final rig = await openAdmin(tester, setup: (r) {
+          r.acl['$_andy${'11' * 26}'] = 3;
+          r.push = {'on': 'on', 'interval': '360m', 'neighbors': '24', 'alerts': 'on', 'path': 'path', 'fields': 'basic,link'};
+        });
       await openTool(tester, rig, 'access');
       final mine = rig.radio.keyHex.substring(0, 12);
       expect(find.text('Your radio'), findsOneWidget);
@@ -968,7 +1000,7 @@ void main() {
         expect(tester.takeException(), isNull, reason: 'command line');
         await tapTab(tester, 'settings');
         expect(tester.takeException(), isNull, reason: 'settings');
-        for (final t in ['owner', 'intervals', 'position', 'access', 'admin-password', 'guest-password', 'identity', 'regions', 'neighbours', 'paths', 'network', 'repeat', 'telemetry', 'more']) {
+        for (final t in ['owner', 'intervals', 'position', 'access', 'admin-password', 'guest-password', 'identity', 'regions', 'neighbours', 'paths', 'network', 'repeat', 'telemetry', 'push', 'more']) {
           await openTool(tester, rig, t);
           expect(tester.takeException(), isNull, reason: t);
           if (t == 'neighbours') {

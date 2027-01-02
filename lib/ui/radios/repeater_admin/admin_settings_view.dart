@@ -17,6 +17,7 @@ import 'admin_common.dart';
 import 'admin_controller.dart';
 import 'admin_identity_page.dart';
 import 'admin_neighbours_view.dart';
+import 'admin_push_page.dart';
 import 'admin_regions_view.dart';
 import 'admin_tool_pages.dart';
 
@@ -137,6 +138,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
       if (!c.isRoom) row('network', AppSymbols.gear, 'Network settings', 'Path hash size and default region.', () => open(NetworkSettingsPage(controller: c))),
       if (!c.isRoom) row('repeat', AppSymbols.repeatArrows, 'Repeat settings', 'Turn repeat mode on or off.', () => open(RepeatSettingsPage(controller: c))),
       row('telemetry', AppSymbols.chartBar, 'Telemetry', 'Battery, temperature and other sensors.', () => open(TelemetryPage(controller: c))),
+      if (!c.isRoom) row('push', AppSymbols.antenna, 'Stats push', 'Let it send its own stats to MeshSonar.', () => open(StatsPushPage(controller: c))),
       row('more', AppSymbols.sliders, 'More settings', c.isRoom ? 'TX power, guest reading and position in adverts.' : 'TX power, duty cycle and other settings.', () => open(MoreSettingsPage(controller: c))),
       row('reboot', AppSymbols.arrowClockwise, 'Reboot', 'Reboot the ${c.kind}.', () => _do('Reboot', () => confirmAndReboot(context, c))),
       row('version', AppSymbols.infoCircle, 'Version', c.snapshot?.identity.firmware ?? 'Get its firmware version.', () => _do('Version', () => runAndSay(context, _version))),

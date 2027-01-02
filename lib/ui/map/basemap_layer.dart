@@ -228,12 +228,30 @@ class _BasemapLayerState extends State<BasemapLayer> {
   void initState() {
     super.initState();
     _sub = _health.changes.listen((_) {
-      if (mounted) setState(() => _viewKey = null); // the server health changed: work the source out again
+      if (!mounted) return;
+      setState(() => _viewKey = null); // the server health changed: work the source out again
+      _watchOurs();
     });
     if (BasemapLayer.enabled) unawaited(_health.check());
+    _watchOurs();
     if (BasemapLayer.enabled) BasemapRenderCache.purgeOldOnce();
     if (BasemapLayer.enabled) _watchGate();
     _listenReset();
+  }
+
+  /// While our server counts as down, ask it again now and then (`check` itself asks at most once a minute), so the map goes
+  /// back to ours without being opened again. Up to build 180 only a new map asked, and a drive stayed on the fallback.
+  Timer? _oursTimer;
+  void _watchOurs() {
+    if (!BasemapLayer.enabled || _health.oursUp) {
+      _oursTimer?.cancel();
+      _oursTimer = null;
+      return;
+    }
+    _oursTimer ??= Timer.periodic(const Duration(seconds: 20), (_) {
+      final life = SchedulerBinding.instance.lifecycleState;
+      if (life == null || life == AppLifecycleState.resumed) unawaited(_health.check());
+    });
   }
 
   void _listenReset() {
@@ -256,6 +274,7 @@ class _BasemapLayerState extends State<BasemapLayer> {
     _sub?.cancel();
     _resetSub?.cancel();
     _reaskTimer?.cancel();
+    _oursTimer?.cancel();
     _watched?.recoveries.removeListener(_onRecovered);
     super.dispose();
   }
