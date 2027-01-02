@@ -189,6 +189,24 @@ class FakeMsRadio {
   bool beta = false, autoCheck = true;
   int brightness = 80, screenTimeoutMs = 120000, volume = 2, events = 61, quietStart = 1320, quietEnd = 420;
   bool buzzerFitted = true, flash = true, quietOn = false;
+
+  /// The people records by the first 12 hex of the key, and the heard list. null = firmware without them (404).
+  Map<String, ({String nick, String note, bool blocked})>? people = {};
+  List<Map<String, Object?>>? heard = [];
+
+  /// Items per page of both lists.
+  int listPage = 4;
+
+  http.Response _list(List<Object?> all, int off) {
+    final end = math.min(all.length, off + listPage);
+    return _j({'v': 1, 'total': all.length, 'items': off < end ? all.sublist(off, end) : const [], 'next': end < all.length ? end : -1});
+  }
+
+  Map<String, Object?> _personJson(String k) {
+    final p = people![k];
+    return {'key': k, 'nick': p?.nick ?? '', 'note': p?.note ?? '', 'blocked': p?.blocked ?? false};
+  }
+
   /// Tokens issued (never shown in tests' failure text: compare, do not print).
   Iterable<String> get issuedTokens => _tokens.keys;
 
@@ -654,6 +672,25 @@ class FakeMsRadio {
             return _j({'ok': true, 'lock': _lockJson});
         }
         return _err(400, 'Unknown action.');
+      case ('GET', '/people') when people != null:
+        return _list([for (final k in people!.keys) _personJson(k)], int.tryParse(f['off'] ?? '') ?? 0);
+      case ('POST', '/people') when people != null:
+        final k = (f['key'] ?? '').toLowerCase();
+        if (!RegExp(r'^([0-9a-f]{12}|[0-9a-f]{64})$').hasMatch(k)) return _err(400, 'That is not a key.');
+        if (utf8.encode(f['nick'] ?? '').length > 31 || utf8.encode(f['note'] ?? '').length > 80) return _err(400, 'Too long.');
+        final k12 = k.substring(0, 12);
+        final was = people![k12] ?? (nick: '', note: '', blocked: false);
+        final now = (nick: f['nick'] ?? was.nick, note: f['note'] ?? was.note, blocked: _bool(f['blocked']) ?? was.blocked);
+        people![k12] = now;
+        final answer = _personJson(k12);
+        if (now.nick.isEmpty && now.note.isEmpty && !now.blocked) people!.remove(k12);
+        return _j(answer);
+      case ('GET', '/heard') when heard != null:
+        final name = f['name']?.toLowerCase();
+        return _list([
+          for (final h in heard!)
+            if (name == null || '${h['name']}'.toLowerCase() == name) h
+        ], int.tryParse(f['off'] ?? '') ?? 0);
       case ('GET', '/owner'):
         return _j(_ownerJson);
       case ('POST', '/owner'):

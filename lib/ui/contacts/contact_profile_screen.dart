@@ -1,19 +1,14 @@
-// Contact profile (chat plan 4.6; replaces contact_detail_screen.dart): who it is, how messages reach them, and the quick
-// actions for that kind of contact (and the node actions: Plan from here, Add to plan, Link to… as one group of rows). Inset-grouped cards, share and Edit in the nav bar, everything that changes the
-// contact (name, notes, favourite, keep on radio, block, remove) in the Edit sheet. Reactive: a route learned, a favourite
-// toggled or a contact removed shows at once.
+// Contact page: who it is and everything that can be done with them, in one place and without an Edit mode. On top the four
+// things people come for (Message or Log in, Favorite, Nickname, Map); then how messages reach them (path, ping, telemetry),
+// share, note, notifications, and at the end Block and Delete. Reactive: a path learned, a favorite toggled or a contact
+// deleted shows at once.
 import 'dart:async';
-import 'dart:io';
 
-import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:flutter/cupertino.dart' show CupertinoButton, CupertinoNavigationBar;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../map/layers/registry.dart' show kPlanLayerId;
-import '../map/main_map_focus.dart';
-import '../nodes/node_actions.dart' show shellControllerFor;
 import '../../core/time_format.dart' as tf;
 import '../../chat/contact_manager.dart';
 import '../../chat/contact_port.dart';
@@ -31,8 +26,11 @@ import '../nodes/node_actions.dart' show NodeActionEnv, NodeActionId, nodeAction
 import '../nodes/node_ref.dart';
 import '../repeaters/network_maps.dart' show RepeaterNetworkMaps;
 import '../tools/ping_result_sheet.dart';
-import 'contact_edit_sheet.dart';
+import 'contact_export.dart' show shareTextFile;
 import 'contact_map.dart';
+import 'contact_map_focus.dart';
+import 'contact_remove.dart';
+import 'contact_sheets.dart';
 import 'contact_widgets.dart';
 import 'contacts_controller.dart';
 import 'path_manager_screen.dart';
@@ -50,13 +48,6 @@ typedef ClaimBuilder = Widget Function(BuildContext context, Contact contact);
 
 Future<void> _defaultShare(String text, {String? subject}) async {
   await SharePlus.instance.share(ShareParams(text: text, subject: subject));
-}
-
-Future<void> _defaultShareFile(String fileName, String text) async {
-  final dir = await Directory.systemTemp.createTemp('meshsonar_contact');
-  final f = File('${dir.path}${Platform.pathSeparator}$fileName');
-  await f.writeAsString(text);
-  await SharePlus.instance.share(ShareParams(files: [XFile(f.path)]));
 }
 
 Widget _defaultClaim(BuildContext context, Contact c) =>
@@ -88,7 +79,7 @@ class ContactProfileScreen extends StatefulWidget {
     required this.publicKey,
     this.mapBuilder = defaultContactMap,
     this.shareText = _defaultShare,
-    this.shareFile = _defaultShareFile,
+    this.shareFile = shareTextFile,
     this.claimBuilder = _defaultClaim,
     this.networkMaps = _defaultNetworkMaps,
     this.radioCaps,
@@ -137,7 +128,7 @@ class _ContactProfileScreenState extends State<ContactProfileScreen> {
         key: const Key('contact-gone'),
         child: Padding(
           padding: const EdgeInsets.all(Gap.xl),
-          child: Text('This contact was removed.', textAlign: TextAlign.center, style: AppType.body.copyWith(color: col.textMuted)),
+          child: Text('This contact was deleted.', textAlign: TextAlign.center, style: AppType.body.copyWith(color: col.textMuted)),
         ),
       ),
     );
@@ -157,7 +148,9 @@ class _ContactProfileScreenState extends State<ContactProfileScreen> {
         caps: widget.radioCaps?.call() ?? radioCapsOf(context),
         canMessage: canMessage,
         canAdmin: canAdmin);
-    final disabled = [for (final t in tiles) if (!t.enabled && t.reason != null) t.reason!];
+    final top = topTiles(c, tiles), more = moreTiles(tiles);
+    // Each reason once, for the tiles and rows that are off now ("no position" says itself lower on the page).
+    final reason = [for (final t in tiles) if (!t.enabled && t.reason != null) t.reason!].firstOrNull;
     final conv = c.type == ContactType.room ? ConvKey.room(c.prefix) : ConvKey.dm(c.prefix);
     final summary = _c.conversationOf(c);
     final muted = summary?.isMutedAt(now) ?? false;
@@ -191,27 +184,19 @@ class _ContactProfileScreenState extends State<ContactProfileScreen> {
             child: AppSymbolIcon(AppSymbols.chevronLeft, size: 22, color: col.accent),
           ),
         ),
-        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-          Semantics(
-            button: true,
-            label: 'Share contact',
-            excludeSemantics: true,
-            child: CupertinoButton(
-              key: const Key('contact-share-nav'),
-              minimumSize: const Size(Hit.minAndroid, Hit.minAndroid),
-              padding: EdgeInsets.zero,
-              onPressed: () => _share(c),
-              child: AppSymbolIcon(AppSymbols.squareAndArrowUp, size: 22, color: col.accent),
-            ),
-          ),
-          CupertinoButton(
-            key: const Key('contact-edit'),
+        trailing: Semantics(
+          button: true,
+          label: 'Share contact',
+          excludeSemantics: true,
+          onTap: () => _share(c),
+          child: CupertinoButton(
+            key: const Key('contact-share-nav'),
             minimumSize: const Size(Hit.minAndroid, Hit.minAndroid),
-            padding: const EdgeInsets.only(left: Gap.xs, right: Gap.xs),
-            onPressed: () => _edit(c),
-            child: Text('Edit', style: AppType.body.copyWith(color: col.accent)),
+            padding: EdgeInsets.zero,
+            onPressed: () => _share(c),
+            child: AppSymbolIcon(AppSymbols.squareAndArrowUp, size: 22, color: col.accent),
           ),
-        ]),
+        ),
       ),
       body: SafeArea(
         child: Align(
@@ -223,29 +208,45 @@ class _ContactProfileScreenState extends State<ContactProfileScreen> {
               padding: const EdgeInsets.only(bottom: Gap.xl),
               children: [
                 _header(context, c, now),
-                ProfileTileGrid(tiles: tiles, onTap: (t) => _tapTile(c, t), onOptions: (t) => _pingOptions(c)),
-                if (disabled.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(Layout.screenMargin + Gap.xs, 0, Layout.screenMargin, Gap.m),
-                    child: Text(disabled.first, key: const Key('tile-reason'), style: AppType.footnote.copyWith(color: col.textMuted)),
-                  ),
+                ProfileTileGrid(tiles: top, onTap: (t) => _tapTile(c, t)),
+                ProfileGroup(
+                  rows: [
+                    for (final t in more)
+                      Opacity(
+                        opacity: t.enabled ? 1 : 0.45,
+                        child: ProfileRow(
+                          key: Key('tile-${t.id.name}'),
+                          label: t.label,
+                          semanticsLabel: t.enabled ? null : '${t.label}, unavailable. ${t.reason ?? ''}',
+                          value: t.id == ProfileTileId.route ? routeCaption(c) : null,
+                          chevron: true,
+                          onTap: () => _tapTile(c, t),
+                          onLongPress: t.hasOptions && t.enabled ? () => _pingOptions(c) : null,
+                        ),
+                      ),
+                    if (c.onRadio && c.type == ContactType.companion)
+                      ProfileRow(
+                          key: const Key('contact-telemetry-rights'),
+                          label: 'May read my telemetry',
+                          value: telemetryWords(c),
+                          chevron: true,
+                          onTap: () => unawaited(showTelemetrySheet(context, _m, c))),
+                  ],
+                  footer: reason,
+                ),
                 // First what an owner opens it for: who it hears, and what goes through it.
                 if (c.type == ContactType.repeater || c.type == ContactType.room)
                   Padding(padding: const EdgeInsets.fromLTRB(Layout.screenMargin, 0, Layout.screenMargin, Gap.l), child: widget.networkMaps(context, c)),
                 if (c.type == ContactType.repeater)
                   Padding(padding: const EdgeInsets.fromLTRB(Layout.screenMargin, 0, Layout.screenMargin, Gap.l), child: widget.claimBuilder(context, c)),
-                // C-V5 (build 77): the route is said once, in the header; the Route tile opens it. (A Route row here said
-                // it a third time.)
-                ProfileGroup(rows: [
-                  if (delivery != null) ProfileRow(key: const Key('contact-last-delivery'), label: 'Last delivery', value: delivery),
-                  ProfileRow(
-                    key: const Key('contact-radio-row'),
-                    label: 'Radio',
-                    value: c.onRadio ? 'On your radio' : 'Saved on your phone only',
+                if (delivery != null || loose)
+                  ProfileGroup(
+                    rows: [
+                      if (delivery != null) ProfileRow(key: const Key('contact-last-delivery'), label: 'Last delivery', value: delivery),
+                      if (loose) ProfileRow(key: const Key('contact-put-on-radio'), label: 'Put on my radio', onTap: () => _putOnRadio(c)),
+                    ],
+                    footer: loose ? 'Only on this phone now. They can message you once they are on your radio.' : null,
                   ),
-                  if (loose && (c.favourite || _c.conversationOf(c) != null))
-                    ProfileRow(key: const Key('contact-put-on-radio'), label: 'Put on my radio', onTap: () => _putOnRadio(c)),
-                ]),
                 if (planRows.isNotEmpty) ProfileGroup(rows: planRows),
                 ProfileGroup(rows: [
                   ProfileRow(
@@ -265,12 +266,12 @@ class _ContactProfileScreenState extends State<ContactProfileScreen> {
                   ),
                   _location(context, c, adv, now),
                   _notesRow(c),
+                  ProfileRow(key: const Key('contact-share'), label: 'Share or export', chevron: true, onTap: () => _share(c)),
                   if (c.type == ContactType.room && canAdmin)
                     ProfileRow(key: const Key('contact-admin'), label: 'Administer room', chevron: true, onTap: () => _c.openAdmin!(context, c)),
                 ]),
                 // MeshTrack MT-13: ask a person's radio where it is (people only; see ask_location_card.dart).
                 if (c.type == ContactType.companion && !c.blocked) AskLocationCard(contact: c, env: widget.askLocation),
-                // C-V5: Share is the button in the bar; the second Share row at the bottom is gone.
                 if (c.type == ContactType.companion || c.type == ContactType.room)
                   ProfileGroup(rows: [
                     AppSwitchTile(
@@ -280,6 +281,10 @@ class _ContactProfileScreenState extends State<ContactProfileScreen> {
                       onChanged: (v) => _c.chat.setNotifyMode(c.radioId, conv, v ? NotifyMode.muted : NotifyMode.all),
                     ),
                   ]),
+                ProfileGroup(rows: [
+                  ProfileRow(key: const Key('contact-block'), label: c.blocked ? 'Unblock' : 'Block', destructive: !c.blocked, onTap: () => toggleBlocked(context, _c, c)),
+                  ProfileRow(key: const Key('contact-remove'), label: 'Delete contact', destructive: true, onTap: () => unawaited(_delete(c))),
+                ], footer: c.blocked ? 'You see none of their messages.' : null),
               ],
             ),
           ),
@@ -298,7 +303,7 @@ class _ContactProfileScreenState extends State<ContactProfileScreen> {
         ContactAvatar(c, size: 88),
         const SizedBox(height: Gap.m),
         Semantics(header: true, child: Text(c.displayName, key: const Key('contact-name'), textAlign: TextAlign.center, style: AppType.title2.copyWith(color: col.textPrimary))),
-        if (custom) Text('Advert name: ${c.name}', textAlign: TextAlign.center, style: AppType.footnote.copyWith(color: col.textMuted)),
+        if (custom) Text(c.name, key: const Key('contact-real-name'), textAlign: TextAlign.center, style: AppType.footnote.copyWith(color: col.textMuted)),
         const SizedBox(height: 2),
         Text('${contactTypeLabel(c.type)} · ${routeCaption(c)}',
             key: const Key('contact-type-route'), textAlign: TextAlign.center, style: AppType.subhead.copyWith(color: col.textMuted)),
@@ -358,9 +363,8 @@ class _ContactProfileScreenState extends State<ContactProfileScreen> {
       key: const Key('contact-notes'),
       label: 'Notes',
       semanticsLabel: c.notes.isEmpty ? 'Notes, none. Tap to add' : 'Notes, ${c.notes}. Tap to edit',
-      // Tapping the row opens Edit (where notes are typed): "None" used to be a dead end.
       chevron: true,
-      onTap: () => _edit(c),
+      onTap: () => unawaited(showNoteSheet(context, _m, publicKey: c.publicKey, name: c.displayName)),
       valueWidget: Text(c.notes.isEmpty ? 'Add' : c.notes,
           textAlign: TextAlign.end, maxLines: 4, overflow: TextOverflow.ellipsis, style: AppType.body.copyWith(color: col.textMuted)),
     );
@@ -403,6 +407,12 @@ class _ContactProfileScreenState extends State<ContactProfileScreen> {
         await showUserStatsSheet(context, contact: c);
       case ProfileTileId.telemetry:
         await showUserStatsSheet(context, contact: c);
+      case ProfileTileId.favourite:
+        _m.setFavourite(c.publicKey, !c.favourite);
+      case ProfileTileId.nickname:
+        await showNicknameSheet(context, _m, publicKey: c.publicKey, name: c.name);
+      case ProfileTileId.map:
+        _openMap(c);
     }
   }
 
@@ -419,12 +429,10 @@ class _ContactProfileScreenState extends State<ContactProfileScreen> {
 
   Future<void> _route(Contact c) => PathManagerScreen.open(context, manager: _m, publicKey: c.publicKey, changes: _c);
 
-  Future<void> _edit(Contact c) async {
-    final r = await showContactEditSheet(context, controller: _c, publicKey: c.publicKey);
-    if (r == ContactEditOutcome.removed && mounted) {
-      _popped = true;
-      if (Navigator.of(context).canPop()) Navigator.of(context).pop();
-    }
+  Future<void> _delete(Contact c) async {
+    if (!await removeContactFlow(context, _c, c) || !mounted) return;
+    _popped = true;
+    if (Navigator.of(context).canPop()) Navigator.of(context).pop();
   }
 
   Future<void> _copyKey(Contact c) async {
@@ -440,14 +448,7 @@ class _ContactProfileScreenState extends State<ContactProfileScreen> {
   }
 
   /// C-U3: the map opens AT the contact, with a target there named after them (build 76 only switched to the Drive tab).
-  void _openMap(Contact c) {
-    final shell = shellControllerFor(context);
-    if (shell == null || !c.hasPosition) return;
-    Navigator.maybeOf(context, rootNavigator: true)?.popUntil((r) => r.isFirst);
-    final at = LatLng(c.lat!, c.lon!);
-    MainMapFocus.request(at, 15, showLayers: const {kPlanLayerId}, targets: [MapFocusTarget(id: 'contact-${c.publicKey}', at: at, label: c.displayName)]);
-    shell.openDrive();
-  }
+  void _openMap(Contact c) => showPersonOnMap(context, publicKey: c.publicKey, name: c.displayName, lat: c.lat, lon: c.lon);
 
   Future<void> _share(Contact c) {
     final link = _m.linkFor(c);
@@ -485,7 +486,7 @@ class _ContactProfileScreenState extends State<ContactProfileScreen> {
       await _m.ensureOnRadio(c.publicKey);
       _say('${c.displayName} is on the radio now.');
     } on ContactTableFull {
-      _say('Your radio\'s contact list is full. Remove a contact you do not need, then try again.');
+      _say('Your radio\'s contact list is full. Use Clean up in Contacts, then try again.');
     } on RadioUnavailable {
       _say('The radio is not connected. Connect it and try again.');
     } catch (_) {

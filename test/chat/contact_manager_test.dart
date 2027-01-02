@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/chat/contact_manager.dart';
 import 'package:meshsonar/radio/path_tools.dart';
@@ -552,32 +554,96 @@ void main() {
   });
 
   group('cleanup suggestions', () {
-    test('never favourites, conversations or messages in flight; oldest first; reasons in words', () async {
-      for (var i = 1; i <= 6; i++) {
+    test('not heard for 30, 60 or 90 days, the longest first; never a favorite, a message on its way or an unknown time', () async {
+      for (var i = 1; i <= 7; i++) {
         port.radioAdd(radioContact(i));
       }
       await attachAndSync();
       final now = clock.ms;
-      store.contacts.upsert(store.contacts.get(radioA, keyN(1))!.copyWith(lastHeardMs: now - 40 * 86400000));
-      store.contacts.upsert(store.contacts.get(radioA, keyN(2))!.copyWith(lastHeardMs: now - 3 * 86400000, type: ContactType.repeater));
-      store.contacts.upsert(store.contacts.get(radioA, keyN(3))!.copyWith(favourite: true));
-      store.contacts.upsert(store.contacts.get(radioA, keyN(4))!.copyWith(lastHeardMs: now - 90 * 86400000));
-      store.contacts.upsert(store.contacts.get(radioA, keyN(5))!.copyWith(lastHeardMs: now - 80 * 86400000));
-      store.contacts.upsert(store.contacts.get(radioA, keyN(6))!.copyWith(lastHeardMs: null, lastAdvertTs: null));
+      void heard(int n, int? days, {bool fav = false}) => store.contacts.upsert(
+          store.contacts.get(radioA, keyN(n))!.copyWith(lastHeardMs: days == null ? null : now - days * 86400000, lastAdvertTs: days == null ? null : (now ~/ 1000) - days * 86400, favourite: fav));
+      heard(1, 40);
+      heard(2, 3);
+      heard(3, 200, fav: true);
+      heard(4, 95);
+      heard(5, 80);
+      heard(6, null);
+      heard(7, 65);
       ChatMessage msg(String id, int n, MessageState s) => ChatMessage(
           id: id, radioId: radioA, convKind: ConvKind.dm, convKey: ConvKey.dm(keyN(n).substring(0, 12)), direction: Direction.outgoing,
           tsSender: 1, tsLocalMs: now, text: id, state: s, dedupeKey: id);
       store.messages.insert(msg('m4', 4, MessageState.acked)); // has a conversation
       store.messages.insert(msg('m5', 5, MessageState.sending)); // in flight
-      final s = cm.cleanupSuggestions();
-      expect([for (final c in s) c.contact.publicKey], [keyN(6), keyN(1), keyN(2)]);
-      expect(s[0].reason, 'Not heard yet');
-      expect(s[1].reason, 'Last heard 40 d ago');
-      expect(s[2].reason, 'Last heard 3 d ago, a repeater');
-      expect(await cm.removeFromRadio([keyN(6), keyN(1)]), 2);
+      List<String> keys(int days) => [for (final c in cm.notHeardFor(days)) c.contact.publicKey];
+      expect(keys(30), [keyN(4), keyN(7), keyN(1)]);
+      expect(keys(60), [keyN(4), keyN(7)]);
+      expect(keys(90), [keyN(4)]);
+      expect(cm.notHeardFor(90).single.hasChat, isTrue, reason: 'listed, and the screen leaves it unticked');
+      expect(cm.notHeardFor(60).last.hasChat, isFalse);
+    });
+  });
+
+  group('delete with ten seconds of undo', () {
+    test('nothing is sent before the time is up; then the radio, the phone, and what was to run after', () {
+      fakeAsync((t) {
+        for (var i = 1; i <= 3; i++) {
+          port.radioAdd(radioContact(i));
+        }
+        unawaited(attachAndSync());
+        t.flushMicrotasks();
+        var after = 0;
+        final d = cm.removeLater([keyN(1), keyN(2)], after: () => after++)!;
+        expect(cm.isDeleting(keyN(1)), isTrue);
+        t.elapse(const Duration(seconds: 9));
+        expect(port.removes, isEmpty);
+        expect(cm.undoRemove(d), isTrue);
+        expect(cm.isDeleting(keyN(1)), isFalse);
+        t.elapse(const Duration(seconds: 30));
+        expect((port.table.length, after), (3, 0));
+        final e = cm.removeLater([keyN(1)], after: () => after++)!;
+        t.elapse(const Duration(seconds: 11));
+        expect(port.table.containsKey(keyN(1)), isFalse);
+        expect(store.contacts.get(radioA, keyN(1)), isNull);
+        expect(after, 1);
+        expect(cm.undoRemove(e), isFalse, reason: 'too late');
+      });
+    });
+
+    test('the app closed meanwhile: the next start finishes the delete, on the radio too', () async {
+      port.radioAdd(radioContact(1));
+      port.radioAdd(radioContact(2));
+      await attachAndSync();
+      cm.removeLater([keyN(1)]);
+      cm.dispose();
+      expect(port.table.length, 2);
+      final next = ContactManager(store: store, nowMs: clock.call);
+      addTearDown(next.dispose);
+      expect(store.contacts.get(radioA, keyN(1)), isNull);
+      next.attach(port);
+      await next.syncNow();
+      expect(port.table.keys, [keyN(2)]);
+      expect(store.contacts.get(radioA, keyN(1)), isNull, reason: 'it did not come back from the radio');
+    });
+
+    test('added again while its delete waits: it stays', () async {
+      port.radioAdd(radioContact(1));
+      await attachAndSync();
+      final d = cm.removeLater([keyN(1)])!;
+      await cm.addByKey(keyN(1), name: 'Again');
+      await cm.finishRemove(d);
+      expect(port.table.containsKey(keyN(1)), isTrue);
       expect(store.contacts.get(radioA, keyN(1)), isNotNull);
-      expect(store.contacts.get(radioA, keyN(1))!.onRadio, isFalse);
-      expect(cm.state.tableFull, isFalse);
+    });
+
+    test('nickname, note and block stay with the key after a delete', () async {
+      port.radioAdd(radioContact(1));
+      await attachAndSync();
+      cm.rename(keyN(1), 'Mum');
+      cm.setNotes(keyN(1), 'blue car');
+      await cm.remove(keyN(1));
+      await cm.addByKey(keyN(1), name: 'Node 1');
+      final c = store.contacts.get(radioA, keyN(1))!;
+      expect((c.displayName, c.notes), ('Mum', 'blue car'));
     });
   });
 

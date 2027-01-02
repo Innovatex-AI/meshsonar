@@ -282,7 +282,10 @@ class AdvertPacketInfo {
   final String name;
   final double? lat;
   final double? lon;
-  const AdvertPacketInfo({required this.publicKey, required this.timestamp, required this.type, required this.name, this.lat, this.lon});
+
+  /// Repeaters it came through.
+  final int hops;
+  const AdvertPacketInfo({required this.publicKey, required this.timestamp, required this.type, required this.name, this.lat, this.lon, this.hops = 0});
 }
 
 /// Parses an advert packet as exported by the radio (EXPORT_CONTACT) or carried in a `meshcore://<hex>` link. Null for
@@ -326,6 +329,7 @@ AdvertPacketInfo? decodeAdvertPacket(List<int> raw) {
     name: name,
     lat: lat,
     lon: lon,
+    hops: p.pathHex.length,
   );
 }
 

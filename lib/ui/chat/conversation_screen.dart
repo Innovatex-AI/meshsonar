@@ -17,7 +17,8 @@
 //     sending goes to the bottom;
 //   * a message is read only while the app is in the foreground, this thread is the page on top, and (iPad) the Chats tab
 //     is in front; coming back to it marks it read;
-//   * a tap on a bubble does nothing; a long-press opens the message sheet;
+//   * a long-press on a bubble opens the message sheet; on a channel or room message from somebody else a tap does too, on
+//     the bubble, the name or the picture: the sheet about its sender (sender_sheet.dart);
 //   * the composer at the bottom; a room shows its login bar instead when it cannot post (room_bar.dart).
 //
 // Layout: one CustomScrollView with two lists around a centre: older messages grow up from it, newer ones down. Loading
@@ -44,7 +45,7 @@ import '../../chat/reactions.dart';
 import '../../alerts/alert_coordinator.dart' show alertPreviewText, isPositionUpdate;
 import '../app.dart' show AppScope;
 import '../contacts/message_details.dart' as details;
-import '../contacts/radio_list_sheet.dart' show showRadioListSheet;
+import '../contacts/cleanup_screen.dart' show CleanupScreen;
 import '../design/app_haptics.dart';
 import '../design/app_surfaces.dart';
 import '../design/app_symbols.dart';
@@ -64,6 +65,7 @@ import 'link_preview.dart';
 import 'message_bubble.dart';
 import 'message_format.dart';
 import 'message_menu.dart';
+import 'sender_sheet.dart';
 
 /// Wide Chat tab (two columns): lists inside it open conversations in the right-hand pane through this.
 class ConversationPaneScope extends InheritedWidget {
@@ -374,7 +376,7 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
 
   void _regroup() {
     final hidden = c.service.blockedSenders;
-    final shown = _kind == ConvKind.channel && hidden.names.isNotEmpty ? [for (final m in _msgs) if (m.isOutgoing || !hidden.isBlocked(m.senderName)) m] : _msgs;
+    final shown = _kind != ConvKind.dm ? [for (final m in _msgs) if (m.isOutgoing || !hidden.isBlocked(m.senderName)) m] : _msgs;
     final folded = foldReactions(shown, selfName: c.selfName);
     _reactions = folded.byMessage;
     _slots = groupMessages(folded.messages, showSenders: _kind != ConvKind.dm);
@@ -429,6 +431,7 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
     if (!mounted) return;
     switch (e.kind) {
       case ChatEventKind.contactsChanged:
+        setState(_regroup); // somebody may be blocked, or have a nickname, since
       case ChatEventKind.channelsChanged:
         setState(() {});
       case ChatEventKind.messageUpdated:
@@ -503,7 +506,7 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
     }
     if (!m.isOutgoing && _visible) {
       AppHaptics.soft();
-      SemanticsService.sendAnnouncement(View.of(context), '${m.senderName ?? 'New message'}: ${alertPreviewText(m.text)}', Directionality.of(context));
+      SemanticsService.sendAnnouncement(View.of(context), '${c.service.senderShown(m) ?? 'New message'}: ${alertPreviewText(m.text)}', Directionality.of(context));
     }
   }
 
@@ -719,9 +722,15 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
     return m.state == MessageState.sent && c.service.deliveryProgress(m.id).active;
   }
 
+  /// Somebody else wrote it where many write: the sheet is about them too.
+  bool _hasSenderSheet(ChatMessage m) => !m.isOutgoing && m.convKind != ConvKind.dm && (m.senderName ?? '').trim().isNotEmpty;
+
   Future<void> _longPress(String id) async {
     final m = _byId(id);
     if (m == null) return;
+    if (_hasSenderSheet(m)) {
+      return showSenderSheet(context, chat: c, nav: _nav, m: m, insert: _composerInbox.insert, onInfo: () => unawaited(_details(m.id)));
+    }
     final e = await MessageMenu.showSheet(context, m, canCancel: _canCancel(m));
     if (e == null || !mounted) return;
     switch (e.id) {
@@ -736,12 +745,6 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
         await copyText(context, m.text);
       case MessageMenuId.details:
         await _details(m.id);
-      case MessageMenuId.block:
-        final name = m.senderName;
-        if (name == null) return;
-        final ok = await showAppConfirm(context,
-            title: 'Block $name?', message: 'Their messages in every channel are hidden on this phone. You can unblock them in Channel info.', confirmLabel: 'Block', destructive: true);
-        if (ok && mounted) c.service.blockedSenders.setBlocked(name, true);
       case MessageMenuId.delete:
         deleteMessageWithUndo(context, c.service, m.id);
     }
@@ -755,7 +758,7 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
     if (!ok && !c.radioConnected && mounted) showAppToast(context, radioNotConnectedText, kind: AppToastKind.error);
   }
 
-  void _manageRadioContacts() => unawaited(showRadioListSheet(context, _nav.contacts));
+  void _manageRadioContacts() => unawaited(CleanupScreen.open(context, _nav.contacts));
 
   Future<void> _details(String id) =>
       details.showMessageDetails(context, chat: c.service, messageId: id, onOpenContact: (contact) => _nav.openProfile(context, contact), onManageRadioContacts: _manageRadioContacts);
@@ -891,7 +894,7 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(m.text, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.body.copyWith(color: colors.textPrimary)),
               const SizedBox(height: 2),
-              Text('${m.isOutgoing ? 'You' : (m.senderName ?? 'Unknown')}, ${dayLabel(context, m.tsLocalMs, now: c.now())} ${timeLabel(context, m.tsLocalMs)}',
+              Text('${m.isOutgoing ? 'You' : (c.service.senderShown(m) ?? 'Unknown')}, ${dayLabel(context, m.tsLocalMs, now: c.now())} ${timeLabel(context, m.tsLocalMs)}',
                   key: Key('conv-result-time-${m.id}'), style: AppType.footnote.copyWith(color: colors.textMuted)),
             ]),
           ),
@@ -941,9 +944,9 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
       if (_kind == ConvKind.dm && c.radioContactListFull)
         _ThreadNote(
           key: const Key('radio-list-full'),
-          text: '$radioContactListFullText. A message to someone who is not on it cannot be sent until you remove a contact from the radio.',
+          text: '$radioContactListFullText. A message to someone who is not on it cannot be sent until there is room.',
           actionKey: const Key('radio-list-manage'),
-          actionLabel: 'Manage radio contacts',
+          actionLabel: 'Clean up',
           onAction: _manageRadioContacts,
         ),
       Expanded(child: _list(context)),
@@ -955,7 +958,7 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
     final m = slot.message;
     if (_positionRunHidden.contains(m.id)) return SizedBox.shrink(key: ValueKey(m.id));
     final run = _positionRunHead[m.id];
-    if (run != null) return _PositionRunLine(key: ValueKey(m.id), name: m.senderName, updates: run);
+    if (run != null) return _PositionRunLine(key: ValueKey(m.id), name: c.service.senderShown(m), updates: run);
     BubbleStatus? status;
     if (m.isOutgoing) {
       // "n/m" is read from the delivery engine (the plan the message started with), never worked out here.
@@ -969,6 +972,8 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
       slot: slot,
       status: status,
       selfName: c.selfName,
+      senderShown: m.isOutgoing ? null : c.service.senderShown(m),
+      onSender: _hasSenderSheet(m) ? _longPress : null,
       avatars: avatars,
       showHops: showHops,
       showHashSize: showHash,
@@ -988,8 +993,13 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
     );
     final cached = _bubbles[m.id];
     final MessageBubble shown = cached != null && cached.signature == bubble.signature ? cached : (_bubbles[m.id] = bubble);
-    if (m.id != _unreadFromId) return shown;
-    return Column(key: ValueKey('wrap-${m.id}'), mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [const NewMessagesLine(), shown]);
+    final intro = m.isOutgoing && _kind == ConvKind.dm ? c.service.introOf(m.id) : null;
+    if (m.id != _unreadFromId && intro == null) return shown;
+    return Column(key: ValueKey('wrap-${m.id}'), mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (m.id == _unreadFromId) const NewMessagesLine(),
+      if (intro != null) _IntroLine(key: Key('intro-${m.id}'), sent: intro),
+      shown,
+    ]);
   }
 
   Widget _list(BuildContext context) {
@@ -1282,6 +1292,22 @@ class _Empty extends StatelessWidget {
 }
 
 /// One centred line for a run of position updates that an older build stored as chat (C-U2).
+/// Above the first message to somebody just added: whether our advert went ahead of it (their radio needs our key).
+class _IntroLine extends StatelessWidget {
+  final bool sent;
+  const _IntroLine({super.key, required this.sent});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.m, Layout.screenMargin, Gap.xs),
+        child: Text(
+          sent ? 'Your advert went out first, so they can read this and answer.' : 'Your advert could not be sent first. If they do not answer, send it from Contacts, Heard.',
+          textAlign: TextAlign.center,
+          style: AppType.footnote.copyWith(color: AppColors.of(context).textMuted),
+        ),
+      );
+}
+
 class _PositionRunLine extends StatelessWidget {
   final String? name;
   final int updates;

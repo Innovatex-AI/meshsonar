@@ -1,5 +1,5 @@
-// Contact profile (chat WP6a): what each kind of contact shows, the Edit sheet, block with Undo, remove with the
-// conversation, Route / Share / coming sheets, and layouts at 393 / 375 / 1024 pt, AX3 and dark. Replaces contact_detail_test.
+// Contact profile (chat WP6a): what each kind of contact shows, nickname, note, telemetry permissions, block with
+// Undo, delete with ten seconds of Undo, Route / Share sheets, and layouts at 393 / 375 / 1024 pt, AX3 and dark. Replaces contact_detail_test.
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -85,8 +85,11 @@ void main() {
   });
 
   Contact c(String k) => rig.store.contacts.get(radioA, k)!;
-  Future<void> openEdit(WidgetTester tester) async {
-    await tester.tap(find.byKey(const Key('contact-edit')));
+  Future<void> tapRow(WidgetTester tester, String key) async {
+    await scrollTo(tester, find.byKey(Key(key)));
+    await tester.ensureVisible(find.byKey(Key(key)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key(key)));
     await tester.pumpAndSettle();
   }
 
@@ -104,7 +107,6 @@ void main() {
       expect(find.byKey(const Key('tile-route')), findsOneWidget);
       expect(find.byKey(const Key('tile-ping')), findsOneWidget);
       expect(find.byKey(const Key('tile-stats')), findsOneWidget);
-      expect(find.text('On your radio'), findsOneWidget);
       expect(find.text('Danger zone'), findsNothing);
       await tester.tap(find.byKey(const Key('tile-message')));
       expect(rig.opened.single.publicKey, keyN(1));
@@ -131,7 +133,6 @@ void main() {
       expect(find.textContaining('Searching'), findsNothing);
       expect(find.byKey(const Key('contact-route-row')), findsNothing, reason: 'the header says it; the Route tile opens it');
       await scrollTo(tester, find.byKey(const Key('contact-key-row')));
-      expect(find.byKey(const Key('contact-share')), findsNothing, reason: 'Share is the button in the bar');
       expect(find.byKey(const Key('contact-share-nav')), findsOneWidget);
     });
 
@@ -210,7 +211,7 @@ void main() {
       rig.chat.contacts.setFavourite(keyN(1), true);
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
       await pumpProfile(tester, rig, keyN(1));
-      expect(find.text('Saved on your phone only'), findsOneWidget);
+      expect(find.textContaining('Only on this phone now'), findsOneWidget);
       rig.port.isConnected = false;
       await scrollTo(tester, find.byKey(const Key('contact-put-on-radio')));
       await tester.tap(find.byKey(const Key('contact-put-on-radio')));
@@ -222,19 +223,17 @@ void main() {
       await tester.tap(find.byKey(const Key('contact-put-on-radio')));
       await tester.pumpAndSettle();
       expect(rig.port.table.containsKey(keyN(1)), isTrue);
-      expect(find.text('On your radio'), findsOneWidget);
     });
 
-    tw('blocked contact says Blocked; the Edit sheet offers Unblock', (tester) async {
+    tw('blocked contact says Blocked and offers Unblock', (tester) async {
       setScreen(tester);
       await rig.withContacts(1);
       rig.chat.contacts.setBlocked(keyN(1), true);
       await pumpProfile(tester, rig, keyN(1));
       expect(find.byKey(const Key('contact-blocked')), findsOneWidget);
-      await openEdit(tester);
-      expect(find.text('Unblock contact'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('contact-block')));
-      await tester.pumpAndSettle();
+      await scrollTo(tester, find.byKey(const Key('contact-block')));
+      expect(find.text('Unblock'), findsOneWidget);
+      await tapRow(tester, 'contact-block');
       expect(c(keyN(1)).blocked, isFalse);
     });
 
@@ -340,7 +339,7 @@ void main() {
       rig.port.isConnected = false;
       rig.chat.contacts.detach();
       await pumpProfile(tester, rig, keyN(1));
-      expect(find.byKey(const Key('tile-reason')), findsOneWidget);
+      expect(find.text('Connect your radio to use this.'), findsOneWidget);
       await tester.tap(find.byKey(const Key('tile-ping')));
       await tester.pumpAndSettle();
       expect(find.text('Connect your radio to use this.'), findsWidgets);
@@ -454,93 +453,66 @@ void main() {
     });
   });
 
-  group('edit sheet', () {
-    tw('rename, notes and favourite are saved on Done only', (tester) async {
+  group('changing things', () {
+    tw('Favorite, Nickname and Note, each on its own; the real name stays under the nickname', (tester) async {
       setScreen(tester);
       await rig.withContacts(1);
       await pumpProfile(tester, rig, keyN(1));
-      await openEdit(tester);
-      await tester.enterText(find.byKey(const Key('rename-field')), 'Mum');
-      await tester.enterText(find.byKey(const Key('edit-notes')), 'blue car');
-      await tester.tap(find.byKey(const Key('edit-favourite')));
-      await tester.pump();
-      expect(c(keyN(1)).customName, isNull, reason: 'nothing saved before Done');
-      await tester.tap(find.byKey(const Key('edit-done')));
+      await tester.tap(find.byKey(const Key('tile-favourite')));
       await tester.pumpAndSettle();
-      expect(c(keyN(1)).customName, 'Mum');
-      expect(c(keyN(1)).notes, 'blue car');
       expect(c(keyN(1)).favourite, isTrue);
+      await tester.tap(find.byKey(const Key('tile-nickname')));
+      await tester.pumpAndSettle();
+      expect(find.text('Only you see it. Kept on this phone.'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('nickname-field')), 'Mum');
+      await tester.tap(find.byKey(const Key('text-sheet-save')));
+      await tester.pumpAndSettle();
       expect(find.text('Mum'), findsOneWidget);
-    });
-
-    tw('"Use announced name" resets the custom name', (tester) async {
-      setScreen(tester);
-      await rig.withContacts(1);
-      rig.chat.contacts.rename(keyN(1), 'Mum');
-      await pumpProfile(tester, rig, keyN(1));
-      await openEdit(tester);
-      await tester.tap(find.byKey(const Key('rename-reset')));
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('edit-done')));
+      expect(tester.widget<Text>(find.byKey(const Key('contact-real-name'))).data, 'Node 1');
+      await tester.tap(find.byKey(const Key('tile-nickname')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('text-sheet-clear')));
       await tester.pumpAndSettle();
       expect(c(keyN(1)).customName, isNull);
+      await tapRow(tester, 'contact-notes');
+      await tester.enterText(find.byKey(const Key('note-field')), 'blue car');
+      await tester.tap(find.byKey(const Key('text-sheet-save')));
+      await tester.pumpAndSettle();
+      expect(c(keyN(1)).notes, 'blue car');
     });
 
-    tw('Cancel with nothing changed closes at once', (tester) async {
+    tw('a nickname stops at 31 bytes, never inside a character', (tester) async {
       setScreen(tester);
       await rig.withContacts(1);
       await pumpProfile(tester, rig, keyN(1));
-      await openEdit(tester);
-      await tester.tap(find.byKey(const Key('edit-cancel')));
+      await tester.tap(find.byKey(const Key('tile-nickname')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('edit-done')), findsNothing);
-      expect(find.byKey(const Key('edit-discard')), findsNothing);
+      await tester.enterText(find.byKey(const Key('nickname-field')), '\u{1F600}' * 9);
+      await tester.tap(find.byKey(const Key('text-sheet-save')));
+      await tester.pumpAndSettle();
+      expect(c(keyN(1)).customName, '\u{1F600}' * 7);
     });
 
-    tw('Cancel with changes asks (action sheet); Keep editing keeps the text, Discard drops it', (tester) async {
+    tw('May read my telemetry: the three permissions go to the radio, the favorite mark stays', (tester) async {
       setScreen(tester);
       await rig.withContacts(1);
+      rig.chat.contacts.setFavourite(keyN(1), true);
       await pumpProfile(tester, rig, keyN(1));
-      await openEdit(tester);
-      await tester.enterText(find.byKey(const Key('rename-field')), 'Nope');
-      await tester.tap(find.byKey(const Key('edit-cancel')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('edit-discard')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('edit-keep-editing')));
-      await tester.pumpAndSettle();
-      expect(find.text('Nope'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('edit-cancel')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('edit-discard')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('edit-done')), findsNothing);
-      expect(c(keyN(1)).customName, isNull);
-    });
-
-    tw('Keep on my radio: off takes it off the radio, on puts it back; dimmed when the radio is away', (tester) async {
-      setScreen(tester);
-      await rig.withContacts(1);
-      await pumpProfile(tester, rig, keyN(1));
-      await openEdit(tester);
-      await tester.tap(find.byKey(const Key('edit-keep-on-radio')));
+      await tapRow(tester, 'contact-telemetry-rights');
+      await tester.tap(find.byKey(const Key('telemetry-base')));
+      await tester.tap(find.byKey(const Key('telemetry-location')));
       await tester.pump();
-      await tester.tap(find.byKey(const Key('edit-done')));
+      await tester.tap(find.byKey(const Key('telemetry-save')));
       await tester.pumpAndSettle();
-      expect(rig.port.table.containsKey(keyN(1)), isFalse);
-      expect(c(keyN(1)).onRadio, isFalse);
-      rig.chat.contacts.detach();
-      await tester.pumpAndSettle();
-      await openEdit(tester);
-      expect(find.text('Connect your radio to change this.'), findsOneWidget);
+      expect(rig.port.table[keyN(1)]!.radioFlags & 0xF, 1 | 2 | 4);
+      expect(find.text('Battery, location'), findsOneWidget);
     });
 
     tw('Block says so, and Undo reverses it', (tester) async {
       setScreen(tester);
       await rig.withContacts(1);
       await pumpProfile(tester, rig, keyN(1));
-      await openEdit(tester);
-      await tester.tap(find.byKey(const Key('contact-block')));
-      await tester.pumpAndSettle();
+      await tapRow(tester, 'contact-block');
       expect(c(keyN(1)).blocked, isTrue);
       expect(find.textContaining('is blocked'), findsOneWidget);
       await tester.tap(find.text('Undo'));
@@ -548,65 +520,58 @@ void main() {
       expect(c(keyN(1)).blocked, isFalse);
     });
 
-    tw('Remove (conversation kept): both options offered when messages exist; Undo restores the contact', (tester) async {
+    ChatMessage hi(String conv) => ChatMessage(
+        id: 'm1', radioId: radioA, convKind: ConvKind.dm, convKey: conv, direction: Direction.incoming, tsSender: 1, tsLocalMs: 1, text: 'hi', state: MessageState.received, dedupeKey: 'd1');
+
+    tw('Delete: leaves the page; Undo brings them back whole; after ten seconds the radio lets go and the messages stay', (tester) async {
       setScreen(tester);
       await rig.withContacts(1);
       rig.chat.contacts.rename(keyN(1), 'Mum');
-      rig.chat.contacts.setFavourite(keyN(1), true);
       final conv = ConvKey.dm(keyN(1).substring(0, 12));
-      rig.store.messages.insert(ChatMessage(
-          id: 'm1', radioId: radioA, convKind: ConvKind.dm, convKey: conv, direction: Direction.incoming, tsSender: 1, tsLocalMs: 1, text: 'hi', state: MessageState.received, dedupeKey: 'd1'));
+      rig.store.messages.insert(hi(conv));
       await pumpProfile(tester, rig, keyN(1));
-      await openEdit(tester);
-      await tester.tap(find.byKey(const Key('contact-remove')));
-      await tester.pumpAndSettle();
+      await tapRow(tester, 'contact-remove');
       expect(find.byKey(const Key('remove-delete-messages')), findsOneWidget);
-      expect(find.textContaining('from this phone and from your radio'), findsOneWidget);
       await tester.tap(find.byKey(const Key('remove-confirm')));
       await tester.pumpAndSettle();
+      expect(find.byKey(const Key('contact-profile')), findsNothing, reason: 'popped back');
+      await tester.tap(find.text('Undo'));
+      await tester.pump(const Duration(seconds: 12));
+      expect(c(keyN(1)).customName, 'Mum');
+      expect(rig.port.table.containsKey(keyN(1)), isTrue);
+      await tester.tap(find.byKey(const Key('open')));
+      await tester.pumpAndSettle();
+      await tapRow(tester, 'contact-remove');
+      await tester.tap(find.byKey(const Key('remove-confirm')));
+      await tester.pump(const Duration(seconds: 11));
       await tester.pumpAndSettle();
       expect(rig.store.contacts.get(radioA, keyN(1)), isNull);
       expect(rig.port.table.containsKey(keyN(1)), isFalse);
       expect(rig.store.messages.page(conv).messages, hasLength(1));
-      expect(find.byKey(const Key('contact-profile')), findsNothing, reason: 'popped back');
-      await tester.tap(find.text('Undo'));
-      await tester.pumpAndSettle();
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
-      final back = rig.store.contacts.get(radioA, keyN(1))!;
-      expect(back.customName, 'Mum');
-      expect(back.favourite, isTrue);
     });
 
-    tw('Remove and delete the conversation too (no Undo offered: the messages are gone)', (tester) async {
+    tw('Delete contact and messages: the messages go too, also only after ten seconds', (tester) async {
       setScreen(tester);
       await rig.withContacts(1);
       final conv = ConvKey.dm(keyN(1).substring(0, 12));
-      rig.store.messages.insert(ChatMessage(
-          id: 'm1', radioId: radioA, convKind: ConvKind.dm, convKey: conv, direction: Direction.incoming, tsSender: 1, tsLocalMs: 1, text: 'hi', state: MessageState.received, dedupeKey: 'd1'));
+      rig.store.messages.insert(hi(conv));
       await pumpProfile(tester, rig, keyN(1));
-      await openEdit(tester);
-      await tester.tap(find.byKey(const Key('contact-remove')));
-      await tester.pumpAndSettle();
+      await tapRow(tester, 'contact-remove');
       await tester.tap(find.byKey(const Key('remove-delete-messages')));
       await tester.pumpAndSettle();
+      expect(rig.store.messages.page(conv).messages, hasLength(1));
+      await tester.pump(const Duration(seconds: 11));
       await tester.pumpAndSettle();
-      expect(rig.store.contacts.get(radioA, keyN(1)), isNull);
       expect(rig.store.messages.page(conv).messages, isEmpty);
-      expect(find.text('Undo'), findsNothing);
     });
 
-    tw('Remove with no conversation offers just the one choice', (tester) async {
+    tw('only on this phone: says so and offers to put it on the radio', (tester) async {
       setScreen(tester);
       await rig.withContacts(1);
+      await rig.chat.contacts.removeFromRadio([keyN(1)]);
       await pumpProfile(tester, rig, keyN(1));
-      await openEdit(tester);
-      await tester.tap(find.byKey(const Key('contact-remove')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('remove-confirm')), findsOneWidget);
-      expect(find.byKey(const Key('remove-delete-messages')), findsNothing);
-      await tester.tap(find.byKey(const Key('remove-cancel')));
-      await tester.pumpAndSettle();
-      expect(rig.store.contacts.get(radioA, keyN(1)), isNotNull, reason: 'cancel keeps everything');
+      await tapRow(tester, 'contact-put-on-radio');
+      expect(rig.port.table.containsKey(keyN(1)), isTrue);
     });
 
     tw('removed from elsewhere while open: friendly state, then it leaves', (tester) async {
@@ -646,8 +611,8 @@ void main() {
         await rig.chat.contacts.syncNow();
         await pumpProfile(tester, rig, keyN(1), b: e.value.b);
         expect(tester.takeException(), isNull);
-        final tiles = ['message', 'ping', 'route', 'stats'];
-        await scrollTo(tester, find.byKey(const Key('tile-stats')));
+        final tiles = ['message', 'favourite', 'nickname', 'map'];
+        await scrollTo(tester, find.byKey(const Key('tile-map')));
         for (final t in tiles) {
           expect(tester.getSize(find.byKey(Key('tile-$t'))).height, greaterThanOrEqualTo(72), reason: t);
           expect(tester.getSize(find.byKey(Key('tile-$t'))).width, greaterThanOrEqualTo(72), reason: t);
@@ -668,14 +633,6 @@ void main() {
         await expectAccessible(tester);
       });
     }
-
-    tw('three tiles on a repeater fit one row at 375 pt', (tester) async {
-      setScreen(tester, w: 375, h: 667);
-      await rig.withContacts(5);
-      await pumpProfile(tester, rig, keyN(5));
-      final ys = {for (final t in ['dashboard', 'ping', 'route']) tester.getTopLeft(find.byKey(Key('tile-$t'))).dy};
-      expect(ys.length, 1);
-    });
   });
 
   group('goldens (layout only: the test font draws no real glyphs; SF Pro is checked on the simulator)', () {

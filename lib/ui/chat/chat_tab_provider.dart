@@ -5,13 +5,14 @@ import '../../app/chat_controller.dart';
 import '../../chat/quick_replies.dart' show ChatPref, loadChatPref, saveChatPref;
 import '../contacts/add_contact_screen.dart';
 import '../contacts/contacts_map_screen.dart';
-import '../contacts/contacts_tab.dart';
+import '../contacts/contacts_controller.dart' show ContactFilter;
+import '../contacts/contacts_view.dart';
+import '../contacts/heard_view.dart';
 import '../shell/chat_tab_host.dart';
 import 'chat_list_extras.dart';
 import 'chat_navigation.dart';
 import 'chat_search_screen.dart';
 import 'chats_list_view.dart';
-import 'network_view.dart';
 import 'new_chat_sheet.dart';
 
 class ChatTabProviderImpl implements ChatTabProvider, ChatListExtras {
@@ -65,11 +66,25 @@ class ChatTabProviderImpl implements ChatTabProvider, ChatListExtras {
       );
 
   @override
-  Widget networkSliver(BuildContext context, ChatTabArgs args) =>
-      NetworkView(controller: controller, navigator: navigator, query: args.query, onConnect: args.onConnect);
+  Listenable get contactChanges => navigator.contacts;
 
   @override
-  Widget contactsSegment(BuildContext context, {VoidCallback? seeNearby}) => ContactsTab(chat: controller, onSeeAllNearby: seeNearby);
+  int get contactCount => navigator.contacts.totalContacts;
+
+  @override
+  int get newHeard => navigator.contacts.manager.newHeard;
+
+  @override
+  Widget contactsSegment(BuildContext context, {VoidCallback? seeHeard, VoidCallback? onConnect}) =>
+      ContactsView(controller: navigator.contacts, onSeeHeard: seeHeard, onConnect: onConnect == null ? null : (_) => onConnect());
+
+  @override
+  Widget heardSegment(BuildContext context, {VoidCallback? onConnect}) => HeardView(controller: navigator.contacts, onConnect: onConnect);
+
+  @override
+  void showRepeaters() => navigator.contacts
+    ..setQuery('')
+    ..setFilter(ContactFilter.repeaters);
 
   @override
   VoidCallback? addContactAction(BuildContext context) => () =>

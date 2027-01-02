@@ -375,6 +375,31 @@ class MsRadioApi {
   /// then restarts into it (rolled back when it does not run for 60 s).
   Future<MsUploadResult> uploadFirmware(MsUploadSource bin, {MsProgress? onProgress}) => _upload('/update', bin, onProgress: onProgress);
 
+  // ---------------------------------------------------------------- people and heard
+  /// Every record of `GET /people`. [MsErrorKind.notFound] = this firmware keeps none.
+  Future<List<MsPerson>> people() => _all('/people', MsPerson.tryParse);
+
+  /// `POST /people` for [key] (12 or 64 hex). A field left out stays, an empty one is cleared. The record as it is now.
+  Future<MsPerson> savePerson(String key, {String? nick, String? note, bool? blocked}) =>
+      _post('/people', MsPerson.parse, fields: {'key': key.toLowerCase(), 'nick': nick, 'note': note, 'blocked': blocked == null ? null : (blocked ? 1 : 0)});
+
+  /// Every node of `GET /heard`, or those called exactly [name].
+  Future<List<MsHeard>> heard({String? name}) => _all('/heard', MsHeard.tryParse, query: {'name': ?name});
+
+  /// All pages of a list; stops when the offset does not move on.
+  Future<List<T>> _all<T>(String path, T? Function(Object?) item, {Map<String, String> query = const {}}) async {
+    final out = <T>[];
+    var off = 0;
+    for (var i = 0; i < 400; i++) {
+      final page = await _get(path, (j) => MsPage.parse(j, item), query: {'off': '$off', ...query});
+      out.addAll(page.items);
+      final next = page.next;
+      if (next == null || next <= off) break;
+      off = next;
+    }
+    return out;
+  }
+
   // ---------------------------------------------------------------- settings and lock
   Future<MsSettings> settings() => _get('/settings', MsSettings.parse);
 

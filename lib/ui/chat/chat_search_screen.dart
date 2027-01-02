@@ -97,7 +97,7 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
                         minTileHeight: 64,
                         title: Text(m.text, maxLines: 2, overflow: TextOverflow.ellipsis),
                         subtitle: Text(
-                          '${_where(m)} · ${m.isOutgoing ? 'You' : (m.senderName ?? 'Unknown')} · ${dayLabel(context, m.tsLocalMs)} ${timeLabel(context, m.tsLocalMs)}',
+                          '${_where(m)} · ${m.isOutgoing ? 'You' : (widget.controller.service.senderShown(m) ?? 'Unknown')} · ${dayLabel(context, m.tsLocalMs)} ${timeLabel(context, m.tsLocalMs)}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: t.textTheme.labelMedium,

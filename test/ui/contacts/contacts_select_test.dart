@@ -2,6 +2,7 @@
 // a small phone at the largest text sizes (build 89 polish: phones first).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshsonar/ui/contacts/contact_export.dart';
 import 'package:meshsonar/ui/contacts/contacts_view.dart';
 
 import '../../chat/contact_support.dart';
@@ -45,29 +46,45 @@ void main() {
     expect(find.byKey(const Key('contacts-select-bar')), findsNothing);
   });
 
-  testWidgetsT('Remove several has an Undo that brings every one of them back, on the phone and on the radio', (tester) async {
+  testWidgetsT('Delete several: gone from the list at once, from the radio after ten seconds; Undo brings all back', (tester) async {
     final rig = await pumpSelect(tester);
-    rig.chat.contacts.setNotes(keyN(2), 'met at the park');
-    rig.chat.contacts.setFavourite(keyN(2), true);
+    Future<void> pickTwo() async {
+      await tester.longPress(tile(1));
+      await tester.pumpAndSettle();
+      await tester.tap(tile(2));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('contacts-select-remove')));
+      await tester.pumpAndSettle();
+    }
+
+    await pickTwo();
+    expect(tile(1), findsNothing);
+    expect(rig.port.table.length, 6);
+    await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
+    expect(tile(1), findsOneWidget);
+    await pickTwo();
+    expect(find.text('2 contacts deleted.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pumpAndSettle();
+    expect(rig.port.table.length, 4);
+  });
+
+  testWidgetsT('All picks everybody in the list; Export hands over one link each', (tester) async {
+    String? file;
+    final was = contactsExportShare;
+    contactsExportShare = (name, text) async => file = text;
+    addTearDown(() => contactsExportShare = was);
+    await pumpSelect(tester);
     await tester.longPress(tile(1));
     await tester.pumpAndSettle();
-    await tester.tap(tile(2));
+    await tester.tap(find.byKey(const Key('contacts-select-all')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('contacts-select-remove')));
+    expect(find.text('6 selected'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('contacts-select-export')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('remove-picked-confirm')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(rig.store.contacts.get(radioA, keyN(1)), isNull);
-    expect(rig.port.table.length, 4);
-    await tester.tap(find.text('Undo'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(rig.port.table.length, 6);
-    expect(rig.store.contacts.get(radioA, keyN(1)), isNotNull);
-    expect(rig.store.contacts.get(radioA, keyN(2))!.notes, 'met at the park');
-    expect(rig.store.contacts.get(radioA, keyN(2))!.favourite, isTrue);
+    expect(RegExp('meshcore://contact/add').allMatches(file!).length, 6);
+    expect(file, contains('Node 3'));
   });
 
   for (final size in [(w: 375.0, h: 667.0), (w: 393.0, h: 852.0)]) {

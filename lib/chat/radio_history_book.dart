@@ -348,7 +348,7 @@ class ChatHistoryBook implements RadioHistoryBook {
       convKind: kind,
       convKey: conv,
       direction: Direction.incoming,
-      senderName: kind == ConvKind.dm ? (contact?.displayName ?? (name.isEmpty ? null : name)) : (name.isEmpty ? null : name),
+      senderName: kind == ConvKind.dm ? (contact?.name ?? (name.isEmpty ? null : name)) : (name.isEmpty ? null : name),
       senderPrefix: ch == null ? r.keyHex : null,
       tsSender: tsSender,
       tsLocalMs: filed,

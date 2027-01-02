@@ -53,7 +53,52 @@ final List<Migration> chatMigrations = [
   Migration(9, 'messages: id in the history the radio keeps, where the filed time comes from, typed on the radio', _v9),
   Migration(10, 'index: which radios a chat has messages from', _v10),
   Migration(11, 'conversations: the name of a removed contact, for the chat that stays', _v11),
+  Migration(12, 'people: nickname, note and block of a key, kept apart from the contact', _v12),
 ];
+
+/// M12 (contacts overhaul): what the person wrote about somebody, by the first 6 bytes of the key. It outlives the contact
+/// (delete and add again keeps the nickname) and can exist without one. base_* = the value the radio last agreed on, null =
+/// never exchanged with a radio (lib/chat/people.dart). contacts.custom_name / notes / blocked stay as a copy for the
+/// queries that read them; the triggers keep both sides the same. Idempotent.
+void _v12(Database db) {
+  db.execute('''
+CREATE TABLE IF NOT EXISTS people (
+  radio_id TEXT NOT NULL,
+  key12 TEXT NOT NULL,
+  nick TEXT NOT NULL DEFAULT '',
+  note TEXT NOT NULL DEFAULT '',
+  blocked INTEGER NOT NULL DEFAULT 0,
+  base_nick TEXT,
+  base_note TEXT,
+  base_blocked INTEGER,
+  PRIMARY KEY (radio_id, key12)
+) WITHOUT ROWID;
+
+INSERT OR IGNORE INTO people(radio_id, key12, nick, note, blocked)
+  SELECT radio_id, substr(pubkey, 1, 12), coalesce(custom_name, ''), notes, blocked FROM contacts
+  WHERE coalesce(custom_name, '') <> '' OR notes <> '' OR blocked <> 0;
+
+CREATE TRIGGER IF NOT EXISTS contacts_take_person AFTER INSERT ON contacts BEGIN
+  INSERT INTO people(radio_id, key12, nick, note, blocked)
+    SELECT NEW.radio_id, substr(NEW.pubkey, 1, 12), coalesce(NEW.custom_name, ''), NEW.notes, NEW.blocked
+    WHERE (coalesce(NEW.custom_name, '') <> '' OR NEW.notes <> '' OR NEW.blocked <> 0)
+      AND NOT EXISTS (SELECT 1 FROM people WHERE radio_id = NEW.radio_id AND key12 = substr(NEW.pubkey, 1, 12));
+  UPDATE contacts SET
+    custom_name = (SELECT nullif(nick, '') FROM people WHERE radio_id = NEW.radio_id AND key12 = substr(NEW.pubkey, 1, 12)),
+    notes = (SELECT note FROM people WHERE radio_id = NEW.radio_id AND key12 = substr(NEW.pubkey, 1, 12)),
+    blocked = (SELECT blocked FROM people WHERE radio_id = NEW.radio_id AND key12 = substr(NEW.pubkey, 1, 12))
+  WHERE radio_id = NEW.radio_id AND pubkey = NEW.pubkey
+    AND EXISTS (SELECT 1 FROM people WHERE radio_id = NEW.radio_id AND key12 = substr(NEW.pubkey, 1, 12));
+END;
+
+CREATE TRIGGER IF NOT EXISTS contacts_keep_person AFTER UPDATE OF custom_name, notes, blocked ON contacts
+WHEN coalesce(OLD.custom_name, '') <> coalesce(NEW.custom_name, '') OR OLD.notes <> NEW.notes OR OLD.blocked <> NEW.blocked BEGIN
+  INSERT OR IGNORE INTO people(radio_id, key12) VALUES (NEW.radio_id, substr(NEW.pubkey, 1, 12));
+  UPDATE people SET nick = coalesce(NEW.custom_name, ''), note = NEW.notes, blocked = NEW.blocked
+  WHERE radio_id = NEW.radio_id AND key12 = substr(NEW.pubkey, 1, 12);
+END;
+''');
+}
 
 /// M11: a chat outlives its contact, and then keeps the contact's last name instead of showing part of a key. Idempotent.
 void _v11(Database db) {

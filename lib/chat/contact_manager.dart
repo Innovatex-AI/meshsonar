@@ -1,8 +1,10 @@
 // ContactManager: the phone's contact book and its sync with the radio. Pure Dart, no Flutter.
 //
 // The rules (design doc "phone is master", HANDOFF 71/74; build 77 redesign round 3):
-//  * ChatStore holds EVERY contact the user has. The radio's table (100 entries by default, DEVICE_INFO says) holds the
-//    ones it can send to and receive from. Nothing is ever deleted from the phone because the radio ran out of room.
+//  * The radio's table (DEVICE_INFO says how many fit) is the contact list; the app shows it and changes it with the
+//    standard commands. ChatStore keeps a copy, and also a contact that is not on the radio (yet): nothing is ever deleted
+//    from the phone because the radio ran out of room.
+//  * Nickname, note and block belong to the key and live apart from the table (lib/chat/people.dart).
 //  * The ROUTE to a contact belongs to the radio. The phone's copy is a mirror for display: it is read from the radio and
 //    never written back. A contact is written to the radio ONLY when the person adds or edits one (add, favourite), and
 //    then the radio's own copy is read first and its route, last-advert time and position go back unchanged; a contact the
@@ -24,8 +26,8 @@ import 'contact_port.dart';
 import 'db/misc_repositories.dart' show PathHistoryEntry, PingResultRow;
 import 'mesh_links.dart';
 import 'models.dart';
+import 'people.dart';
 import 'store.dart';
-import '../core/time_format.dart' show relativeDuration;
 
 enum SyncPhase {
   /// No radio linked now. The book is shown from the phone's copy.
@@ -119,11 +121,27 @@ class AddContactResult {
   bool get ok => contact != null && error == null;
 }
 
-/// A contact on the radio that could make room, with the reason in words.
+/// A contact on the radio nobody has heard for a while ([ContactManager.notHeardFor]).
 class CleanupCandidate {
   final Contact contact;
-  final String reason;
-  const CleanupCandidate(this.contact, this.reason);
+  final int heardMs;
+
+  /// There are messages with them on this phone.
+  final bool hasChat;
+  const CleanupCandidate(this.contact, this.heardMs, {this.hasChat = false});
+}
+
+/// Contacts that go in a moment ([ContactManager.removeLater]); Undo takes it back until then.
+class PendingDelete {
+  final String radioId;
+  final List<Contact> contacts;
+  final void Function()? _after;
+  Timer? _timer;
+  bool _over = false;
+  PendingDelete._(this.radioId, this.contacts, this._after);
+
+  /// Undo is still possible.
+  bool get waiting => !_over;
 }
 
 class ContactManager {
@@ -149,7 +167,11 @@ class ContactManager {
       : nowMs = nowMs ?? (() => DateTime.now().millisecondsSinceEpoch),
         onChanged = onChanged ?? (() {}) {
     _lastRadioId = store.db.setting(_kLastRadio);
+    _finishOldDeletes();
   }
+
+  /// Nicknames, notes and blocks: by key, kept by the radio when it can (lib/chat/people.dart).
+  late final PeopleStore people = PeopleStore(store: store, radioId: () => radioId, onChanged: _changed);
 
   static const _kLastRadio = 'contacts.radio';
   static String _kCursor(String r) => 'contacts.cursor:$r';
@@ -157,6 +179,9 @@ class ContactManager {
   static String _kPrompt(String r) => 'contacts.askPrompt:$r';
   static String _kPendingAdds(String r) => 'contacts.pendingAdds:$r';
   static String _kPendingFlags(String r) => 'contacts.pendingFlags:$r';
+  static String _kDeleting(String r) => 'contacts.deleting:$r';
+  static String _kIntro(String r) => 'contacts.intro:$r';
+  static String _kHeardSeen(String r) => 'contacts.heardSeen:$r';
 
   // ------------------------------------------------------------------ state
 
@@ -183,11 +208,15 @@ class ContactManager {
   }
 
   void _changed() {
+    people.invalidateNames();
     if (!_disposed) onChanged();
   }
 
   void dispose() {
     _disposed = true;
+    for (final d in _deletes) {
+      d._timer?.cancel(); // the keys are remembered: the next start finishes them
+    }
     unawaited(_states.close());
   }
 
@@ -208,6 +237,7 @@ class ContactManager {
   void detach() {
     _port = null;
     _running = null;
+    people.detach();
     _set(_state.copyWith(phase: SyncPhase.offline, received: 0, total: 0, error: null));
   }
 
@@ -623,6 +653,55 @@ class ContactManager {
         source: ContactSource.discovered);
   }
 
+  /// How many on the heard list turned up since the person last looked at it.
+  int get newHeard {
+    final seen = heardSeenMs;
+    return nearby().where((a) => a.firstTsMs > seen).length;
+  }
+
+  int get heardSeenMs => radioId == null ? 0 : int.tryParse(store.db.setting(_kHeardSeen(radioId!)) ?? '') ?? 0;
+
+  void markHeardSeen() {
+    final id = radioId;
+    if (id == null || newHeard == 0) return;
+    store.db.putSetting(_kHeardSeen(id), '${nowMs()}');
+    _changed();
+  }
+
+  /// Takes over what the radio itself remembers hearing (a radio of ours has a heard list). Quiet when it has none.
+  Future<void> refreshHeard() async {
+    final id = radioId;
+    if (id == null || !connected) return;
+    final there = await people.radioHeard();
+    if (there.isEmpty || _disposed || radioId != id) return;
+    noteRadioHeard(id, there);
+    _changed();
+  }
+
+  void noteRadioHeard(String id, Iterable<RadioHeard> there) {
+    final now = nowMs();
+    store.db.transaction(() {
+      for (final h in there) {
+        if (h.name.isEmpty || h.publicKey == id || store.contacts.get(id, h.publicKey) != null) continue;
+        final last = _plausibleMs(h.lastSecs);
+        store.adverts.noteHeard(AdvertSeen(
+            radioId: id,
+            publicKey: h.publicKey,
+            type: h.type,
+            name: h.name,
+            lat: h.lat,
+            lon: h.lon,
+            firstTsMs: now,
+            lastTsMs: last == null || last > now ? now : last,
+            pathLen: h.hops));
+      }
+    });
+  }
+
+  /// Somebody found by name: in a channel, on the radio's heard list or on the website.
+  Future<AddContactResult> addFound({required String publicKey, required String name, ContactType type = ContactType.companion, double? lat, double? lon, ContactSource source = ContactSource.discovered}) =>
+      _add(publicKey: publicKey, name: name, type: type, lat: lat, lon: lon, source: source);
+
   Future<AddContactResult> addByKey(String publicKey, {String? name, ContactType type = ContactType.companion}) {
     final k = publicKey.trim().replaceAll(RegExp(r'\s'), '').toLowerCase();
     if (!isHex(k, 64)) {
@@ -699,8 +778,10 @@ class ContactManager {
       name: ex != null && name.isEmpty ? null : nm,
     );
     _removeTombstone(id, key);
+    _keepFromDelete(id, key);
     store.contacts.upsert(c);
     store.adverts.remove(id, key);
+    if (ex == null && c.type == ContactType.companion) _pendingAdd(_kIntro(id), key);
     _changed();
     final p = _port;
     if (p == null || !p.isConnected) {
@@ -718,7 +799,7 @@ class ContactManager {
           contact: c,
           created: ex == null,
           onRadio: false,
-          note: 'Saved on this phone. $radioContactListFullText: remove a contact from the radio (Contacts › Radio list) and it will be added.');
+          note: 'Saved on this phone. $radioContactListFullText: use Clean up in Contacts and it will be added.');
     } on RadioUnavailable {
       _pendingAdd(_kPendingAdds(id), key);
       return AddContactResult(contact: c, created: ex == null, onRadio: false, note: 'Saved on this phone. It goes onto your radio when it is back.');
@@ -749,26 +830,44 @@ class ContactManager {
     }
   }
 
-  void rename(String publicKey, String? customName) {
+  /// The nickname; empty or null takes it away.
+  void rename(String publicKey, String? customName) => people.save(publicKey, nick: customName ?? '');
+
+  void setNotes(String publicKey, String notes) => people.save(publicKey, note: notes);
+
+  void setBlocked(String publicKey, bool v) => people.save(publicKey, blocked: v);
+
+  /// The radio's telemetry permissions of a contact (flag bits 1-3): what it may ask this radio for. Written like a path:
+  /// the radio's copy is read first, goes back with only these bits changed, and is read again. Null when saved, else why not.
+  Future<String?> setTelemetry(String publicKey, {required bool base, required bool location, required bool environment}) async {
     final id = radioId;
-    if (id == null) return;
-    final n = customName?.trim();
-    store.contacts.setCustomName(id, publicKey, (n == null || n.isEmpty) ? null : n);
-    _changed();
+    final p = _port;
+    if (id == null || p == null || !p.isConnected) return 'Connect your radio first.';
+    final key = publicKey.toLowerCase();
+    final bits = (base ? 2 : 0) | (location ? 4 : 0) | (environment ? 8 : 0);
+    try {
+      final there = await p.fetch(key);
+      if (there == null) return 'This contact is not on your radio.';
+      final want = (there.radioFlags & ~14) | bits;
+      if (want != there.radioFlags) await p.upload(there.copyWith(radioFlags: want));
+      final after = await p.fetch(key);
+      if (after == null) return 'Your radio did not keep it. Try again.';
+      _mergeFromRadio(id, after.copyWith(onRadio: true));
+      _changed();
+      return after.radioFlags & 14 == bits ? null : 'Your radio did not keep it. Try again.';
+    } catch (_) {
+      return 'Your radio did not answer. Try again.';
+    }
   }
 
-  void setNotes(String publicKey, String notes) {
-    final id = radioId;
-    if (id == null) return;
-    store.contacts.setNotes(id, publicKey, notes);
-    _changed();
-  }
+  // ------------------------------------------------------------------ the first message to somebody just added
 
-  void setBlocked(String publicKey, bool v) {
+  /// They were added here and nothing has been sent to them yet: their radio needs our advert before it can read a message.
+  bool needsIntro(String publicKey) => radioId != null && _pendingSet(_kIntro(radioId!)).contains(publicKey.toLowerCase());
+
+  void introDone(String publicKey) {
     final id = radioId;
-    if (id == null) return;
-    store.contacts.setBlocked(id, publicKey, v);
-    _changed();
+    if (id != null) _pendingDone(_kIntro(id), publicKey.toLowerCase());
   }
 
   // ------------------------------------------------------------------ route, share, remove
@@ -855,8 +954,8 @@ class ContactManager {
     return null;
   }
 
-  /// The link/QR text for a contact (works for any contact, on the radio or not).
-  String linkFor(Contact c) => MeshLinks.encodeContact(name: c.displayName, publicKey: c.publicKey, type: c.type);
+  /// The link/QR text for a contact (works for any contact, on the radio or not). The radio's name, never the nickname.
+  String linkFor(Contact c) => MeshLinks.encodeContact(name: c.name, publicKey: c.publicKey, type: c.type);
 
   /// Radio-to-radio hand over, zero hop: only radios in direct range hear it. False when the radio has no stored advert for the
   /// contact (it only keeps the ones it heard itself).
@@ -866,19 +965,98 @@ class ContactManager {
     return p.shareZeroHop(publicKey);
   }
 
+  /// How long Undo stands before a delete is sent to the radio.
+  static const Duration undoWindow = Duration(seconds: 10);
+  final List<PendingDelete> _deletes = [];
+
+  /// Takes contacts off the lists now and deletes them, on the radio too, when [undoWindow] has passed without
+  /// [undoRemove]. The keys are remembered: a phone that closes the app meanwhile finishes the delete at the next start.
+  /// [after] runs once they are really gone (deleting the messages as well).
+  PendingDelete? removeLater(Iterable<String> publicKeys, {void Function()? after}) {
+    final id = radioId;
+    if (id == null) return null;
+    final list = [
+      for (final k in {for (final k in publicKeys) k.toLowerCase()})
+        if (!isDeleting(k)) ?store.contacts.get(id, k)
+    ];
+    if (list.isEmpty) return null;
+    final d = PendingDelete._(id, list, after);
+    _deletes.add(d);
+    _savePending(_kDeleting(id), _pendingSet(_kDeleting(id))..addAll([for (final c in list) c.publicKey]));
+    d._timer = Timer(undoWindow, () => unawaited(finishRemove(d)));
+    _changed();
+    return d;
+  }
+
+  /// Takes [d] back. False when it was too late.
+  bool undoRemove(PendingDelete d) {
+    if (d._over) return false;
+    _endDelete(d);
+    _changed();
+    return true;
+  }
+
+  /// Deletes [d] now.
+  Future<void> finishRemove(PendingDelete d) async {
+    if (d._over) return;
+    _endDelete(d);
+    for (final c in d.contacts) {
+      if (_disposed) return;
+      await _remove(d.radioId, c.publicKey);
+    }
+    d._after?.call();
+  }
+
+  void _endDelete(PendingDelete d) {
+    d._over = true;
+    d._timer?.cancel();
+    _deletes.remove(d);
+    _savePending(_kDeleting(d.radioId), _pendingSet(_kDeleting(d.radioId))..removeAll([for (final c in d.contacts) c.publicKey]));
+  }
+
+  /// On its way out: not shown any more.
+  bool isDeleting(String publicKey) {
+    if (_deletes.isEmpty) return false;
+    final k = publicKey.toLowerCase();
+    return _deletes.any((d) => d.contacts.any((c) => c.publicKey == k));
+  }
+
+  /// Added again while its delete was waiting: it stays.
+  void _keepFromDelete(String id, String key) {
+    for (final d in List.of(_deletes)) {
+      if (d.radioId == id) d.contacts.removeWhere((c) => c.publicKey == key);
+    }
+    _pendingDone(_kDeleting(id), key);
+  }
+
+  void _finishOldDeletes() {
+    const head = 'contacts.deleting:';
+    for (final r in store.db.raw.select("SELECT key FROM settings WHERE key LIKE 'contacts.deleting:%'")) {
+      final id = (r['key'] as String).substring(head.length);
+      for (final k in _pendingSet(_kDeleting(id))) {
+        store.contacts.delete(id, k);
+        _addTombstone(id, k);
+      }
+      store.db.putSetting(_kDeleting(id), null);
+    }
+  }
+
   /// Removes a contact from the phone's book and from the radio. If the radio is away the removal is remembered and done when
-  /// it is back, so the contact does not reappear from the radio's list.
+  /// it is back, so the contact does not reappear from the radio's list. Nickname, note and block stay with the key.
   Future<void> remove(String publicKey) async {
     final id = radioId;
-    if (id == null) return;
-    final key = publicKey.toLowerCase();
+    if (id != null) await _remove(id, publicKey.toLowerCase());
+  }
+
+  Future<void> _remove(String id, String key) async {
     store.contacts.delete(id, key);
     _pendingDone(_kPendingAdds(id), key);
     _pendingDone(_kPendingFlags(id), key);
+    _pendingDone(_kIntro(id), key);
     _changed();
     // Even a contact the phone believes is not on the radio may be (the radio can add nodes by itself): always ask the radio.
     final p = _port;
-    if (p != null && p.isConnected) {
+    if (p != null && p.isConnected && p.radioId == id) {
       try {
         final had = await p.remove(key);
         final n = _state.radioCount;
@@ -908,7 +1086,7 @@ class ContactManager {
     return n;
   }
 
-  // ------------------------------------------------------------------ cleanup suggestions
+  // ------------------------------------------------------------------ clean up
 
   Map<String, int> _conversationTimes(String id) {
     final out = <String, int>{};
@@ -927,32 +1105,19 @@ class ContactManager {
     return out;
   }
 
-  /// Contacts on the radio that cost a slot and are the least likely to be missed, oldest first, with the reason. Favourites,
-  /// anyone with a conversation and anyone with a message in flight are never suggested.
-  List<CleanupCandidate> cleanupSuggestions({int limit = 50}) {
+  /// Contacts on the radio nobody has heard for [days] days, the longest first: what Clean up offers. Favorites, a contact
+  /// with a message on its way and one whose last time is unknown are never in it.
+  List<CleanupCandidate> notHeardFor(int days) {
     final id = radioId;
     if (id == null) return const [];
     final conv = _conversationTimes(id);
     final pending = _pendingPrefixes(id);
-    final now = nowMs();
-    final list = <(Contact, int)>[];
-    for (final c in store.contacts.list(id)) {
-      if (!c.onRadio || c.favourite || conv.containsKey(c.prefix) || pending.contains(c.prefix)) continue;
-      list.add((c, c.lastHeardMs ?? (c.lastAdvertTs ?? 0) * 1000));
-    }
-    list.sort((a, b) {
-      final ra = a.$1.source == ContactSource.radio ? 0 : 1;
-      final rb = b.$1.source == ContactSource.radio ? 0 : 1;
-      return ra != rb ? ra.compareTo(rb) : a.$2.compareTo(b.$2);
-    });
+    final limit = nowMs() - Duration(days: days).inMilliseconds;
     return [
-      for (final e in list.take(limit))
-        CleanupCandidate(
-            e.$1,
-            e.$2 <= 0
-                ? 'Not heard yet'
-                : 'Last heard ${relativeDuration(Duration(milliseconds: now - e.$2))}${e.$1.type == ContactType.repeater ? ', a repeater' : ''}')
-    ];
+      for (final c in store.contacts.list(id))
+        if (c.onRadio && !c.favourite && !pending.contains(c.prefix) && !isDeleting(c.publicKey))
+          if (c.heardAtMs case final at? when at > 0 && at <= limit) CleanupCandidate(c, at, hasChat: conv.containsKey(c.prefix)),
+    ]..sort((a, b) => a.heardMs.compareTo(b.heardMs));
   }
 
   // ------------------------------------------------------------------ radio policy (auto-add)

@@ -23,6 +23,7 @@ import 'link_log.dart';
 import 'message_sync.dart';
 import 'protocol.dart';
 import 'radio_api.dart';
+import 'radio_bt_api.dart';
 import 'radio_health.dart';
 import 'repeater_radio.dart';
 import 'repeater_wire.dart';
@@ -795,6 +796,10 @@ class MeshCoreCompanionLink implements CompanionLink, RadioStatsSource, ClaimRad
 
   /// Every push frame as received (except the RX log), for the Tools' reply waiters.
   Stream<Uint8List> get rawPushes => _rawPushes.stream;
+
+  /// The radio's own settings, people and heard list over this link (MeshSonar radios; lib/radio/radio_bt_api.dart). One per
+  /// link: everybody who asks shares its line, so two answers never mix, and it remembers a radio that refused.
+  late final RadioBtApi settingsApi = RadioBtApi(write: sendNoReply, pushes: rawPushes, refusals: refusedCommands);
 
   /// One command through the queue at [priority]; returns the radio's reply frame. Throws TimeoutException when the radio
   /// does not answer and StateError when the link is down. For the Tools only: chat and the wardrive engine have their own

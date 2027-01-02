@@ -13,6 +13,7 @@
 // on the disc), 'map-friend-arrow-<channelId>-<name>', 'map-meet-<channelId>', 'map-friend-me', 'map-asked-<key 8 hex>'
 // (+ '-fresh' / '-faded' / '-grey').
 // Also: [showMeetHereMenu], the Drive map's long-press "Meet here".
+import '../../../app/nicknames.dart';
 import '../../../core/time_format.dart' as tf;
 import 'dart:math' as math;
 
@@ -267,7 +268,7 @@ class _FriendPin extends StatelessWidget {
     // The marker stays upright (rotate: true); the arrow follows the map's rotation so it points along the road.
     final mapRotation = MapCamera.maybeOf(context)?.rotation ?? 0;
     return Semantics(
-      label: '${f.name}, last heard $lastHeard${f.parked ? ', parked' : ''}',
+      label: '${shownPersonName(f.name)}, last heard $lastHeard${f.parked ? ', parked' : ''}',
       excludeSemantics: true,
       child: Opacity(
         key: ValueKey('map-friend-$id'),
@@ -292,7 +293,7 @@ class _FriendPin extends StatelessWidget {
                 border: Border.all(color: colours.halo, width: 2),
               ),
               child: Text(
-                friendInitials(f.name),
+                friendInitials(shownPersonName(f.name)),
                 maxLines: 1,
                 textScaler: TextScaler.noScaling, // a map glyph: fixed size like the other markers
                 style: TextStyle(color: pin.grey ? colours.halo : colours.onPin, fontSize: 12, fontWeight: FontWeight.w700, height: 1),
@@ -320,7 +321,7 @@ class _AskedPin extends StatelessWidget {
     final state = pin.grey ? 'grey' : (pin.opacity < 1 ? 'faded' : 'fresh');
     final fill = pin.grey ? colours.grey : colours.pin;
     return Semantics(
-      label: askedPinSemantics(a.name, ago),
+      label: askedPinSemantics(nicknameOf(a.keyHex) ?? a.name, ago),
       excludeSemantics: true,
       child: Opacity(
         key: ValueKey('map-asked-$id'),
@@ -336,7 +337,7 @@ class _AskedPin extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(color: fill, shape: BoxShape.circle, border: Border.all(color: colours.halo, width: 2)),
               child: Text(
-                friendInitials(a.name),
+                friendInitials(nicknameOf(a.keyHex) ?? a.name),
                 maxLines: 1,
                 textScaler: TextScaler.noScaling,
                 style: TextStyle(color: pin.grey ? colours.halo : colours.onPin, fontSize: 12, fontWeight: FontWeight.w700, height: 1),

@@ -1,5 +1,5 @@
 // Build 86 Channel info > People heard here: who wrote lately, most active first; hiding someone drops their channel
-// messages everywhere and the row says Hidden; showing them again brings them back.
+// messages everywhere and the row says Blocked; showing them again brings them back.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/chat/models.dart';
@@ -34,7 +34,7 @@ void main() {
     await tester.tap(find.byKey(const Key('person-toggle')));
     await tester.pumpAndSettle();
     expect(kit.service.blockedSenders.isBlocked('Ann'), isTrue);
-    expect(find.descendant(of: ann, matching: find.text('Hidden')), findsOneWidget);
+    expect(find.descendant(of: ann, matching: find.text('Blocked')), findsOneWidget);
     kit.incoming(ch, 'Ann', 'you should not see this');
     expect(kit.service.page(ch.convKey).messages.any((m) => m.text.contains('should not')), isFalse);
     await tester.tap(ann);

@@ -3,6 +3,7 @@
 // reachability test below walks every entry the old More list had).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshsonar/ui/contacts/contacts_controller.dart' show ContactFilter;
 import 'package:meshsonar/ui/account/devices_screen.dart';
 import 'package:meshsonar/app/chat_controller.dart';
 import 'package:meshsonar/app/chat_wiring.dart';
@@ -24,14 +25,6 @@ class _Sink extends SwitchableSink {
   @override
   bool get canSend => true;
 }
-
-/// Where each moved entry is reachable now: the tool id its screen shows, via Contacts > Nodes > Tools.
-const movedToNetworkTools = <String, (String toolsKey, String screenKey)>{
-  'trace': ('tools-trace', 'tool-trace'),
-  'discover': ('tools-discover', 'tool-discover'),
-  'adverts': ('tools-adverts', 'tool-adverts'),
-  'rxLog': ('tools-rxlog', 'tool-rx-log'),
-};
 
 void main() {
   late ChatKit kit;
@@ -80,13 +73,12 @@ void main() {
     }
   });
 
-  testWidgets('Contacts › Nodes shows the radio card and its lists (More › Radio until build 83)', (tester) async {
+  testWidgets('the old More › Radio opens Contacts with the repeaters on screen', (tester) async {
     await openApp(tester);
     ShellController.active!.openMore(MoreItem.radio);
     await settleLive(tester);
     expect(ShellController.active!.tab, AppTab.contacts);
-    expect(find.byKey(const Key('network-subtitle')), findsOneWidget);
-    expect(find.byKey(const Key('network-radio-card')), findsOneWidget);
+    expect(provider.navigator.contacts.filter, ContactFilter.repeaters);
     // Chats is one list since 1.0.22 (messaging plan r2): no Radio segment, no Channels segment.
     await tapShellTab(tester, 'Chats');
     await settleLive(tester);
@@ -170,20 +162,10 @@ void main() {
       expect(find.byKey(const Key('section-nav-radio')), findsOneWidget, reason: '${item.name}: Settings is back at its list');
     }
 
-    // The radio's network: Contacts > Nodes, with the four radio tools in its Tools menu.
+    // The radio's repeaters: Contacts. Its four tools are rows of Tools (above).
     shell.openMore(MoreItem.repeaters);
     await settleLive(tester);
     expect(shell.tab, AppTab.contacts);
-    expect(find.byKey(const Key('network-radio-card')), findsOneWidget);
-    for (final e in movedToNetworkTools.entries) {
-      await tester.tap(find.byKey(const Key('network-tools')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(Key(e.value.$1)), findsOneWidget, reason: '${e.key} is in the Tools menu');
-      await tester.tap(find.byKey(Key(e.value.$1)));
-      await tester.pumpAndSettle();
-      expect(find.byKey(Key(e.value.$2)), findsOneWidget, reason: '${e.key} opens its screen');
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-    }
+    expect(provider.navigator.contacts.filter, ContactFilter.repeaters);
   });
 }

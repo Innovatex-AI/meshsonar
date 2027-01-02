@@ -203,7 +203,7 @@ void main() {
     });
 
     test('F5: a saved copy says when it was fetched; drive layers are always ready', () {
-      final saved = layerStatus('measured', MapLayerInputs(coverageState: MapFeedState.stale, coverageCells: 10, coverageSavedAt: DateTime(2026, 11, 1, 9)));
+      final saved = layerStatus('measured', MapLayerInputs(coverageState: MapFeedState.stale, coverageCells: 10, coverageSavedAt: DateTime(DateTime.now().year, 11, 1, 9)));
       expect(saved.detail, '10 cells measured · Saved copy from Nov 1');
       expect(saved.canRetry, isTrue);
       for (final id in ['hexes', 'links', 'heard', 'pings', 'labels']) {

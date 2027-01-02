@@ -14,6 +14,7 @@ import '../design/app_symbols.dart';
 import '../design/app_type.dart';
 import '../design/app_widgets.dart' show AppSwitchTile;
 import '../design/tokens.dart';
+import 'sender_sheet.dart' show setSenderBlocked;
 import '../meshtrack/group_sheet.dart' show showGroupSheet;
 import '../meshtrack/meshtrack_binding.dart';
 import '../meshtrack/position_messages_screen.dart' show openPositionMessages;
@@ -292,7 +293,7 @@ class _ChannelDetailScreenState extends State<ChannelDetailScreen> {
     setState(() {});
   }
 
-  /// Who wrote here lately (the last 500 messages), most active first; tap one to hide or show their messages.
+  /// Who wrote here lately (the last 500 messages), most active first; tap one to block or unblock them.
   Widget _people(BuildContext context, Channel ch) {
     final blocked = c.service.blockedSenders;
     final counts = <String, int>{};
@@ -309,13 +310,13 @@ class _ChannelDetailScreenState extends State<ChannelDetailScreen> {
     const most = 12;
     return InsetGroup(
       header: 'People heard here',
-      footer: 'Hidden people\'s messages are dropped on every channel, with no notification. Tap a name to hide or show them.',
+      footer: 'Blocked people\'s messages are hidden on every channel, with no notification. Tap a name to block or unblock them.',
       rows: [
         for (final n in names.take(most))
           InsetRow(
             key: Key('person-$n'),
             title: n,
-            value: blocked.isBlocked(n) ? 'Hidden' : '${counts[n]} ${counts[n] == 1 ? 'message' : 'messages'}',
+            value: blocked.isBlocked(n) ? 'Blocked' : '${counts[n]} ${counts[n] == 1 ? 'message' : 'messages'}',
             chevron: false,
             onTap: () => _toggleHidden(n),
           ),
@@ -329,11 +330,11 @@ class _ChannelDetailScreenState extends State<ChannelDetailScreen> {
     final ok = await showAppActionSheet<bool>(
       context,
       title: name,
-      message: hide ? 'Stop seeing their channel messages? You can show them again here.' : 'Show their channel messages again?',
-      actions: [AppAction(hide ? 'Hide their messages' : 'Show their messages', true, destructive: hide, key: const Key('person-toggle'))],
+      message: hide ? 'You see none of their messages. Undo it here or under Contacts, Blocked.' : 'Show their messages again?',
+      actions: [AppAction(hide ? 'Block' : 'Unblock', true, destructive: hide, key: const Key('person-toggle'))],
     );
     if (ok != true || !mounted) return;
-    blocked.setBlocked(name, hide);
+    setSenderBlocked(c, name, hide);
     setState(() {});
   }
 

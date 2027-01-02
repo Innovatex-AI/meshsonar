@@ -27,7 +27,12 @@ import '../ui/chat/conversation_screen.dart';
 import '../ui/shell/chat_tab_host.dart';
 import 'app_state.dart';
 import 'chat_controller.dart';
+import 'nicknames.dart';
+import 'people_radio.dart';
 import 'room_sessions.dart';
+import '../radio/tools/advert_tool.dart' show AdvertSendStatus;
+import '../ui/msradio/ms_radio_host.dart' show MsRadioHost;
+import '../ui/tools/tools_host.dart' show AppStateToolsHost;
 import '../radio/session.dart' show RadioSession;
 import '../ui/radios/rooms/room_bar.dart' show reloginRooms;
 
@@ -125,8 +130,21 @@ class ChatWiring {
     RoomSessions.instance.relogin = (session, keys) async {
       if (session is RadioSession) await reloginRooms(RoomSessions.instance, session, keys);
     };
-    _sessions = app.radioSessions.sessions.listen((s) => unawaited(ctl.onSession(s, arbiter: app.radioSessions.arbiter)));
-    if (app.radioSession != null) unawaited(ctl.onSession(app.radioSession, arbiter: app.radioSessions.arbiter));
+    Future<void> session(RadioSession? s) async {
+      await ctl.onSession(s, arbiter: app.radioSessions.arbiter);
+      if (s != null && identical(s, app.radioSession)) await _bindPeople(app, service);
+    }
+
+    _sessions = app.radioSessions.sessions.listen((s) => unawaited(session(s)));
+    if (app.radioSession != null) unawaited(session(app.radioSession));
+    // Somebody just added can read a first message only once their radio has our key: our advert goes ahead of it. One sent
+    // a moment ago (the radio tools allow one in five minutes) did that already.
+    service.sendOwnAdvert = () async {
+      final tools = AppStateToolsHost.of(app).tools;
+      if (tools == null) return false;
+      final r = await tools.adverts.send(flood: true);
+      return r.status == AdvertSendStatus.sent || r.status == AdvertSendStatus.cooldown;
+    };
 
     // Alerts (M3): notifications and banners come from this service's events; a tap opens the conversation.
     final alerts = AlertsHost.runtime.value;
@@ -138,10 +156,32 @@ class ChatWiring {
         controller: ctl, convKey: convKey, title: service.conversation(convKey)?.title);
 
     service.knownRepeater = (prefix) => app.knownRepeaters.any((r) => r.key.startsWith(prefix));
+    shownPersonName = service.shownSender;
+    knownOwnName = (key) {
+      final id = ctl.radioId;
+      return id == null ? null : store.contacts.get(id, key)?.name;
+    };
+    void names() => setNicknames(service.people.nicknames());
+    ctl.addListener(names);
+    names();
     controller.value = ctl;
     _provider = ChatTabProviderImpl(ctl);
     ChatTabHost.provider.value = _provider;
     return ctl;
+  }
+
+  /// Nicknames, notes and blocks of the connected radio: from the radio itself when it has MeshSonar Firmware, else on the
+  /// phone. Then what it heard while the phone was away.
+  static Future<void> _bindPeople(AppState app, ChatService service) async {
+    final link = app.radioSessions.link;
+    final id = service.contacts.radioId;
+    if (link == null || id == null) return;
+    try {
+      await service.contacts.people.attach(id, MsPeopleRadio.of(link, wifi: () => MsRadioHost.instance.wifiApiOf(link)));
+      await service.contacts.refreshHeard();
+    } catch (_) {
+      // The radio did not answer: the phone's copy stands, and the next connect asks again.
+    }
   }
 
   /// Tears the wiring down (tests, or a wipe of chat data).
@@ -159,6 +199,9 @@ class ChatWiring {
       ..onDriveChannelAdded = null
       ..onDriveChannelRemoved = null;
     _app = null;
+    shownPersonName = (name) => name;
+    knownOwnName = (key) => null;
+    setNicknames(const {});
     ChatTabHost.provider.value = null;
     ChatTabHost.openConversation = null;
     _provider?.dispose();
